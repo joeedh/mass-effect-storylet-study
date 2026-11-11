@@ -66,6 +66,8 @@ variables for state the plot tables don't hold or that hasn't been located yet.
 - [docs/porting-guide.md](docs/porting-guide.md): the find → bind → write → check loop.
 - [docs/data-sources.md](docs/data-sources.md): provenance, licensing, cross-game table
   structure, and what the plot data doesn't contain.
+- [docs/modding.md](docs/modding.md): how Legendary Edition mods work in each game, and
+  what EA's terms allow.
 
 ## Roadmap
 
