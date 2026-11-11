@@ -1,0 +1,230 @@
+# Storylets in the game
+
+## Goal
+
+Make the storylet content in `content/` the source of truth for the trilogy's plot logic
+in the game itself, and use that to make and test plot changes.
+
+- Changes made in the storylet content are compiled into each game's native plot logic and
+  delivered as mods (see `docs/modding.md`).
+- Plot changes come in two kinds: rerouting existing content, and new unvoiced scenes.
+  Each change is checked offline against the storylet graph first and then played in the
+  game.
+
+This is a long programme, not one change. The plan fixes the order of work and the checks
+that keep each step honest. Steps after milestone A are sketched loosely and will get
+their own plans.
+
+## What maps onto the game, and what doesn't
+
+The review (below) corrected the first draft here. Only part of the content corresponds to
+something in the game:
+
+- **Lifted conditions** (51: 4 ME1, 25 ME2, 22 ME3). Conditions with a `ref: meN.cond.N`
+  are BioWare's conditionals, copied verbatim. These map one-to-one onto game
+  conditionals.
+- **Observed effects.** Effects that write a real plot variable, such as
+  `me3.order.{code} = me3.progress.mission_count`. The game already writes these somewhere
+  (a transition, a Kismet node, a conversation); the storylet mirrors that write. No
+  content references a transition by id today.
+- **Authored logic.** Storylet and choice `requires`, such as
+  `me3.order.ProCit > 0 && me3.order.KroGar == 0`. These summarise the game's gating, but
+  no single game conditional stands behind them.
+- **Simulation-only.** `story.*` variables, player policy (`story.shepard.style`), and
+  modeling shortcuts recorded in `notes`. Some effects mix kinds: a real target with a
+  simulated right-hand side, such as the paragon bonus in `me3.mission`.
+
+## Decisions
+
+- **Compile, don't host.** The game keeps evaluating its own conditionals and transitions;
+  the compiler generates replacements for the ones a change touches. Running the storylet
+  engine inside the game through an ASI plugin would need native hooks into three engine
+  builds, and is out of scope.
+- **The mod is the difference from vanilla.** Unchanged content needs no patch. The
+  compiler emits only changed conditionals, new conditionals, new scenes and new
+  variables.
+- **Changing a lifted condition is the first target.** It maps directly onto a game
+  conditional, so it can be compiled and patched before anything else exists.
+- **Changing an observed effect or authored logic needs the game's call sites.** Changing
+  what a transition does affects every caller, and changing gating means finding the
+  conversation node or Kismet sequence that checks it. Neither is compiled until the
+  exporter (step 4) has mapped them.
+- **The game is the reference, not the plot database.** The plot databases are BioWare's
+  development database and include elements that never shipped. Compiled output is checked
+  against the game's own compiled conditionals.
+- **Delivery per game.** These routes are to be confirmed by step 3:
+    - LE1: conditionals live in the plot manager (`PlotManager.u` in the original ME1;
+      unconfirmed for LE1). Plot Manager Sync if it now works for LE1, else a merge mod.
+      DLC mod for new packages and TLK, loaded through ME3Tweaks' `AutoLoad.ini` hook.
+      Config through `.m3cd` deltas.
+    - LE2: Plot Manager Sync for changed and new conditionals; DLC mod for new packages
+      and TLK.
+    - LE3: a DLC mod with its own conditionals file, packages and TLK. Adding conditionals
+      under new IDs is documented; overriding a vanilla conditional's ID is not, so step 3
+      tests it first.
+- **Generated data stays out of git.** Anything read from game packages goes to `build/`.
+  Only our own compiler, content and mod sources are committed, per
+  `docs/data-sources.md`.
+
+## Steps
+
+### 1. Classify content and define the compilable subset
+
+- Tag every condition and effect as lifted, observed, authored or simulation-only (see
+  above). Add a validator report that lists them per storylet.
+- Define the subset of the expression language the compiler accepts, and have the
+  validator flag conditions outside it when they are marked for compiling. Known gaps:
+    - `pycompat.ts` reproduces Python's semantics, not UnrealScript's. `/` is true
+      division; UnrealScript `int / int` truncates.
+    - `?:`, `count`, `seen`, `total` and string enums have no direct counterpart in the
+      game's formats. `seen()` (38 uses) needs a mod-owned plot variable per storylet.
+    - Lifted code uses none of `?`, `%` or `/`, so it is already in the subset.
+- Write the reverse mapping from canonical refs to each game's local ids. LE3 stores ME1
+  variables at plot id +10000 (element id +25000); content uses the canonical
+  `me1.bool.N`.
+- Files: `src/storylet/validate.ts`, `src/storylet/model.ts`, `src/meplot/catalog.ts`, a
+  new `src/storylet/compile/` module.
+
+### 2. In-game test harness
+
+Every later step needs to reach a known plot state in the game and see what the game does.
+
+- Find or build test saves at chosen plot states. Options: edit plot variables in a save
+  with a community save editor, or set them from the console.
+- Find a way to observe plot reads and writes while playing, such as a plot-logging ASI
+  plugin (loaded by the bink proxy, with its launcher-skip option off).
+- Record the setup in `docs/modding.md`.
+
+### 3. One manual proof per game
+
+- Use Legendary Explorer's Asset Database by hand to find where one lifted conditional is
+  used. Pick one per game with a single, easily reached scene.
+- Patch it by hand: LE3 first (DLC conditionals file, overriding the vanilla ID), then LE2
+  (Plot Manager Sync), then LE1.
+- With the harness, confirm the scene behaves as in vanilla with the conditional rewritten
+  unchanged. Then change it on purpose and confirm the behaviour changes as predicted.
+- Record results in `docs/modding.md` (corrections) and `docs/debugging.md` (surprises).
+  Pin the ME3Tweaks Mod Manager and Legendary Explorer versions used.
+
+### 4. Export from the game packages
+
+A C# tool on LegendaryExplorerCore that reads a game install and writes JSON to
+`build/gamedata/<game>/`. This is not small; the Asset Database's scanner is the model,
+and its code may be reusable.
+
+- **Compiled conditionals**, decompiled: the reference for compiler output.
+- **State event maps**: what each transition actually does, including substate rules that
+  update parent bools.
+- **Call sites**: for each conversation node, Kismet plot node and script call, which
+  conditional, transition or plot variable it touches, and where. Match the Asset
+  Database's coverage; it misses Coalesced files and arbitrary UnrealScript.
+- Load the JSON in `src/meplot` as a layer below the plot graph, with `meplot` commands to
+  show what reads or writes a variable. Tests that need it skip without it, like the
+  catalog tests without `pnpm meplot fetch`.
+- Keep the tool in its own directory with its own build, and make every TypeScript check
+  pass without .NET installed. It links GPL-3.0 code; see the licensing question below.
+
+### 5. Milestone A: lifted conditions
+
+- Compare all 51 lifted conditions with the game's compiled code from step 4. Record
+  differences between the database and the game in `docs/debugging.md`.
+- Compile all 51 into each game's format, and compare with the exported game code. This is
+  the compiler's main test.
+- Generate mod sources into `build/mod/<game>/`. Building and installing them stays a
+  manual step with ME3Tweaks Mod Manager.
+- Make one real plot change per game through the compiler, and play it with the harness.
+
+### 6. Effects and authored logic
+
+Separate plan, after milestone A. Uses the state event maps and call sites to compile
+changes to observed effects and to authored gating, at the place the game checks it.
+
+### 7. Minimal new scene
+
+- Extend the schema with scene content: speakers, lines, and choices that map to the
+  storylet's choices. Record the change in `docs/schema-evolution.md`.
+- Claim and publish a plot ID range per game for mod-owned variables. Teach the validator
+  that variables in that range have no plot-database entry. Move the `story.*` variables
+  the scene needs into it, plus any `seen()` state it compiles.
+- Placement: avoid overriding a vanilla conversation package wholesale, since that
+  conflicts with every other mod that touches it. Check first whether a merge mod can add
+  a branch, or use an email or terminal.
+- Compile one unvoiced scene in LE3, gated by one storylet condition and setting one
+  mod-owned variable. Confirm how line timing works without audio.
+
+### 8. Breadth
+
+Port the remaining quests (65 of 176 quest plots bound, `pnpm storylet coverage`). A plot
+change can only be traced through storylets that exist.
+
+### 9. Plot-change experiments
+
+- The loop: change the content, compare simulation outcomes and reachability against the
+  unchanged baseline, list affected scenes from the call sites, compile, then play.
+- Each experiment gets its own short plan.
+
+## Risks / open questions
+
+- **Unbound conditionals.** Many game conditionals aren't bound to any storylet. A change
+  to a variable they read has effects the storylet graph can't see until the call-site
+  export exists.
+- **Storylet granularity.** Some storylets compress many game beats into one. Compiling
+  changes to them may need finer storylets first.
+- **Rules outside plot logic.** ME3's final ending logic is native code, and EMS and war
+  assets live partly outside plot logic. Experiments can change the inputs to these but
+  not the rules themselves.
+- **Cross-game carry-over.** LE2 and LE3 read earlier games' state through the save
+  importer. A change in LE1 only reaches LE2 if it lands in variables the importer copies.
+- **Tooling churn.** Merge-mod formats, Plot Manager Sync and LE1's DLC support have
+  changed across ME3Tweaks Mod Manager versions.
+- **Licensing (decision needed).** The repo has no licence. The step 4 exporter links
+  LegendaryExplorerCore, which is GPL-3.0, so the exporter at least must be GPL-3.0.
+- **Legal.** Stay non-commercial and single-player, ship only our own packages and deltas,
+  and don't touch copy protection or the launcher (`docs/modding.md`).
+
+## Review
+
+A fresh-context agent reviewed the first draft on 2026-11-10, reading only the plan and
+the code and docs it pointed to. Claims marked "checked" were re-verified before resolving
+them.
+
+1. **Only lifted conditions have game counterparts** (high; checked: 51 `ref:` conditions,
+   no transition refs in content). The first draft said conditions become conditionals and
+   effects become transitions. Resolved: new section "What maps onto the game", and
+   milestone A covers lifted conditions only.
+2. **"Game-backed vs simulation-only" was too coarse** (high). Effects that mirror a game
+   write would have been emitted twice. Resolved: four kinds in step 1.
+3. **`pycompat.ts` is Python's semantics, not BioWare's** (medium; checked in the file
+   header). Resolved: step 1 defines a compilable subset and lists the gaps.
+4. **The plot database isn't the game** (high). The planned round trip compared against
+   the database, which the validator already does. Resolved: the game's compiled
+   conditionals are the reference (Decisions, steps 4 and 5); noted in `docs/modding.md`.
+5. **Canonical refs need mapping back to local ids** (medium). Resolved: step 1.
+6. **Overriding a vanilla LE3 conditional is unproven** (medium). Resolved: marked
+   unconfirmed in Decisions and `docs/modding.md`; step 3 tests it first.
+7. **The exporter should dump state event maps** (high). Resolved: step 4.
+8. **No in-game test harness** (high). Resolved: new step 2.
+9. **`seen()` has no game state** (medium; checked: 38 uses). Resolved: steps 1 and 7.
+10. **The planned compiler tests were weak** (medium). An empty mod for unchanged content
+    is true by construction, and offline evaluation would compare our parser with itself.
+    Resolved: step 5 compiles all 51 and compares with exported game code.
+11. **A new branch on an existing conversation overrides a vanilla package** (medium).
+    Resolved: step 7 placement rule.
+12. **LE1 DLC loading may need the bink proxy** (medium). The legal caution in
+    `docs/modding.md` was about the proxy's launcher-skip option, not the proxy. Resolved:
+    clarified there.
+13. **Some rules can't be compiled** (medium). Resolved: listed under risks.
+14. **Licensing** (low). Not resolved here: it's the user's decision; listed under risks.
+15. **File names stated as fact** (low). Resolved: marked unconfirmed.
+16. **Use Plot Manager Sync instead of hand-written merge mods for LE1/LE2** (high;
+    checked: ME3Tweaks blog, June 2021, LE1 not yet supported then). Resolved: delivery
+    routes; `docs/modding.md` corrected, since it had said LE2 conditionals can't be
+    changed from a DLC at all.
+17. **Legendary Explorer's Asset Database already indexes plot usages** (high). Resolved:
+    used by hand in step 3, and the model for step 4.
+18. **Narrow the first milestone to lifted conditions** (high). Resolved: milestone A,
+    with effects deferred to their own plan.
+
+## Status
+
+- 2026-11-10: plan written and reviewed; review findings applied. No steps started.

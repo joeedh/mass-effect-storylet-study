@@ -30,7 +30,9 @@ much of its original game's structure. A mod changes some of these:
 - **Legendary Explorer** (formerly ME3Explorer) is the authoring tool: package editor,
   Kismet sequence editor, dialogue editor, an UnrealScript compiler that can recompile one
   function inside a package, TLK and plot editors, and editors for cutscenes, pathfinding
-  and audio. This project's plot databases come from it (see `data-sources.md`).
+  and audio. This project's plot databases come from it (see `data-sources.md`). Its Asset
+  Database indexes where each plot element is used across conversations, Kismet sequences,
+  conditionals files and the ME1/ME2 UnrealScript conditionals.
 - **ME3Tweaks Mod Manager (M3)** installs mods, detects conflicts, and compiles merge mods
   and config deltas. Its Starter Kit generates an empty DLC mod for any of the three
   games, optionally with stubs for plot data.
@@ -104,9 +106,14 @@ and the fix is to restore the game files and reinstall in order.
 ### LE2
 
 - Native DLC loading with mount priority.
-- Conditionals are compiled UnrealScript functions in `PlotManager.pcc`. A DLC mod can't
-  override them. New conditionals used to need a hand-built Startup package with some hex
-  editing; Legendary Explorer's script editor can now add them directly to the
+- Conditionals are compiled UnrealScript functions in `PlotManager.pcc`. The game can't
+  load conditionals from a DLC. ME3Tweaks Mod Manager works around this with Plot Manager
+  Sync: a DLC mod ships its plot-manager changes in specially named files, and M3 merges
+  every installed mod's changes into the base game's plot manager. The 2021 announcement
+  covers ME1, ME2, LE1 and LE2, but says it didn't yet work for LE1; check whether it does
+  now.
+- Before Plot Manager Sync, new conditionals needed a hand-built Startup package with some
+  hex editing. Legendary Explorer's script editor can now add them directly to the
   `BioAutoConditionals` class.
 - Transitions are in `Startup_INT.pcc` (original-ME2 file name; verify in LE2).
 
@@ -118,7 +125,8 @@ and the fix is to restore the game files and reinstall in order.
   if empty.
 - Conditionals are in a compiled conditionals file, `Conditionals.cnd`, edited in
   Legendary Explorer's Conditionals editor. DLC can add its own, so mods avoid IDs just
-  past the last vanilla conditional.
+  past the last vanilla conditional. The guides cover adding conditionals under new IDs;
+  whether a DLC can override a vanilla conditional's ID is unconfirmed.
 - Transitions are in `SFXGameInfoSP_SF.pcc`.
 
 ### Plot IDs for new state
@@ -130,12 +138,14 @@ IDs and publish them so others avoid them.
 
 - Running storylet content in-game would be a DLC mod. LE3 is the easiest target: a DLC
   can add conditionals, config and TLK strings without touching shared files.
-- LE2 can't override conditionals from a DLC, so new gating logic goes into
-  `BioAutoConditionals` through the script editor.
+- LE2 can't load conditionals from a DLC, so changed or new gating logic goes through Plot
+  Manager Sync, or into `BioAutoConditionals` directly.
 - LE1 needs the most workarounds: config through `.m3cd` deltas, and compatibility with
   the Community Patch.
-- The plot databases already give the conditional IDs and BioWare's code for each game, so
-  a mod can reuse the same conditionals the storylets lift.
+- The plot databases give the conditional IDs and BioWare's code for each game, but they
+  are BioWare's development database, not the shipped game: Legendary Explorer's wiki says
+  they include many elements that aren't in the game at all. Anything a mod patches has to
+  be checked against the game's own compiled conditionals.
 
 ## What EA allows
 
@@ -193,17 +203,21 @@ The User Agreement's "permitted by law" exception depends on where you live:
 - Any mod should be non-commercial and single-player, and should ship only its own
   packages and deltas.
 - Don't touch the EA app or any copy protection. Skipping the launcher through the bink
-  proxy is the closest standard tooling comes to section 7A, so leave it off.
+  proxy is the closest standard tooling comes to section 7A, so leave that option off. The
+  proxy itself is still needed: it loads ASI plugins, which LE1 DLC loading and
+  plot-logging tools rely on.
 
 ## Sources
 
 - ME3Tweaks: [Creating DLC mods](https://me3tweaks.com/guides/creating_dlc_mods),
   [LE1 DLC support (July 2021)](https://www.me3tweaks.com/blog/2021/07/),
   [ASI mods](https://me3tweaks.com/mods/asi),
+  [Plot Manager Sync (June 2021)](https://me3tweaks.com/blog/?p=214),
   [M3 changelog](https://www.softpedia.com/progChangelog/ME3Tweaks-Mod-Manager-Changelog-268357.html)
   (merge mods, `.m3cd`)
 - Legendary Explorer wiki:
   [Introduction to Plot Management](https://github.com/ME3Tweaks/LegendaryExplorer/wiki/Introduction-to-Plot-Management),
+  [Asset Database](<https://github.com/ME3Tweaks/LegendaryExplorer/wiki/Finding-in-game-assets-quickly-(Asset-Database)>),
   [Custom conditionals for ME2 mods](https://github-wiki-see.page/m/ME3Tweaks/LegendaryExplorer/wiki/Creating-Startup-Files-and-Adding-Custom-Conditionals-for--ME2-Mods)
 - [LE1 Community Patch notes for mod developers](https://www.moddb.com/mods/le1-community-patch/features/le1cp-technical-information-for-mod-developers)
 - [Texture install-order guidance (Nexus)](https://www.nexusmods.com/masseffectlegendaryedition/mods/363)
