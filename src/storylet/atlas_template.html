@@ -490,13 +490,13 @@
     mk(
       'rect',
       {
-        x: 0,
-        y: b.top,
-        width: W,
-        height: b.bottom - b.top,
-        fill: `var(--${b.g})`,
+        x      : 0,
+        y      : b.top,
+        width  : W,
+        height : b.bottom - b.top,
+        fill   : `var(--${b.g})`,
         opacity: 0.06,
-        rx: 6,
+        rx     : 6,
       },
       svg,
     );
@@ -507,11 +507,11 @@
       mk(
         'line',
         {
-          x1: LEFT - 6,
-          x2: W - RIGHT + 8,
-          y1: ry,
-          y2: ry,
-          stroke: 'var(--line)',
+          x1            : LEFT - 6,
+          x2            : W - RIGHT + 8,
+          y1            : ry,
+          y2            : ry,
+          stroke        : 'var(--line)',
           'stroke-width': 1,
         },
         svg,
