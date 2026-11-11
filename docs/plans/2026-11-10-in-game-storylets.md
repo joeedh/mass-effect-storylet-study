@@ -108,9 +108,22 @@ Every later step needs to reach a known plot state in the game and see what the 
 
 ### 4. Export from the game packages
 
-A C# tool on LegendaryExplorerCore that reads a game install and writes JSON to
-`build/gamedata/<game>/`. This is not small; the Asset Database's scanner is the model,
-and its code may be reusable.
+A tool that reads a game install and writes JSON to `build/gamedata/<game>/`. This is not
+small; the Asset Database's scanner shows what coverage is needed.
+
+GPL code stays out of this repository (see Licensing under risks). Two ways to build the
+tool, to be chosen in step 4's own plan:
+
+- **Separate GPL exporter (recommended).** A C# tool on LegendaryExplorerCore, in its own
+  repository under GPL-3.0, that only writes JSON files. This repo reads the JSON and
+  never links, imports or copies the tool's code. That is the same arrangement as the plot
+  databases, which are downloaded from Legendary Explorer at run time and not vendored.
+  The tool can reuse the Asset Database's scanning code.
+- **Our own reader in TypeScript, with no GPL code.** Written from format documentation
+  and inspection of the files, not by transcribing Legendary Explorer's source. Much more
+  work: it would need to handle package compression (to check what LE uses), and decompile
+  UnrealScript bytecode, conversations and LE3's `.cnd` format. Worth it only if even a
+  separate GPL tool is unacceptable.
 
 - **Compiled conditionals**, decompiled: the reference for compiler output.
 - **State event maps**: what each transition actually does, including substate rules that
@@ -121,8 +134,7 @@ and its code may be reusable.
 - Load the JSON in `src/meplot` as a layer below the plot graph, with `meplot` commands to
   show what reads or writes a variable. Tests that need it skip without it, like the
   catalog tests without `pnpm meplot fetch`.
-- Keep the tool in its own directory with its own build, and make every TypeScript check
-  pass without .NET installed. It links GPL-3.0 code; see the licensing question below.
+- Every check in this repo must pass without the tool or .NET installed.
 
 ### 5. Milestone A: lifted conditions
 
@@ -177,8 +189,12 @@ change can only be traced through storylets that exist.
   importer. A change in LE1 only reaches LE2 if it lands in variables the importer copies.
 - **Tooling churn.** Merge-mod formats, Plot Manager Sync and LE1's DLC support have
   changed across ME3Tweaks Mod Manager versions.
-- **Licensing (decision needed).** The repo has no licence. The step 4 exporter links
-  LegendaryExplorerCore, which is GPL-3.0, so the exporter at least must be GPL-3.0.
+- **Licensing.** The repo has no licence yet; the choice is deferred. Decided 2026-11-10:
+  limit or avoid GPL code. Anything linking LegendaryExplorerCore (GPL-3.0) must itself be
+  GPL-3.0, so such code lives outside this repo and talks to it only through data files
+  (step 4). The FSF treats programs that exchange data at arm's length as separate works.
+  ME3Tweaks Mod Manager and Legendary Explorer are used as tools; their output (merge
+  mods, packages) is our data, not their code.
 - **Legal.** Stay non-commercial and single-player, ship only our own packages and deltas,
   and don't touch copy protection or the launcher (`docs/modding.md`).
 
@@ -214,7 +230,8 @@ them.
     `docs/modding.md` was about the proxy's launcher-skip option, not the proxy. Resolved:
     clarified there.
 13. **Some rules can't be compiled** (medium). Resolved: listed under risks.
-14. **Licensing** (low). Not resolved here: it's the user's decision; listed under risks.
+14. **Licensing** (low). The licence choice is deferred, with GPL to be limited or
+    avoided. Resolved for step 4: GPL code stays in a separate tool (see risks).
 15. **File names stated as fact** (low). Resolved: marked unconfirmed.
 16. **Use Plot Manager Sync instead of hand-written merge mods for LE1/LE2** (high;
     checked: ME3Tweaks blog, June 2021, LE1 not yet supported then). Resolved: delivery
@@ -228,3 +245,4 @@ them.
 ## Status
 
 - 2026-11-10: plan written and reviewed; review findings applied. No steps started.
+- 2026-11-10: licence deferred; GPL code kept out of this repo (step 4, risks).
