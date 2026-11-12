@@ -151,7 +151,7 @@ describe('engine', () => {
           requires: "nope && seen(ghost)"
           effects: ["also_nope = true"]
     `);
-    const text = validate(bad, null, 0).errors.join('\n');
+    const text = validate(bad, { runs: 0 }).errors.join('\n');
     assert.match(text, /unknown variable 'nope'/);
     assert.match(text, /unknown storylet 'ghost'/);
     assert.match(text, /also_nope/);
@@ -335,7 +335,7 @@ describe('validator ordering rules', () => {
             - {id: counter, requires: "story.n > 0"}
             - {id: fine, requires: "!b"}
     `);
-    const rep = validate(c, null, 0);
+    const rep = validate(c, { runs: 0 });
     assert.equal(rep.errors.length, 1);
     assert.match(rep.errors[0]!, /s\/dead/);
     assert.ok(rep.info.some((i) => i.startsWith('s/counter') && i.includes('traits')));
@@ -354,7 +354,7 @@ describe('validator ordering rules', () => {
     const t = e.run(e.initial());
     assert.deepEqual(t.preempted, new Set(['scene']));
     assert.deepEqual([...t.ties], [['next', 'scene']]);
-    const rep = validate(c, null, 5);
+    const rep = validate(c, { runs: 5 });
     assert.ok(rep.warnings.some((w) => w.startsWith('scene: auto storylet')));
   });
 });
@@ -403,7 +403,7 @@ describe('shipped content', () => {
   const content = loadContent(path.join(ROOT, 'content'));
 
   it('validates', () => {
-    assert.deepEqual(validate(content, null, 100, 1).errors, []);
+    assert.deepEqual(validate(content, { runs: 100, seed: 1 }).errors, []);
   });
 
   it('plays through the trilogy from ME1', () => {

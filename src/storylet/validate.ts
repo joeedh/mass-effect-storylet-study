@@ -1,5 +1,7 @@
 /** Static and dynamic checks for storylet content, optionally against the extracted plot catalog. */
 import type { Catalog } from '../meplot/catalog.ts';
+import { catalogHolds, prefixHolds } from './compile/analyze.ts';
+import { checkMarked } from './compile/marks.ts';
 import { Engine, coverage } from './engine.ts';
 import { ExprError, FUNCTIONS, calls, idArg, names, parse, show } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
@@ -133,12 +135,20 @@ export function* choiceReadsOwnEffects(
   }
 }
 
-export function validate(
-  content: Content,
-  catalog: Catalog | null = null,
-  simRuns = 300,
-  seed = 0,
-): Report {
+export interface ValidateOptions {
+  /** Check bindings against the plot databases. */
+  readonly catalog?: Catalog | null;
+  /** Simulated playthroughs (0 skips simulation). */
+  readonly runs?: number;
+  readonly seed?: number;
+  /** Conditions marked for compiling, which must be in the compilable subset (compile/marks.ts). */
+  readonly compile?: readonly string[];
+}
+
+export function validate(content: Content, opts: ValidateOptions = {}): Report {
+  const catalog = opts.catalog ?? null;
+  const simRuns = opts.runs ?? 300;
+  const seed = opts.seed ?? 0;
   const r = new Report(content.errors);
   const engine = new Engine(content);
   const ids = new Set(content.storylets.keys());
@@ -307,6 +317,10 @@ export function validate(
       }
     }
   }
+
+  // conditions marked for compiling
+  const holds = catalog === null ? prefixHolds : catalogHolds(catalog);
+  r.errors.push(...checkMarked(content, holds, opts.compile ?? []));
 
   // dataflow
   const [reads, writes] = readsWrites(content, engine);

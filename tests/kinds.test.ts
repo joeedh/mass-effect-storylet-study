@@ -10,6 +10,7 @@ import type { Item } from '../src/storylet/compile/kinds.ts';
 import { parse } from '../src/storylet/expr.ts';
 import { loadContent } from '../src/storylet/loader.ts';
 import { Content } from '../src/storylet/model.ts';
+import { validate } from '../src/storylet/validate.ts';
 import { ROOT, contentFrom } from './helpers.ts';
 
 const PLOTDB = path.join(ROOT, 'build', 'plotdb');
@@ -277,5 +278,46 @@ describe("the subset against BioWare's own conditionals", { skip: noDb }, () => 
     assert.equal(unparsed, 4);
     assert.equal(checked, 6955);
     assert.equal(excluded.length, 119);
+  });
+});
+
+describe('marking for compiling', () => {
+  const compileErrors = (c: Content, marks: string[]): string[] =>
+    validate(c, { runs: 0, compile: marks }).errors.filter((e) =>
+      /marked for compiling|--compile/.test(e),
+    );
+
+  it('flags nothing unless something is marked', () => {
+    assert.deepEqual(compileErrors(content, []), []);
+  });
+
+  it('flags a marked condition outside the subset', () => {
+    assert.deepEqual(compileErrors(content, ['me2.helper']), [
+      'me2.helper: condition is marked for compiling but outside the LE2 subset: story.flag is a story.* variable, which no game has',
+    ]);
+    assert.match(compileErrors(content, ['me2.sim']).join('\n'), /^me2\.sim: requires is marked/);
+  });
+
+  it('accepts marked conditions inside it', () => {
+    assert.deepEqual(compileErrors(content, ['lifted', 'me2.plain', 'me2.gate', 'me2.sim/x']), []);
+  });
+
+  it('rejects unknown and ambiguous marks', () => {
+    assert.match(
+      compileErrors(content, ['me2.nope']).join(),
+      /--compile me2.nope: no named condition/,
+    );
+    const clash = contentFrom(`
+      conditions:
+        both: 'true'
+      storylets:
+        - id: both
+    `);
+    assert.match(compileErrors(clash, ['both']).join(), /both a named condition and a storylet/);
+  });
+
+  it('finds every lifted condition in the real content compilable', () => {
+    const real = loadContent(path.join(ROOT, 'content'));
+    assert.deepEqual(compileErrors(real, ['lifted']), []);
   });
 });

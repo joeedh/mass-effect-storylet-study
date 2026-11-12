@@ -75,10 +75,16 @@ export function le(game: string): string {
   return `LE${game.slice(2)}`;
 }
 
-/** The game a named condition would be compiled for: its ref's game, else its file's folder. */
+/**
+ * The game a named condition would be compiled for: its ref's game, else the game its name starts
+ * with (`me2.sm.alive.miranda`), else the folder it was declared in.
+ */
 export function conditionGame(cond: ConditionDecl): string | null {
-  const game = (cond.ref ?? cond.source).split(/[./]/)[0]!;
-  return GAME_INDEX.has(game) ? game : null;
+  for (const s of [cond.ref, cond.name, cond.source]) {
+    const game = s?.split(/[./]/)[0];
+    if (game !== undefined && GAME_INDEX.has(game)) return game;
+  }
+  return null;
 }
 
 const RAW_REF = /^(me[123])\.(bool|int|float)\.\d+$/;

@@ -1,7 +1,7 @@
 /**
  * storylet: validate, simulate and graph the trilogy storylet content.
  *
- *     storylet validate [--no-catalog] [--runs N]
+ *     storylet validate [--no-catalog] [--runs N] [--compile lifted|NAME ...]
  *     storylet simulate [--seed S] [--set name=value ...] [--choose storylet=choice ...]
  *     storylet explore [--max-states N]
  *     storylet graph [--format dot|mermaid|json] [--game me1] [-o FILE]
@@ -120,19 +120,34 @@ function build(): Command {
     .option('--no-catalog', 'skip checks against the plot databases')
     .option('--runs <n>', 'simulated playthroughs', int, 300)
     .option('-v, --verbose', 'print info lines too')
-    .action(async (o: { catalog: boolean; runs: number; verbose?: true }, cmd: Command) => {
-      const content = loadContent(cmd.optsWithGlobals<{ content: string }>().content);
-      const rep = validate(content, o.catalog ? await catalogFor(false) : null, o.runs);
-      for (const e of rep.errors) console.log('ERROR   ' + e);
-      for (const w of rep.warnings) console.log('warning ' + w);
-      for (const i of rep.info) {
-        if (o.verbose || i.startsWith('simulated')) console.log('info    ' + i);
-      }
-      console.log(
-        `${content.storylets.size} storylets, ${content.vars.size} vars: ${rep.errors.length} errors, ${rep.warnings.length} warnings`,
-      );
-      process.exitCode = rep.ok ? 0 : 1;
-    });
+    .option(
+      '--compile <name>',
+      "check a condition is compilable: 'lifted', a condition, a storylet, or storylet/choice (repeatable)",
+      collect,
+      [],
+    )
+    .action(
+      async (
+        o: { catalog: boolean; runs: number; verbose?: true; compile: string[] },
+        cmd: Command,
+      ) => {
+        const content = loadContent(cmd.optsWithGlobals<{ content: string }>().content);
+        const rep = validate(content, {
+          catalog: o.catalog ? await catalogFor(false) : null,
+          runs   : o.runs,
+          compile: o.compile,
+        });
+        for (const e of rep.errors) console.log('ERROR   ' + e);
+        for (const w of rep.warnings) console.log('warning ' + w);
+        for (const i of rep.info) {
+          if (o.verbose || i.startsWith('simulated')) console.log('info    ' + i);
+        }
+        console.log(
+          `${content.storylets.size} storylets, ${content.vars.size} vars: ${rep.errors.length} errors, ${rep.warnings.length} warnings`,
+        );
+        process.exitCode = rep.ok ? 0 : 1;
+      },
+    );
 
   for (const name of ['simulate', 'available'] as const) {
     cli
