@@ -65,6 +65,70 @@ describe('catalog', { skip }, () => {
     assert.ok(siblings.indexOf(bonus.eid) < siblings.indexOf(guard.eid));
   });
 
+  describe('maps canonical refs back to local ids', () => {
+    const ids = (ref: string) =>
+      c()
+        .localIds(ref)
+        .map((l) => [l.game, l.plotId, l.elementId]);
+    const label = (game: string, ref: string) => c().get(c().localId(ref, game)!.ref)!.label;
+
+    it('finds an ME1 variable in LE1 and, offset, in LE3', () => {
+      assert.deepEqual(ids('me1.bool.3828'), [
+        ['me1', 3828, 7107],
+        ['me3', 13828, 32107],
+      ]);
+      assert.equal(label('me1', 'me1.bool.3828'), 'Rescued_Kaidan');
+      assert.equal(label('me3', 'me1.bool.3828'), 'Rescued_Kaidan');
+      assert.equal(c().localId('me1.bool.3828', 'me3')!.importRegion, 'ME1_Plots_for_ME3');
+    });
+
+    it('canonicalizes an alias first', () => {
+      assert.deepEqual(ids('me3.bool.13828'), ids('me1.bool.3828'));
+    });
+
+    it('finds an ME2 variable in LE3 at the same ids', () => {
+      assert.deepEqual(ids('me2.bool.1831'), [
+        ['me2', 1831, 5144],
+        ['me3', 1831, 5144],
+      ]);
+      assert.equal(label('me3', 'me2.bool.1831'), 'Destroy_Base');
+    });
+
+    it('never puts an ME1 variable in LE2', () => {
+      assert.equal(c().localId('me1.bool.3828', 'me2'), undefined);
+    });
+
+    it("keeps LE2's importer copies out of LE3", () => {
+      const [ash] = c().resolvePath('me2:ME1_Plots_for_ME2.CH2_Virmire.Ash_died');
+      assert.deepEqual(
+        c()
+          .localIds(ash!.ref)
+          .map((l) => l.game),
+        ['me2'],
+      );
+    });
+
+    it('treats an import-region element with a different label as its own', () => {
+      // LE3's id 7012 in the ME2 region is Atrium_Combat_Complete; ME2's is Liara_Ambient_Spoken.
+      assert.deepEqual(ids('me3.bool.7012'), [['me3', 7012, 19078]]);
+      assert.equal(c().localId('me2.bool.7012', 'me3'), undefined);
+    });
+
+    it('maps conditionals only to their own game', () => {
+      assert.deepEqual(ids('me1.cond.1065'), [['me1', 1065, 11591]]);
+    });
+
+    it('finds most, not all, ME1 variables in LE3', () => {
+      const me1 = [...c().dbs.get('me1')!.elements.values()].filter((e) => e.isState);
+      assert.equal(me1.length, 4513);
+      assert.equal(me1.filter((e) => c().localId(e.ref, 'me3') !== undefined).length, 4095);
+    });
+
+    it('returns nothing for an unknown ref', () => {
+      assert.deepEqual(c().localIds('me1.bool.999999'), []);
+    });
+  });
+
   it('has few alias anomalies', () => {
     assert.ok(c().anomalies.length < 50);
   });

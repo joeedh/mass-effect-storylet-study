@@ -252,6 +252,18 @@ export class GameDB {
   }
 }
 
+/**
+ * Where one game holds a plot element. Compiled game code addresses state by plot id; database
+ * code (`PE{eid}`) addresses it by element id.
+ */
+export interface LocalId {
+  readonly game: string;
+  readonly ref: string;
+  readonly plotId: number;
+  readonly elementId: number;
+  readonly importRegion: string | null;
+}
+
 /** All three databases plus cross-game alias resolution and path lookup. */
 export class Catalog {
   readonly dbs: ReadonlyMap<string, GameDB>;
@@ -333,6 +345,32 @@ export class Catalog {
 
   canonical(ref: string): string {
     return this.byRef.get(ref)?.canonical ?? ref;
+  }
+
+  /**
+   * Every game that holds the element `ref` names, owning game first: the reverse of the alias
+   * links. `ref` may be an alias; it is canonicalized first. A canonical ME1 variable is held by
+   * LE1 and, where the import region has it, by LE3 at plot id +10000 (element id +25000). LE2
+   * never holds it: its `ME1_Plots_for_ME2` copies are LE2's own variables. Import-region
+   * elements whose label doesn't match the source are not aliases (see `anomalies`), so they
+   * belong only to their own game. Conditionals and transitions are never aliased.
+   */
+  localIds(ref: string): LocalId[] {
+    const el = this.byRef.get(ref);
+    if (el === undefined) return [];
+    const owner = this.byRef.get(el.canonical) ?? el;
+    return [owner, ...(this.aliases.get(owner.ref) ?? [])].map((e) => ({
+      game        : e.db,
+      ref         : e.ref,
+      plotId      : e.pid,
+      elementId   : e.eid,
+      importRegion: e.importRegion,
+    }));
+  }
+
+  /** Where `game` holds the element `ref` names, or undefined if it doesn't hold it. */
+  localId(ref: string, game: string): LocalId | undefined {
+    return this.localIds(ref).find((l) => l.game === game);
   }
 
   /** Resolve `me1:CH2_Virmire.The_Choice.Rescued_Kaidan` (optionally `#<plotid>`). */
