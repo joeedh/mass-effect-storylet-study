@@ -246,3 +246,12 @@ them.
 
 - 2026-11-10: plan written and reviewed; review findings applied. No steps started.
 - 2026-11-10: licence deferred; GPL code kept out of this repo (step 4, risks).
+- 2026-11-11: step 1 started, with its own plan and review:
+  `docs/plans/2026-11-10-classify-and-subset.md`. Changes to this plan's step 1:
+    - The reverse id mapping comes first, because a plot variable only counts as game
+      state in a game that holds it. The Genesis storylets (ME2) write `me1.*` variables,
+      which LE2 doesn't have.
+    - `seen()`/`chose()` are their own input class, not simulation-only.
+    - Stand-ins for engine checks (the `persuasive` conditions, invented trait amounts)
+      can't be derived. They are flagged in the report, and a schema marker is decided in
+      step 6.
