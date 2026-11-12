@@ -255,3 +255,10 @@ them.
     - Stand-ins for engine checks (the `persuasive` conditions, invented trait amounts)
       can't be derived. They are flagged in the report, and a schema marker is decided in
       step 6.
+- 2026-11-11: step 1 done (`docs/compiling.md`):
+    - `pnpm storylet kinds` reports the kinds.
+    - `validate --compile` checks marked conditions against the compilable subset, and
+      `Catalog.localIds` maps canonical refs to local ids.
+    - All 51 lifted conditions are in the subset. So are 189 of the 425 other conditions.
+    - The subset is inferred from the plot databases. Step 3 or 4 should confirm it
+      against the games.

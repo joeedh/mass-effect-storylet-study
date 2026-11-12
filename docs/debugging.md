@@ -183,8 +183,18 @@ means file order is deciding.
   Genesis "Wrex died", and a fresh ME3 start all count as not dead but still give Wreav.
   The model derived leadership from `Wrex_is_dead` and had Wrex leading in all three. It
   now lifts `Wrex_is_present`.
-- Transition targets are inferred from names and can be wrong; treat a "medium" confidence
-  match as a hint, not as fact.
+- Not every LE3 conditional is in the syntax our parser accepts. Found while scanning all
+  6,964 conditionals to define the compilable subset (`docs/compiling.md`):
+    - Four don't parse. `me3.cond.1686`, `1746` and `2631` (the store and treasure checks)
+      group with `{ }` as well as `( )`. `me3.cond.1960` (`Check_Ruins_False`) chains
+      `me3.int.10165 == me3.int.10179 == 0`, which means different things in C and in
+      Python.
+    - Five use `True`, `False` or `Argument` (for example `me3.cond.1485`,
+      `Scorpion_Available`), which our parser reads as unknown variable names. LE3's
+      compiler presumably ignores case.
+    - None of them is lifted. Before lifting one, decide what the game actually does with
+      it, and extend the parser rather than hand-editing the code. treat a "medium"
+      confidence match as a hint, not as fact.
 - `sequence` is the editor's sort key among siblings, and the catalog used to truncate it
   to an integer. The truncation was inherited from the Python version, where `int(193.75)`
   silently gave 193. It was kept through the TypeScript port so outputs could be compared

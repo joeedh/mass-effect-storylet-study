@@ -90,7 +90,7 @@ Derived from the analysis and the expression's position. Nothing new goes in the
   observed with cross-game inputs, which matches what LE2's importer does.
 - Literal `requires`/`when` (`true` or absent) are left out: 96 choice and outcome items,
   plus storylets with no `requires`.
-- A `requires` that is exactly one lifted condition is reported as a lifted gate (12
+- A `requires` that is exactly one lifted condition is reported as a lifted gate (13
   today), since that is where milestone A's changes show up.
 - **Stand-ins aren't derivable** (decided with the user, 2026-11-11). The three
   `*.player.persuasive` conditions read only plot variables but stand in for the game's
@@ -149,8 +149,8 @@ pass or fail. A per-storylet listing is a report, like `coverage`.
 - All 17 `derived` values fall outside (each uses `?:`, a builtin or `/`). That is
   expected.
 - The target game: a lifted condition's `ref` game; a storylet's `game` for its `requires`
-  and outcomes; for a named condition without a `ref`, the game folder it is declared in.
-  Campaign storylets have no target game and can't be compiled.
+  and outcomes; for a named condition without a `ref`, the game its name starts with, else
+  its folder. Campaign storylets have no target game and can't be compiled.
 - Inlining a lifted condition copies BioWare's code into the caller. The analysis records
   the lifted calls so that the compiler (milestone A) can recompile dependents when a
   lifted condition changes.
@@ -176,10 +176,10 @@ pass or fail. A per-storylet listing is a report, like `coverage`.
   undefined.
 - Built from `Catalog.aliases`. Plot ids are what compiled game code addresses. Element
   ids are what database code (`PE{eid}`) addresses, so both are kept.
-- Policy for import-region elements whose label doesn't match the source (18 such, for
-  example `me3.bool.7012` against `me2.bool.7012`): no alias, so no LE3 entry. The game
-  copies by id, but a different label means LE3 may have reused the id. Compiling a read
-  of such a variable for LE3 then fails loudly instead of guessing.
+- Policy for import-region elements whose label doesn't match the source (4 of the 18
+  unaliased ones, for example `me3.bool.7012` against `me2.bool.7012`): no alias, so no
+  LE3 entry. The game copies by id, but a different label means LE3 may have reused the
+  id. Compiling a read of such a variable for LE3 then fails loudly instead of guessing.
 - Tests check facts, not the construction:
     - Known pairs by label: `me1.bool.3828` and `me3.bool.13828` are both
       `Rescued_Kaidan`, with element ids 25000 apart. One ME2 variable and its LE3 copy,
@@ -267,3 +267,15 @@ the ones re-checked before resolving marked "checked":
 - 2026-11-10: plan written and reviewed.
 - 2026-11-11: review findings applied; the stand-in question decided with the user. Work
   starts.
+- 2026-11-11: done. Commits: the id mapping; the analysis, kinds and
+  `pnpm storylet kinds`; `validate --compile`; docs (`docs/compiling.md`, a debugging
+  entry). Corrections made during the work:
+    - A named condition's target game comes from its name before its folder. The folder
+      rule gave test content outside a game folder no target game.
+    - 13 lifted gates, not 12: 12 storylet `requires` plus one choice,
+      `me3.earth.illusive_man/persuade`.
+    - The 18 unaliased import-region elements are 4 label mismatches and 14 with no source
+      element. Two of the mismatches are ME1's corrupted labels (`Enle1ssUnion`), so the
+      label rule misses them. Documented, not special-cased.
+    - The excluded count in the database test is 119 conditionals (the review's "about
+      490" counted uses of engine names).
