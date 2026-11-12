@@ -6,6 +6,7 @@
  *     storylet explore [--max-states N]
  *     storylet graph [--format dot|mermaid|json] [--game me1] [-o FILE]
  *     storylet coverage [-o FILE]
+ *     storylet kinds [--game me1] [--json] [-v]  lifted/observed/authored/simulation-only per storylet
  *     storylet available [--set ...]           what could fire from a given state
  *     storylet atlas [-o build/atlas.html]     interactive HTML map of the derived graph
  *     storylet outcomes [--runs N] [--start me1|me2|me3] [--expr EXPR ...]
@@ -19,6 +20,8 @@ import { BUILD, CONTENT, collect, int, program, runCli, userPath } from '../cli-
 import type { Catalog } from '../meplot/catalog.ts';
 import { getCatalog } from '../meplot/cli.ts';
 import { buildAtlas } from './atlas.ts';
+import { catalogHolds, prefixHolds } from './compile/analyze.ts';
+import { classify, kindsJson, kindsText } from './compile/kinds.ts';
 import { Engine, coverage } from './engine.ts';
 import type { Policy } from './engine.ts';
 import { parse } from './expr.ts';
@@ -247,6 +250,36 @@ function build(): Command {
         console.log(md);
       }
     });
+
+  cli
+    .command('kinds')
+    .description('lifted / observed / authored / simulation-only, per storylet')
+    .option('--game <game>', "only this game's storylets and conditions")
+    .option('--no-catalog', 'decide which game holds a variable by its prefix')
+    .option('--json', 'print JSON')
+    .option('-v, --verbose', 'list trait effects in full')
+    .action(
+      async (o: { game?: string; catalog: boolean; json?: true; verbose?: true }, cmd: Command) => {
+        const content = loaded(cmd);
+        if (content === null) return;
+        const catalog = o.catalog ? await catalogFor(false) : null;
+        const holds = catalog === null ? prefixHolds : catalogHolds(catalog);
+        const sub = filterGame(content, o.game);
+        const items = classify(sub, holds).filter(
+          (it) => !py.nonEmpty(o.game) || it.game === o.game || it.storylet !== null,
+        );
+        if (o.json) {
+          console.log(JSON.stringify(kindsJson(items), null, 2));
+          return;
+        }
+        process.stdout.write(
+          kindsText(sub, items, {
+            verbose    : o.verbose === true,
+            holdsSource: catalog === null ? 'by ref prefix (approximate)' : 'plot catalog',
+          }),
+        );
+      },
+    );
 
   cli
     .command('atlas')

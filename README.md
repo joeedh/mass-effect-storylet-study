@@ -31,6 +31,7 @@ pnpm storylet validate            # content vs. plot DB + 300 simulated playthro
 pnpm storylet simulate --seed 4   # one random playthrough
 pnpm storylet graph --format dot -o build/storylets.dot
 pnpm storylet coverage            # which quest plots are bound by storylets
+pnpm storylet kinds               # lifted / observed / authored / simulation-only, and what compiles
 pnpm storylet outcomes --start me1 --runs 500   # ending / EMS / cross-game fate distributions
 pnpm storylet atlas               # build/atlas.html: interactive map of the derived graph
 pnpm test                         # also: pnpm typecheck, pnpm lint, pnpm format
