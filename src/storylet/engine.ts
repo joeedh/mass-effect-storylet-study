@@ -124,6 +124,13 @@ export interface Trace {
   readonly preempted: Set<string>;
 }
 
+export interface RunOptions {
+  /** Stop right after this storylet fires. */
+  readonly until?: string;
+  /** Collects the refs of every variable written (see `Engine.fire`). */
+  readonly written?: Set<string>;
+}
+
 export type Option = readonly [Storylet, string | null];
 export type Policy = (state: State, opts: readonly Option[]) => Option;
 type Values = ReadonlyMap<string, Value>;
@@ -304,15 +311,26 @@ export class Engine {
     effects: Iterable<{ target: string; op: string; expr: Node }>,
     scope: State,
     values: Map<string, Value>,
+    written: Set<string> | undefined,
   ): void {
     for (const eff of effects) {
       const [ref, vtype] = this.refOf(eff.target);
       this.assign(values, ref, vtype, eff.op, this.eval(eff.expr, scope, values), eff.target);
+      written?.add(ref);
     }
   }
 
-  /** Fire a storylet (with a choice, when it has choices). Returns a new state; `state` is untouched. */
-  fire(state: State, storylet: Storylet | string, choice: string | null = null): State {
+  /**
+   * Fire a storylet (with a choice, when it has choices). Returns a new state; `state` is untouched.
+   * `written` collects the refs of every variable an effect assigned, including assignments back
+   * to the default, which the returned state can't show.
+   */
+  fire(
+    state: State,
+    storylet: Storylet | string,
+    choice: string | null = null,
+    written?: Set<string>,
+  ): State {
     let st: Storylet;
     if (typeof storylet === 'string') {
       const found = this.content.storylets.get(storylet);
@@ -342,7 +360,7 @@ export class Engine {
     const values = state.asMap();
     const fired = new Set(state.fired).add(st.id);
     let mid = new State(state.values, fired, chosen);
-    this.applyEffects(effects, mid, values);
+    this.applyEffects(effects, mid, values, written);
     // v2: system-resolved outcomes, evaluated in order against the updated state, stopping once
     // `limit` of them have applied (`resolve: first` is limit 1)
     const cap = st.limit === null ? null : this.outcomeLimit(st, mid, values);
@@ -353,7 +371,7 @@ export class Engine {
       if (py.truthy(this.eval(o.when, mid, values))) {
         chosen = chosen.with([st.id, o.id]);
         mid = new State(mid.values, fired, chosen);
-        this.applyEffects(o.effects, mid, values);
+        this.applyEffects(o.effects, mid, values, written);
         applied++;
       }
     }
@@ -435,6 +453,7 @@ export class Engine {
     rng: PyRandom = new PyRandom(),
     maxSteps = 2000,
     policy?: Policy,
+    options: RunOptions = {},
   ): Trace {
     const trace: Trace = {
       steps    : [],
@@ -455,10 +474,14 @@ export class Engine {
         break;
       }
       const [st, cid] = policy ? policy(state, opts) : rng.choice(opts);
-      state = this.fire(state, st, cid);
+      state = this.fire(state, st, cid, options.written);
       trace.steps.push({ storylet: st.id, choice: cid });
       autos.delete(st.id);
       waiting = autos;
+      if (st.id === options.until) {
+        trace.stuck = false;
+        break;
+      }
     }
     trace.final = state;
     return trace;

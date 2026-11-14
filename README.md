@@ -47,6 +47,14 @@ pnpm meplot bind me1.virmire.rescued_kaidan=me1:CH2_Virmire.The_Choice.Rescued_K
                  me1.world.time_for_virmire_open=me1:Global_Plots.World_Progress.Time_For_Virmire_Open
 ```
 
+Testing in the game (setup in `docs/modding.md`):
+
+```sh
+pnpm storylet plotstate --game le3 --seed 3 --until me3.citadel.coup -o patch.json   # career -> save patch
+pnpm meplot plot diff before.json after.json --bound   # what a scene changed, between two save dumps
+pnpm meplot plot log plot-log.jsonl --writes           # a PlotHarness log, by name
+```
+
 ## Status
 
 | Game | Storylets                                                                                                      | Notes |

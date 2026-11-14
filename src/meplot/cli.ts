@@ -9,17 +9,26 @@
  *     meplot outline 'me1:CH2_Virmire.The_Choice'
  *     meplot bind NAME=SPEC ...        print storylet `vars:`/`conditions:` YAML for plot elements
  *                                      (SPEC is a ref or a path; conditionals are lifted with their code)
+ *     meplot plot show STATE.json [--bound] [--grep RE]   a plot state file, by name
+ *     meplot plot diff A.json B.json [--bound] [--grep RE] what changed between two snapshots
+ *     meplot plot log LOG.jsonl [--writes] [--bound]       a PlotHarness log, by name, per mark
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { Argument } from 'commander';
-import { BUILD, PLOTDB, collect, int, program, runCli } from '../cli-common.ts';
+import type { Command } from 'commander';
+import { BUILD, CONTENT, PLOTDB, collect, int, program, runCli, userPath } from '../cli-common.ts';
+import { loadContent } from '../storylet/loader.ts';
 import * as py from '../storylet/pycompat.ts';
 import { loadCatalog } from './catalog.ts';
 import type { Catalog, Element } from './catalog.ts';
 import { fetchPlotDb, haveDatabases } from './fetch.ts';
 import { graphJson } from './graph.ts';
 import { outline } from './outline.ts';
+import { contentNames, diffReport, logReport, showReport } from './plotreport.ts';
+import type { ReportContext } from './plotreport.ts';
+import { PlotFormatError, isGame, logGame, parsePlotLog, parsePlotState } from './plotstate.ts';
+import type { PlotState } from './plotstate.ts';
 
 /** The catalog, fetching the plot databases first if they are missing. */
 export async function getCatalog(plotdb: string = PLOTDB): Promise<Catalog> {
@@ -179,7 +188,97 @@ function build() {
       process.exitCode = rc;
     });
 
+  const plot = cli
+    .command('plot')
+    .description('read plot state files and PlotHarness logs (docs/modding.md, test harness)');
+
+  const filterOptions = (c: Command): Command =>
+    c
+      .option('--bound', 'only values bound to a storylet variable')
+      .option('--grep <regex>', 'only values whose refs, path or storylet name match');
+
+  filterOptions(plot.command('show').argument('<state>', 'plot state JSON file')).action(
+    async (file: string, o: PlotFilterOptions) => {
+      await withPlot(async () => {
+        const state = readState(file);
+        print(showReport(await reportContext(), state, plotFilter(o)));
+      });
+    },
+  );
+
+  filterOptions(
+    plot
+      .command('diff')
+      .argument('<before>', 'plot state JSON')
+      .argument('<after>', 'plot state JSON'),
+  ).action(async (a: string, b: string, o: PlotFilterOptions) => {
+    await withPlot(async () => {
+      print(diffReport(await reportContext(), readState(a), readState(b), plotFilter(o)));
+    });
+  });
+
+  filterOptions(
+    plot
+      .command('log')
+      .argument('<log>', 'PlotHarness plot-log.jsonl')
+      .option('--game <game>', 'the game, when the log has no start event (le1, le2, le3)')
+      .option('--writes', 'only writes'),
+  ).action(async (file: string, o: PlotFilterOptions & { game?: string; writes?: true }) => {
+    await withPlot(async () => {
+      const { events, bad } = parsePlotLog(fs.readFileSync(userPath(file), 'utf8'));
+      for (const b of bad) console.error(`skipped ${b}`);
+      const game = o.game ?? logGame(events);
+      if (game === null || !isGame(game)) {
+        throw new PlotFormatError('the log has no start event naming its game; pass --game');
+      }
+      const f = { ...plotFilter(o), ...(o.writes ? { writes: true } : {}) };
+      print(logReport(await reportContext(), game, events, f));
+    });
+  });
+
   return cli;
+}
+
+interface PlotFilterOptions {
+  bound?: true;
+  grep?: string;
+}
+
+function plotFilter(o: PlotFilterOptions): { bound?: boolean; grep?: RegExp } {
+  return {
+    ...(o.bound ? { bound: true } : {}),
+    ...(o.grep === undefined ? {} : { grep: new RegExp(o.grep, 'i') }),
+  };
+}
+
+function readState(file: string): PlotState {
+  return parsePlotState(fs.readFileSync(userPath(file), 'utf8'), file);
+}
+
+function print(lines: readonly string[]): void {
+  for (const l of lines) console.log(l);
+}
+
+/** Names come from the catalog and the storylet content; without either, refs are shown bare. */
+async function reportContext(): Promise<ReportContext> {
+  let catalog: Catalog | null = null;
+  try {
+    catalog = await getCatalog();
+  } catch (e) {
+    console.error(`(plot catalog unavailable: ${e instanceof Error ? e.message : String(e)})`);
+  }
+  const content = loadContent(CONTENT);
+  return { catalog, names: contentNames(content.errors.length ? null : content) };
+}
+
+async function withPlot(body: () => Promise<void>): Promise<void> {
+  try {
+    await body();
+  } catch (e) {
+    if (!(e instanceof PlotFormatError)) throw e;
+    console.error(e.message);
+    process.exitCode = 1;
+  }
 }
 
 if (import.meta.main) await runCli(build(), process.argv.slice(2));

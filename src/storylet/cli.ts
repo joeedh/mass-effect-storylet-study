@@ -3,6 +3,8 @@
  *
  *     storylet validate [--no-catalog] [--runs N] [--compile lifted|NAME ...]
  *     storylet simulate [--seed S] [--set name=value ...] [--choose storylet=choice ...]
+ *     storylet plotstate --game le3 [simulate options] [--until STORYLET] [--text] [-o FILE]
+ *                                              a career's plot writes as a save patch
  *     storylet explore [--max-states N]
  *     storylet graph [--format dot|mermaid|json] [--game me1] [-o FILE]
  *     storylet coverage [-o FILE]
@@ -19,6 +21,8 @@ import type { Command } from 'commander';
 import { BUILD, CONTENT, collect, int, program, runCli, userPath } from '../cli-common.ts';
 import type { Catalog } from '../meplot/catalog.ts';
 import { getCatalog } from '../meplot/cli.ts';
+import { GAMES, entries, formatPlotState, formatTextPatch } from '../meplot/plotstate.ts';
+import type { Game } from '../meplot/plotstate.ts';
 import { buildAtlas } from './atlas.ts';
 import { catalogHolds, prefixHolds } from './compile/analyze.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
@@ -29,6 +33,7 @@ import * as graph from './graph.ts';
 import { loadContent } from './loader.ts';
 import type { Content } from './model.ts';
 import { coverageMarkdown, questCoverage } from './porting.ts';
+import { careerPatch } from './plotpatch.ts';
 import { PyRandom } from './pyrandom.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
@@ -111,6 +116,16 @@ function counterKey(v: Value): string {
   return typeof v === 'string' ? `s:${v}` : `n:${Number(v)}`;
 }
 
+/** Random choices, except that `--choose STORYLET=CHOICE` pairs are taken whenever offered. */
+function forcingPolicy(rng: PyRandom, choose: readonly string[]): Policy {
+  const forced = new Map(choose.map((s) => splitPair(s)));
+  return (_state, opts) => {
+    for (const opt of opts) if (forced.get(opt[0].id) === opt[1]) return opt;
+    const filtered = opts.filter(([s, c]) => !forced.has(s.id) || c === forced.get(s.id));
+    return rng.choice(filtered.length ? filtered : opts);
+  };
+}
+
 function build(): Command {
   const cli = program('storylet', 'Validate, simulate and graph the trilogy storylet content.');
   cli.option('--content <dir>', 'content directory', (p) => userPath(p), CONTENT);
@@ -177,14 +192,8 @@ function build(): Command {
             }
             return;
           }
-          const forced = new Map(o.choose.map((s) => splitPair(s)));
           const rng = new PyRandom(o.seed);
-          const policy: Policy = (_state, opts) => {
-            for (const opt of opts) if (forced.get(opt[0].id) === opt[1]) return opt;
-            const filtered = opts.filter(([s, c]) => !forced.has(s.id) || c === forced.get(s.id));
-            return rng.choice(filtered.length ? filtered : opts);
-          };
-          const trace = engine.run(state, rng, undefined, policy);
+          const trace = engine.run(state, rng, undefined, forcingPolicy(rng, o.choose));
           let curGame: string | null = null;
           trace.steps.forEach((step, i) => {
             const st = content.storylets.get(step.storylet)!;
@@ -203,6 +212,94 @@ function build(): Command {
         },
       );
   }
+
+  cli
+    .command('plotstate')
+    .description(
+      "run a career and write the plot variables it wrote as a patch for one game's save",
+    )
+    .addOption(
+      new CliOption('--game <game>', 'the save to patch').choices(GAMES).makeOptionMandatory(),
+    )
+    .option('--seed <n>', 'random seed', int)
+    .option('--set <NAME=VALUE>', 'override a variable in the starting state', collect, [])
+    .option(
+      '--choose <STORYLET=CHOICE>',
+      'force a choice whenever that storylet fires',
+      collect,
+      [],
+    )
+    .option('--until <storylet>', 'stop right after this storylet fires')
+    .option('--me1-record', "also write ME1 variables to an LE2/LE3 save's ME1 record")
+    .option('--text', "write PlotHarness's plain-text patch instead of JSON")
+    .option('-o, --output <file>', 'write to a file instead of stdout')
+    .option('-v, --verbose', 'list every skipped variable')
+    .action(
+      async (
+        o: {
+          game: Game;
+          seed?: number;
+          set: string[];
+          choose: string[];
+          until?: string;
+          me1Record?: true;
+          text?: true;
+          output?: string;
+          verbose?: true;
+        },
+        cmd: Command,
+      ) => {
+        const content = loaded(cmd);
+        if (content === null) return;
+        if (o.until !== undefined && !content.storylets.has(o.until)) {
+          console.error(`unknown storylet ${o.until}`);
+          process.exitCode = 1;
+          return;
+        }
+        const catalog = await getCatalog();
+        const engine = new Engine(content);
+        const overrides = Object.fromEntries(
+          o.set.map((s) => splitPair(s)).map(([k, v]) => [k, parseValue(v)]),
+        );
+        const written = new Set<string>();
+        const rng = new PyRandom(o.seed);
+        const trace = engine.run(
+          engine.initial(overrides),
+          rng,
+          undefined,
+          forcingPolicy(rng, o.choose),
+          {
+            ...(o.until === undefined ? {} : { until: o.until }),
+            written,
+          },
+        );
+        const last = trace.steps.at(-1);
+        if (o.until !== undefined && last?.storylet !== o.until) {
+          console.error(`the career ended without firing ${o.until}`);
+          process.exitCode = 1;
+          return;
+        }
+        const source =
+          `storylet career, ${trace.steps.length} steps` +
+          (o.seed === undefined ? '' : `, seed ${o.seed}`) +
+          (last === undefined ? '' : `, ending ${last.storylet}`);
+        const patch = careerPatch(engine, catalog, trace.final, written, o.game, {
+          ...(o.me1Record ? { me1Record: true } : {}),
+          source,
+        });
+        const text = o.text ? formatTextPatch(patch.state) : formatPlotState(patch.state);
+        if (o.output === undefined) process.stdout.write(text);
+        else fs.writeFileSync(userPath(o.output), text, 'utf8');
+        const n = entries(patch.state).length;
+        console.error(
+          `${source}: ${written.size} variables written; ${n} values in the patch, ` +
+            `${patch.story} story.* left out, ${patch.skipped.length} others skipped`,
+        );
+        const shown = o.verbose ? patch.skipped : patch.skipped.slice(0, 10);
+        for (const sk of shown) console.error(`  skipped ${sk.name}: ${sk.reason}`);
+        if (shown.length < patch.skipped.length) console.error('  ... (-v lists all)');
+      },
+    );
 
   cli
     .command('explore')
