@@ -262,3 +262,9 @@ them.
     - All 51 lifted conditions are in the subset. So are 189 of the 425 other conditions.
     - The subset is inferred from the plot databases. Step 3 or 4 should confirm it
       against the games.
+- 2026-11-14: step 2 started, with its own plan and review:
+  `docs/plans/2026-11-14-test-harness.md`. Decided with the user:
+    - Saves are read and written by a command-line tool in the user's Trilogy Save Editor
+      fork, through JSON.
+    - Plot activity is observed by a custom ASI (PlotHarness) in a sibling repository,
+      built on LExSDKv2. It also sets and dumps plot state from the console.
