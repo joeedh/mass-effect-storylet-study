@@ -147,6 +147,107 @@ IDs and publish them so others avoid them.
   they include many elements that aren't in the game at all. Anything a mod patches has to
   be checked against the game's own compiled conditionals.
 
+## Test harness
+
+How to put a game into a chosen plot state and record what it reads and writes. Built in
+step 2 of `plans/2026-11-10-in-game-storylets.md`; the design and review are in
+`plans/2026-11-14-test-harness.md`. **Nothing here has run in the game yet**: the
+checklist below is the first test.
+
+### The pieces
+
+| Piece                | Where                                                      | What it does                                                                                  |
+| -------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `tse-plot`           | the Trilogy Save Editor fork, branch `plot-cli`            | dumps a save's plot tables to JSON; applies JSON plot values to a save                        |
+| PlotHarness ASI      | `C:\dev\me-plot-harness` (its `README.md` has the details) | logs plot writes and plot activity while playing; console commands to get, set, dump and load |
+| `meplot plot`        | this repo                                                  | names the values in dumps and logs; diffs two dumps                                           |
+| `storylet plotstate` | this repo                                                  | turns a simulated career into a patch for one game's save                                     |
+
+They share two formats:
+
+- **Plot state file** (`plot-state/1` JSON): a game's plot table by local plot id, plus
+  the ME1 table an LE2 or LE3 save carries (`me1Record`). A snapshot lists every
+  non-default value; a patch lists only the values to set. `src/meplot/plotstate.ts`
+  documents it.
+- **Plot log** (JSON Lines), written by the ASI. Its README lists the events.
+
+Local ids are the game's own: LE3 keeps ME1 variables at +10000. Only this repo converts
+them to canonical refs.
+
+### Setup
+
+1. Build `tse-plot`: `cargo build -p tse-plot` in the save editor fork, on branch
+   `plot-cli`. The exe is `target\debug\tse-plot.exe`.
+2. Build the ASI: see the PlotHarness README (CMake, Visual Studio 2026).
+3. In ME3Tweaks Mod Manager's ASI Manager, install **Kismet Logger** for the game. That
+   also installs the bink proxy, which loads ASIs. Leave the proxy's launcher-skip option
+   off (see "What EA allows").
+4. Copy `PlotHarness-LE<n>.asi` into `Game\ME<n>\Binaries\Win64\ASI\`.
+5. Start the game. `%LOCALAPPDATA%\PlotHarness\LE<n>\PlotHarness.log` should end with "all
+   hooks installed". If a hook site doesn't match this exe, it says so and installs
+   nothing.
+
+Commands can be typed at the console, if one is bound, or written one per line to
+`%LOCALAPPDATA%\PlotHarness\LE<n>\commands.txt`, which the ASI reads once a second.
+
+### Reach a plot state
+
+Patch a save made just before the scene under test. Don't lay a whole career over an
+unrelated save.
+
+```sh
+pnpm storylet plotstate --game le3 --seed 3 --until me3.citadel.coup \
+  --only 'citadel|thane|kirrahe' -o patch.json
+tse-plot apply Shepard.pcsav patch.json -o Shepard_patched.pcsav   # prints every value it changes
+```
+
+- The patch holds only variables the career wrote and the game holds. Writes back to a
+  default are included.
+- **Use `--only`.** A career's trait amounts (paragon, reputation, EMS) and stand-ins like
+  `persuasive` are the model's inventions. Patched in, they overwrite the save's real
+  values: a seeded ME2 career set a sample save's ME1 paragon points from 209 to 12.
+- In game, `plot load patch.txt` (from `--text`) applies the same values. Then save and
+  reload: a level's load logic doesn't rerun when a value changes mid-level.
+- `--me1-record` also writes the save's ME1 table. Every real LE2 and LE3 save checked had
+  an empty one, so it's unknown whether the game reads it. Don't rely on it until
+  checklist item 7 passes.
+
+### Record a scene
+
+1. In game: `plot mark before <scene>`, play the scene, `plot mark after`.
+2. `pnpm meplot plot log plot-log.jsonl --writes` lists the writes per mark, by name.
+   Leave out `--writes` to see the Kismet plot nodes and conditionals too.
+3. Without the ASI, dump a save before and after the scene, and compare:
+
+```sh
+tse-plot dump before.pcsav -o before.json
+tse-plot dump after.pcsav -o after.json
+pnpm meplot plot diff before.json after.json --bound   # --bound: only storylet variables
+```
+
+### What isn't observed
+
+- Reads through Kismet's StoryManager variables, and LE3 conditionals evaluated by
+  conversations, which run natively.
+- A value changed and changed back within one tick.
+- What causes an LE3 conversation's writes: the log gives only the map and time.
+
+### In-game checklist
+
+Step 2 is done when this passes for at least LE3. Record results and surprises here and in
+`debugging.md`, with the Mod Manager version used.
+
+1. The stock Kismet Logger logs `BioSeqAct_PM*` nodes.
+2. PlotHarness loads and its hooks install.
+3. `plot get` agrees with `tse-plot dump` of the same save, bools included. This confirms
+   the bit layout; `plot get` also reports if its two ways of reading disagree.
+4. `plot set`, save, reload: `tse-plot dump` shows the value.
+5. LE3: a value set at an ME1 id +10000 survives save and reload, and `plot info`'s copy
+   rules agree with the catalog's alias range.
+6. A known scene logs the expected writes, and the Kismet results look right.
+7. ME1 record: start LE3 from an LE2 save whose ME1 record was patched, and check whether
+   the patched values reach LE3.
+
 ## What EA allows
 
 This is a summary of public documents, not legal advice.

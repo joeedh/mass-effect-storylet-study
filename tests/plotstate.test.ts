@@ -140,20 +140,21 @@ const LOG = [
   '{"event":"mark","t":2,"tick":20,"map":"BioP_Nor","label":"scene one"}',
   '{"event":"conditional","t":2.5,"tick":21,"map":"BioP_Nor","id":7,"param":0,"result":true}',
   '{"event":"write","t":3,"tick":22,"map":"BioP_Nor","type":"int","id":5,"old":0,"new":2,"cause":null}',
+  '{"event":"transition-script","t":3.5,"tick":23,"map":"BioP_Nor","function":"BioConsequenceFunctions.F12"}',
   '',
 ].join('\n');
 
 describe('plot logs', () => {
   it('parse, find the game, split at marks', () => {
     const { events, bad } = parsePlotLog(LOG);
-    assert.equal(events.length, 5);
+    assert.equal(events.length, 6);
     assert.deepEqual(bad, ['line 3: not json']);
     assert.equal(logGame(events), 'le3');
     assert.deepEqual(
       scenes(events).map((s) => [s.label, s.events.length]),
       [
         [null, 2],
-        ['scene one', 2],
+        ['scene one', 3],
       ],
     );
   });
@@ -168,6 +169,7 @@ describe('plot logs', () => {
       ),
     );
     assert.ok(lines.some((l) => /conditional me3\.cond\.7 \(param 0\) -> true/.test(l)));
+    assert.ok(lines.some((l) => l.endsWith('transition-script BioConsequenceFunctions.F12')));
     assert.deepEqual(
       logReport(ctx, 'le3', events, { writes: true }).filter((l) => !l.startsWith('==')).length,
       2,

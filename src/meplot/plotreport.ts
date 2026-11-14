@@ -163,6 +163,10 @@ function eventLine(ctx: ReportContext, game: Game, e: LogEvent): string | null {
       return `${head}${e.event.padEnd(6)} ${label(ctx, n)}${r}`;
     }
     default: {
+      // LE1's transition functions don't receive their id: outside a Kismet node, only the
+      // function name is known.
+      const fn = typeof e.function === 'string' ? e.function : null;
+      if (ek !== undefined && id === null && fn !== null) return `${head}${e.event} ${fn}`;
       if (ek === undefined || id === null) return `${head}${e.event} ${JSON.stringify(e)}`;
       const p = num(e.param);
       const r = typeof e.result === 'boolean' ? ` -> ${e.result}` : '';

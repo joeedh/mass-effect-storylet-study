@@ -259,3 +259,24 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
 ## Status
 
 - 2026-11-14: plan written, reviewed, findings applied.
+- 2026-11-14: built; not yet run in the game.
+    - This repo: `plotstate.ts`, `meplot plot show|diff|log`, `storylet plotstate` (with
+      `--until`, and `--only`, added after a sample patch overwrote real paragon points
+      with the model's invented ones), engine write recording. Seeded `simulate` output is
+      unchanged.
+    - TSE fork, branch `plot-cli`: save code moved into a library module, `tse-plot` as a
+      new workspace member, 18 tests. A seeded LE2 career patch applied to a sample save
+      and dumped again: all 159 values landed, and `meplot plot diff` named the 42 that
+      changed.
+    - `C:\dev\me-plot-harness`: the ASI for all three games, 38 unit tests.
+- Changes from the design:
+    - The exes are encrypted on disk, so the hook check can't compare bytes from the file.
+      It checks each site's length and unwind codes from the exe's unencrypted function
+      table, and the code bytes in memory against published patterns.
+    - Only LE1 has transition script functions; their id is known only inside a Kismet
+      node, otherwise the log gives the function name.
+    - `plot set`/`plot load` refuse ids past the end of a table: it's unknown whether the
+      game's setters grow it, and writing past the end would corrupt memory.
+    - Every real LE2/LE3 save had an empty ME1 record, so `--me1-record` waits on
+      checklist item 7 (`docs/modding.md`). No LE1 saves were available.
+- Next: the in-game checklist in `docs/modding.md`, run by the user.

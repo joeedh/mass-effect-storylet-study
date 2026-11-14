@@ -196,6 +196,12 @@ means file order is deciding.
       compiler presumably ignores case.
     - None of them is lifted. Before lifting one, decide what the game actually does with
       it, and extend the parser rather than hand-editing the code.
+- LE2 and LE3 saves carry a second plot table, the ME1 table they were imported with
+  (`me1Record` in `tse-plot`'s dumps). In every real save checked on 2026-11-14 it was
+  empty; only one of the save editor's sample files has a filled one. LE may import only
+  through the main table's `ME1_Plots_for_ME2`/`ME1_Plots_for_ME3` regions. Don't rely on
+  the ME1 record until an in-game test shows the game reads it (`modding.md`, checklist
+  item 7).
 - `sequence` is the editor's sort key among siblings, and the catalog used to truncate it
   to an integer. The truncation was inherited from the Python version, where `int(193.75)`
   silently gave 193. It was kept through the TypeScript port so outputs could be compared

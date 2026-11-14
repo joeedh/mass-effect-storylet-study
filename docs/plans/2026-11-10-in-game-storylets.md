@@ -268,3 +268,6 @@ them.
       fork, through JSON.
     - Plot activity is observed by a custom ASI (PlotHarness) in a sibling repository,
       built on LExSDKv2. It also sets and dumps plot state from the console.
+- 2026-11-14: step 2 built, not yet run in the game. Setup, workflows and the in-game
+  checklist are in `docs/modding.md` ("Test harness"). Step 2 is done once the checklist
+  passes for at least LE3.
