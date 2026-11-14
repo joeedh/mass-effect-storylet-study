@@ -284,6 +284,12 @@ describe('career patches', { skip }, () => {
       ],
     );
     assert.throws(() => careerPatch(engine, cat!, final, written, 'le1', { me1Record: true }));
+    const only = careerPatch(engine, cat!, final, written, 'le2', { only: /^base$/ });
+    assert.deepEqual(
+      entries(only.state).map((e) => e.id),
+      [1831],
+    );
+    assert.deepEqual(only.skipped, []);
   });
 
   it('names values through the catalog and the content', () => {

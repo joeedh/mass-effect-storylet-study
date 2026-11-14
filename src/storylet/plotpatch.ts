@@ -19,7 +19,10 @@ export interface Skipped {
 
 export interface CareerPatch {
   readonly state: PlotState;
-  /** Written variables left out of the patch. `story.*` variables are only counted. */
+  /**
+   * Written variables left out of the patch, except those `only` excludes. `story.*` variables
+   * are only counted.
+   */
   readonly skipped: Skipped[];
   readonly story: number;
 }
@@ -27,6 +30,11 @@ export interface CareerPatch {
 export interface PatchOptions {
   /** Also write ME1 variables to the save's ME1 record (LE2 and LE3 only). */
   readonly me1Record?: boolean;
+  /**
+   * Only variables whose name or ref matches. Trait amounts (paragon, reputation) and stand-ins
+   * are the model's, so a patch that includes them overwrites the save's real values.
+   */
+  readonly only?: RegExp;
   readonly source?: string;
 }
 
@@ -63,6 +71,7 @@ export function careerPatch(
     }
     const decl = engine.content.byRef.get(ref);
     const name = decl?.name ?? ref;
+    if (opts.only !== undefined && !opts.only.test(name) && !opts.only.test(ref)) continue;
     const kind = ref.split('.')[1];
     const vtype: VarType = decl?.type ?? (isVarType(kind) ? kind : 'bool');
     const type = plotType(kind);

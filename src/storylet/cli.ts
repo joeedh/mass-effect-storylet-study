@@ -3,7 +3,7 @@
  *
  *     storylet validate [--no-catalog] [--runs N] [--compile lifted|NAME ...]
  *     storylet simulate [--seed S] [--set name=value ...] [--choose storylet=choice ...]
- *     storylet plotstate --game le3 [simulate options] [--until STORYLET] [--text] [-o FILE]
+ *     storylet plotstate --game le3 [simulate options] [--until STORYLET] [--only RE] [--text]
  *                                              a career's plot writes as a save patch
  *     storylet explore [--max-states N]
  *     storylet graph [--format dot|mermaid|json] [--game me1] [-o FILE]
@@ -231,6 +231,7 @@ function build(): Command {
     )
     .option('--until <storylet>', 'stop right after this storylet fires')
     .option('--me1-record', "also write ME1 variables to an LE2/LE3 save's ME1 record")
+    .option('--only <regex>', 'only variables whose storylet name or ref matches')
     .option('--text', "write PlotHarness's plain-text patch instead of JSON")
     .option('-o, --output <file>', 'write to a file instead of stdout')
     .option('-v, --verbose', 'list every skipped variable')
@@ -243,6 +244,7 @@ function build(): Command {
           choose: string[];
           until?: string;
           me1Record?: true;
+          only?: string;
           text?: true;
           output?: string;
           verbose?: true;
@@ -285,6 +287,7 @@ function build(): Command {
           (last === undefined ? '' : `, ending ${last.storylet}`);
         const patch = careerPatch(engine, catalog, trace.final, written, o.game, {
           ...(o.me1Record ? { me1Record: true } : {}),
+          ...(o.only === undefined ? {} : { only: new RegExp(o.only) }),
           source,
         });
         const text = o.text ? formatTextPatch(patch.state) : formatPlotState(patch.state);
