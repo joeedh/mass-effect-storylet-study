@@ -293,3 +293,5 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
   bugs were fixed in the ASI (`4c8bd0f`): reads blamed for StoryManager writes, and the
   write lost at a level change. Both fixes still need a game run to confirm. Left: item 1
   (suggest dropping it: PlotHarness logs the same nodes) and item 7.
+- 2026-11-17: both ASI fixes confirmed in game (a Citadel trip and back). Left: item 1
+  (suggest dropping it) and item 7.

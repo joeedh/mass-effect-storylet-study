@@ -268,7 +268,9 @@ proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
 - **Item 5:** passes. Bool 17001 (ME1 id 7001) survived save and reload like the others.
   `plot info`'s ME1 range ends at bool 17655, int 10148 and float 10039, exactly the
   catalog's highest ME1-aliased ids.
-- **Item 6:** passes, with two ASI fixes still to confirm in a later run.
+- **Item 6:** passes. The two ASI fixes it needed were confirmed on a later launch: a trip
+  to the Citadel and back carried a write across each level change, and no write was
+  blamed on a read.
     - **Galaxy map.** Opening and closing it logs `Set_Currently_Open_True` and `_False`
       with those transitions as the cause, and the map's own writes with none. The first
       run blamed these writes on the conditional checked just before them.
