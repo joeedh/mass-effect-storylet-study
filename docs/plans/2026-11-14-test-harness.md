@@ -302,3 +302,6 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
   **Done**: the checklist passes for LE3. LE1 and LE2 haven't been run in game.
 - 2026-11-17: the save editor fork's `plot-cli` branch fast-forwarded into its `main` (not
   pushed).
+- 2026-11-17: the user pushed `me-plot-harness` to GitHub (`joeedh/me-plot-harness`). It
+  references LExSDKv2 only as a submodule, so no SDK code is in it; the repository has no
+  licence file yet.
