@@ -296,6 +296,9 @@ proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
         - Not modeled: `Mission_Completion_Order.NorHub` and `Time_Has_Passed_Mission`
           also advance, squad members' mission counters go up, and the rest is
           mission-local (62 values under `Catalyst.Cat002`), mail, codex and store flags.
+        - Hubs keep a completion order too, but don't count as missions. Entering the
+          Citadel stamped `Mission_Completion_Order.CitHub` with the count plus one and
+          cleared `NorHub`; returning swapped them back. `Mission_Count` didn't move.
 - **Item 7:** not run. It needs an LE2 save imported into LE3.
 
 ## What EA allows
