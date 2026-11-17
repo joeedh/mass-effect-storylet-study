@@ -288,7 +288,9 @@ proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
           the count as the player leaves.
         - Paragon +4, renegade +12, reputation +15: the model's amounts (+20 reputation,
           paragon and renegade by play style) are invented, as expected.
-        - `How_Persuaded` didn't change.
+        - `How_Persuaded` didn't change. No Charm or Intimidate option was taken with the
+          Illusive Man, so this matches the model's `threaten_tim`. Whether taking one
+          raises it, as `challenge_tim` assumes, is untested.
         - Not modeled: `Mission_Completion_Order.NorHub` and `Time_Has_Passed_Mission`
           also advance, squad members' mission counters go up, and the rest is
           mission-local (62 values under `Catalyst.Cat002`), mail, codex and store flags.
