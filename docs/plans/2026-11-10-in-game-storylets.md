@@ -282,3 +282,9 @@ them.
 - 2026-11-17: **step 2 done.** Checklist item 1 was dropped (PlotHarness logs the same
   Kismet nodes); every other item passes in LE3. LE1 and LE2 haven't been run in game.
   Step 3 not started.
+- 2026-11-17: step 3 started, with its own plan and review:
+  `docs/plans/2026-11-17-manual-proof.md`. Changes to this plan's step 3:
+    - LE3's DLC override of a vanilla conditional has a precedent: BioWare's
+      `DLC_UPD_Patch01` redefines conditional 2078.
+    - The mechanism is proved first on a harmless control (a cabin model-ship
+      conditional), then on Wrex's Citadel confrontation (`me3.cond.1043`).
