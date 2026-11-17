@@ -176,8 +176,8 @@ them to canonical refs.
 
 ### Setup
 
-1. Build `tse-plot`: `cargo build -p tse-plot` in the save editor fork, on branch
-   `plot-cli`. The exe is `target\debug\tse-plot.exe`.
+1. Build `tse-plot`: `cargo build -p tse-plot` in the save editor fork (merged into its
+   `main` on 2026-11-17). The exe is `target\debug\tse-plot.exe`.
 2. Build the ASI: see the PlotHarness README (CMake, Visual Studio 2026).
 3. Install the bink proxy, which loads ASIs, with ME3Tweaks Mod Manager's ASI Manager: its
    loader button, or installing any ASI (Kismet Logger, say), puts it in place. Leave the
