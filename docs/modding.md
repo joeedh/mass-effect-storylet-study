@@ -151,8 +151,8 @@ IDs and publish them so others avoid them.
 
 How to put a game into a chosen plot state and record what it reads and writes. Built in
 step 2 of `plans/2026-11-10-in-game-storylets.md`; the design and review are in
-`plans/2026-11-14-test-harness.md`. **Partly checked in game**: see the checklist's
-results below.
+`plans/2026-11-14-test-harness.md`. **Checked in game for LE3** (2026-11-17); LE1 and LE2
+haven't been run. See the checklist's results below.
 
 ### The pieces
 
@@ -236,10 +236,11 @@ pnpm meplot plot diff before.json after.json --bound   # --bound: only storylet 
 
 ### In-game checklist
 
-Step 2 is done when this passes for at least LE3. Record results and surprises here and in
-`debugging.md`, with the Mod Manager version used.
+Step 2 was done once this passed for LE3. Record results and surprises for other games
+here and in `debugging.md`, with the Mod Manager version used.
 
-1. The stock Kismet Logger logs `BioSeqAct_PM*` nodes.
+1. Dropped: the stock Kismet Logger logs `BioSeqAct_PM*` nodes. PlotHarness logs the same
+   nodes, and a second hook on the same functions would only add risk.
 2. PlotHarness loads and its hooks install.
 3. `plot get` agrees with `tse-plot dump` of the same save, bools included. This confirms
    the bit layout; `plot get` also reports if its two ways of reading disagree.
@@ -255,7 +256,7 @@ Step 2 is done when this passes for at least LE3. Record results and surprises h
 LE3, 2026-11-17. ME3Tweaks Mod Manager built from source (commit `1c98d93e`); the bink
 proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
 
-- **Item 1:** skipped; Kismet Logger wasn't installed.
+- **Item 1:** dropped (see the item).
 - **Item 2:** passes. All four hook sites matched the running exe, and the game quit
   cleanly with the ASI detached.
 - **Item 3:** passes. With a save loaded on the Normandy, `plot dump` and `tse-plot dump`

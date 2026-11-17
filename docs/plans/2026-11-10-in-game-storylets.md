@@ -279,3 +279,6 @@ them.
   the game's; its trait amounts didn't, as expected. Left: items 1 and 7.
 - 2026-11-17: item 7 passes (LE3 reads the ME1 table of the LE2 save it imports). All
   checklist items but 1 pass in LE3; item 1 waits on the user's decision to drop it.
+- 2026-11-17: **step 2 done.** Checklist item 1 was dropped (PlotHarness logs the same
+  Kismet nodes); every other item passes in LE3. LE1 and LE2 haven't been run in game.
+  Step 3 not started.
