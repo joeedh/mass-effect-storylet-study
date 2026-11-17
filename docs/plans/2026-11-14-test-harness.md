@@ -300,3 +300,5 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
   (the stock Kismet Logger) is skipped, pending the user's decision to drop it.
 - 2026-11-17: item 1 dropped with the user: PlotHarness logs the same Kismet nodes.
   **Done**: the checklist passes for LE3. LE1 and LE2 haven't been run in game.
+- 2026-11-17: the save editor fork's `plot-cli` branch fast-forwarded into its `main` (not
+  pushed).

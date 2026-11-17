@@ -158,7 +158,7 @@ haven't been run. See the checklist's results below.
 
 | Piece                | Where                                                      | What it does                                                                                  |
 | -------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `tse-plot`           | the Trilogy Save Editor fork, branch `plot-cli`            | dumps a save's plot tables to JSON; applies JSON plot values to a save                        |
+| `tse-plot`           | the Trilogy Save Editor fork (`plot-cli/` in its `main`)   | dumps a save's plot tables to JSON; applies JSON plot values to a save                        |
 | PlotHarness ASI      | `C:\dev\me-plot-harness` (its `README.md` has the details) | logs plot writes and plot activity while playing; console commands to get, set, dump and load |
 | `meplot plot`        | this repo                                                  | names the values in dumps and logs; diffs two dumps                                           |
 | `storylet plotstate` | this repo                                                  | turns a simulated career into a patch for one game's save                                     |
