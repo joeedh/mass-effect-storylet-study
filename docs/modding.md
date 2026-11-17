@@ -208,9 +208,11 @@ tse-plot apply Shepard.pcsav patch.json -o Shepard_patched.pcsav   # prints ever
   values: a seeded ME2 career set a sample save's ME1 paragon points from 209 to 12.
 - In game, `plot load patch.txt` (from `--text`) applies the same values. Then save and
   reload: a level's load logic doesn't rerun when a value changes mid-level.
-- `--me1-record` also writes the save's ME1 table. Every real LE2 and LE3 save checked had
-  an empty one, so it's unknown whether the game reads it. Don't rely on it until
-  checklist item 7 passes.
+- `--me1-record` also writes the save's ME1 table. LE3 copies an LE2 save's ME1 table to
+  its own ME1 range (+10000) when a new game imports it (checklist item 7). So to give an
+  LE3 test an ME1 history, patch the LE2 save it imports, then start a new LE3 game. Real
+  saves have an empty ME1 table; LE3 then derives a few ME1 values from LE2's own
+  variables.
 
 ### Record a scene
 
@@ -299,7 +301,11 @@ proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
         - Hubs keep a completion order too, but don't count as missions. Entering the
           Citadel stamped `Mission_Completion_Order.CitHub` with the count plus one and
           cleared `NorHub`; returning swapped them back. `Mission_Count` didn't move.
-- **Item 7:** not run. It needs an LE2 save imported into LE3.
+- **Item 7:** passes: LE3 reads the ME1 table. Two flags from a deleted ME1 mission
+  (`me1.bool.2105`, `2106`) were written into the ME1 table of a copy of a finished LE2
+  save, which a new LE3 game then imported. Both read true in LE3, at `12105` and `12106`;
+  in the real ME3 career they are false. The new game's ME1 range held only those two and
+  two values LE3 derives at import (Save the Council, chose Anderson).
 
 ## What EA allows
 

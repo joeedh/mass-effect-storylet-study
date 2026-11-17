@@ -277,3 +277,5 @@ them.
   1, 6 (a story scene) and 7.
 - 2026-11-17: item 6 passes on Priority: Thessia. The model's mission bookkeeping matched
   the game's; its trait amounts didn't, as expected. Left: items 1 and 7.
+- 2026-11-17: item 7 passes (LE3 reads the ME1 table of the LE2 save it imports). All
+  checklist items but 1 pass in LE3; item 1 waits on the user's decision to drop it.

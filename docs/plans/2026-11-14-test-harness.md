@@ -295,3 +295,6 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
   (suggest dropping it: PlotHarness logs the same nodes) and item 7.
 - 2026-11-17: both ASI fixes confirmed in game (a Citadel trip and back). Left: item 1
   (suggest dropping it) and item 7.
+- 2026-11-17: item 7 passes: LE3 copies an LE2 save's ME1 table into its ME1 range when a
+  new game imports it, so `--me1-record` works. Every item but 1 now passes in LE3. Item 1
+  (the stock Kismet Logger) is skipped, pending the user's decision to drop it.
