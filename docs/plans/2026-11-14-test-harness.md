@@ -280,3 +280,7 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
     - Every real LE2/LE3 save had an empty ME1 record, so `--me1-record` waits on
       checklist item 7 (`docs/modding.md`). No LE1 saves were available.
 - Next: the in-game checklist in `docs/modding.md`, run by the user.
+- 2026-11-17: first LE3 run. The hooks installed (item 2). Kismet transition writes were
+  attributed to the previous event, because the game does a node's plot work before its
+  `Activated` event; fixed in the ASI (`37c971d`) and reinstalled. Items 3 to 7 still to
+  run; results in `docs/modding.md` ("Checklist results").

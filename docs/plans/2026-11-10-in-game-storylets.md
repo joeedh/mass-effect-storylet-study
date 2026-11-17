@@ -271,3 +271,5 @@ them.
 - 2026-11-14: step 2 built, not yet run in the game. Setup, workflows and the in-game
   checklist are in `docs/modding.md` ("Test harness"). Step 2 is done once the checklist
   passes for at least LE3.
+- 2026-11-17: step 2's first in-game run (LE3): the ASI's hooks install. One attribution
+  bug found and fixed in the ASI. The rest of the checklist is still to run.

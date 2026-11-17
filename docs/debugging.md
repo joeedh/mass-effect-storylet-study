@@ -170,6 +170,24 @@ means file order is deciding.
 - **Fix:** moving to the next game is a player decision, so the bridge is
   `trigger: player`.
 
+### PlotHarness blamed a transition's writes on a conditional
+
+- **Symptom:** in the first LE3 log, opening the galaxy map wrote `Currently_Open` with
+  cause `conditional me3.cond.4147` (`TestSplit_Notify_Part1_Missing`). Conditionals only
+  read.
+- **Found by:** reading the raw `plot-log.jsonl`. The writes sat one line before
+  `transition me3.trans.81`, which the catalog names `Galaxy_Map.Set_Currently_Open_True`.
+  Closing the map did the same with transition 82.
+- **Cause:** the game runs a Kismet transition node's plot work natively and only then
+  sends the node's `Activated` event, which is what the ASI hooks. The ASI diffs the table
+  as each event starts, so the writes were found there and given to the previous event.
+- **Fix:** writes found as a transition or consequence node's event starts now belong to
+  that node (`Attribution::CauseBefore` in the ASI, commit `37c971d`). The log lists these
+  writes before the node's line.
+- **Still misleading:** a native write in the same window gets the node too. The galaxy
+  map's cursor coordinates (`Current_Galaxy_X`/`_Y`) are written by the map itself, but on
+  opening they land in the same window as transition 81.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

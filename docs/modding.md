@@ -151,8 +151,8 @@ IDs and publish them so others avoid them.
 
 How to put a game into a chosen plot state and record what it reads and writes. Built in
 step 2 of `plans/2026-11-10-in-game-storylets.md`; the design and review are in
-`plans/2026-11-14-test-harness.md`. **Nothing here has run in the game yet**: the
-checklist below is the first test.
+`plans/2026-11-14-test-harness.md`. **Partly checked in game**: see the checklist's
+results below.
 
 ### The pieces
 
@@ -179,9 +179,9 @@ them to canonical refs.
 1. Build `tse-plot`: `cargo build -p tse-plot` in the save editor fork, on branch
    `plot-cli`. The exe is `target\debug\tse-plot.exe`.
 2. Build the ASI: see the PlotHarness README (CMake, Visual Studio 2026).
-3. In ME3Tweaks Mod Manager's ASI Manager, install **Kismet Logger** for the game. That
-   also installs the bink proxy, which loads ASIs. Leave the proxy's launcher-skip option
-   off (see "What EA allows").
+3. Install the bink proxy, which loads ASIs, with ME3Tweaks Mod Manager's ASI Manager: its
+   loader button, or installing any ASI (Kismet Logger, say), puts it in place. Leave the
+   proxy's launcher-skip option off (see "What EA allows").
 4. Copy `PlotHarness-LE<n>.asi` into `Game\ME<n>\Binaries\Win64\ASI\`.
 5. Start the game. `%LOCALAPPDATA%\PlotHarness\LE<n>\PlotHarness.log` should end with "all
    hooks installed". If a hook site doesn't match this exe, it says so and installs
@@ -247,6 +247,22 @@ Step 2 is done when this passes for at least LE3. Record results and surprises h
 6. A known scene logs the expected writes, and the Kismet results look right.
 7. ME1 record: start LE3 from an LE2 save whose ME1 record was patched, and check whether
    the patched values reach LE3.
+
+### Checklist results
+
+LE3, 2026-11-17. ME3Tweaks Mod Manager built from source (commit `1c98d93e`); the bink
+proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
+
+- **Item 1:** skipped; Kismet Logger wasn't installed.
+- **Item 2:** passes. All four hook sites matched the running exe, and the game quit
+  cleanly with the ASI detached.
+- **Item 6:** partly. Loading a save on the Normandy and opening and closing the galaxy
+  map logged 181 events: 129 conditionals, 25 Kismet state checks, 15 transitions and 10
+  writes. Every Kismet check logged a result, but none has been checked yet against what
+  the scene did. And the writes of `Galaxy_Map.Set_Currently_Open_True`/`_False` were
+  blamed on the conditional checked just before them; see `debugging.md`. Fixed in the
+  ASI; needs a second run.
+- **Items 3, 4, 5, 7:** not run yet.
 
 ## What EA allows
 
