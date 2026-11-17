@@ -159,6 +159,23 @@ describe('plot logs', () => {
     );
   });
 
+  it('start a new scene at each launch', () => {
+    const second = LOG.replace('"t":0,', '"t":0.5,');
+    const { events } = parsePlotLog(LOG + second);
+    assert.deepEqual(
+      scenes(events).map((s) => [s.launch, s.label, s.events.length]),
+      [
+        [1, null, 2],
+        [1, 'scene one', 3],
+        [2, null, 2],
+        [2, 'scene one', 3],
+      ],
+    );
+    const ctx = { catalog: null, names: contentNames(null) };
+    const heads = logReport(ctx, 'le3', events).filter((l) => l.startsWith('=='));
+    assert.equal(heads[2], '== launch 2, (before the first mark): 1 writes, 2 events');
+  });
+
   it('report by ref without a catalog', () => {
     const { events } = parsePlotLog(LOG);
     const ctx = { catalog: null, names: contentNames(null) };

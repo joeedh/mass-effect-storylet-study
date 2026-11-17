@@ -220,6 +220,12 @@ means file order is deciding.
   through the main table's `ME1_Plots_for_ME2`/`ME1_Plots_for_ME3` regions. Don't rely on
   the ME1 record until an in-game test shows the game reads it (`modding.md`, checklist
   item 7).
+- LE3 copies a few values at import, between variables the catalog doesn't link
+  (`plot info` lists the rules; type 1 is int, 2 is bool). Childhood, Reputation and the
+  player's sex go from the ME1 range (`me3.int.10001`, `10002`, `me3.bool.14639`) and from
+  ME2 (`me2.int.7`, `8`, `me2.bool.66`) to LE3's own `Utility.Player_Info` variables
+  (`me3.int.10296`, `10297`, `me3.bool.17662`); ME2's class (`me2.int.230`) goes to
+  `me3.int.10151`. A storylet that reads one of these in ME3 should bind LE3's copy.
 - `sequence` is the editor's sort key among siblings, and the catalog used to truncate it
   to an integer. The truncation was inherited from the Python version, where `int(193.75)`
   silently gave 193. It was kept through the TypeScript port so outputs could be compared

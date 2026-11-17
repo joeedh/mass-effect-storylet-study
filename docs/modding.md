@@ -256,13 +256,24 @@ proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
 - **Item 1:** skipped; Kismet Logger wasn't installed.
 - **Item 2:** passes. All four hook sites matched the running exe, and the game quit
   cleanly with the ASI detached.
-- **Item 6:** partly. Loading a save on the Normandy and opening and closing the galaxy
-  map logged 181 events: 129 conditionals, 25 Kismet state checks, 15 transitions and 10
-  writes. Every Kismet check logged a result, but none has been checked yet against what
-  the scene did. And the writes of `Galaxy_Map.Set_Currently_Open_True`/`_False` were
-  blamed on the conditional checked just before them; see `debugging.md`. Fixed in the
-  ASI; needs a second run.
-- **Items 3, 4, 5, 7:** not run yet.
+- **Item 3:** passes. With a save loaded on the Normandy, `plot dump` and `tse-plot dump`
+  of that save were identical (4138 true bools, 650 ints, 21 floats), and six `plot get`
+  reads agreed. `plot info` confirms the bools are a bit array.
+- **Item 4:** passes. Four ids that LE3's plot database doesn't use, unset in the save,
+  were set with `plot set`: bools 9000 and 17001, int 11300, float 100. In the new save
+  `tse-plot dump` showed exactly those four changes, plus the galaxy map's cursor. After
+  reloading that save, `plot get` read them back. After loading the earlier save they read
+  false and 0 again, so a load does replace the table, even though the game keeps the same
+  table object.
+- **Item 5:** passes. Bool 17001 (ME1 id 7001) survived save and reload like the others.
+  `plot info`'s ME1 range ends at bool 17655, int 10148 and float 10039, exactly the
+  catalog's highest ME1-aliased ids.
+- **Item 6:** the galaxy map passes; a story scene is still to do. Opening and closing it
+  logs `Set_Currently_Open_True` and `_False` with those transitions as the cause, and the
+  map's own writes with none. The first run blamed these writes on the conditional checked
+  just before them; see `debugging.md`. Kismet check results haven't been compared yet
+  with what a scene did.
+- **Item 7:** not run. It needs an LE2 save imported into LE3.
 
 ## What EA allows
 

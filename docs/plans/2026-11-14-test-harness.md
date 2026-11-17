@@ -284,3 +284,7 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
   attributed to the previous event, because the game does a node's plot work before its
   `Activated` event; fixed in the ASI (`37c971d`) and reinstalled. Items 3 to 7 still to
   run; results in `docs/modding.md` ("Checklist results").
+- 2026-11-17: items 3, 4 and 5 pass in LE3, and the galaxy map passes item 6. Left: item 1
+  (the stock Kismet Logger; PlotHarness already logs the same nodes), item 6 for a story
+  scene, and item 7 (needs an LE2 save imported into LE3). `meplot plot log` now starts a
+  new section at each launch, since the ASI appends every launch to one log.

@@ -187,11 +187,13 @@ export function logReport(
   f: LogFilter = {},
 ): string[] {
   const out: string[] = [];
-  for (const scene of scenes(events)) {
+  const all = scenes(events);
+  const launches = all.at(-1)?.launch ?? 1;
+  for (const scene of all) {
     const writes = scene.events.filter((e) => e.event === 'write');
-    out.push(
-      `== ${scene.label === null ? '(before the first mark)' : `mark: ${scene.label}`}: ${writes.length} writes, ${scene.events.length} events`,
-    );
+    const launch = launches > 1 ? `launch ${scene.launch}, ` : '';
+    const label = scene.label === null ? '(before the first mark)' : `mark: ${scene.label}`;
+    out.push(`== ${launch}${label}: ${writes.length} writes, ${scene.events.length} events`);
     for (const e of scene.events) {
       if (f.writes === true && e.event !== 'write') continue;
       if (e.event === 'write' && (f.bound === true || f.grep !== undefined)) {

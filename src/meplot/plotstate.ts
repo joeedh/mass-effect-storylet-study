@@ -366,17 +366,32 @@ export function logGame(events: readonly LogEvent[]): Game | null {
   return null;
 }
 
-/** Split a log into scenes at each `mark`. The first scene, before any mark, has label null. */
-export function scenes(
-  events: readonly LogEvent[],
-): { label: string | null; events: LogEvent[] }[] {
-  const out: { label: string | null; events: LogEvent[] }[] = [{ label: null, events: [] }];
+export interface Scene {
+  /** Which launch of the game, from 1. The ASI appends every launch to the same log. */
+  readonly launch: number;
+  /** The `mark`'s label; null before a launch's first mark. */
+  readonly label: string | null;
+  readonly events: LogEvent[];
+}
+
+/**
+ * Split a log into scenes, at each `mark` and at each `start`. A `start` means the game was
+ * launched again, and times restart from 0.
+ */
+export function scenes(events: readonly LogEvent[]): Scene[] {
+  let launch = 1;
+  const out: Scene[] = [{ launch, label: null, events: [] }];
   for (const e of events) {
     if (e.event === 'mark') {
-      out.push({ label: typeof e.label === 'string' ? e.label : '', events: [] });
-    } else out[out.length - 1]!.events.push(e);
+      out.push({ launch, label: typeof e.label === 'string' ? e.label : '', events: [] });
+    } else {
+      if (e.event === 'start' && out.some((s) => s.events.length > 0)) {
+        out.push({ launch: ++launch, label: null, events: [] });
+      }
+      out[out.length - 1]!.events.push(e);
+    }
   }
-  return out.filter((s, i) => i > 0 || s.events.length > 0);
+  return out.filter((s) => s.label !== null || s.events.length > 0);
 }
 
 export function plotTypeOf(s: unknown): PlotType | null {

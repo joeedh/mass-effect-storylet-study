@@ -272,4 +272,6 @@ them.
   checklist are in `docs/modding.md` ("Test harness"). Step 2 is done once the checklist
   passes for at least LE3.
 - 2026-11-17: step 2's first in-game run (LE3): the ASI's hooks install. One attribution
-  bug found and fixed in the ASI. The rest of the checklist is still to run.
+  bug found and fixed in the ASI. Then items 3, 4 and 5 passed: the ASI and the save
+  editor read the same values, and values set in game survive save and reload. Left: items
+  1, 6 (a story scene) and 7.
