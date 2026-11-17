@@ -288,3 +288,8 @@ Simpler alternatives taken: diff on the tick; stock Kismet Logger first; existin
   (the stock Kismet Logger; PlotHarness already logs the same nodes), item 6 for a story
   scene, and item 7 (needs an LE2 save imported into LE3). `meplot plot log` now starts a
   new section at each launch, since the ASI appends every launch to one log.
+- 2026-11-17: item 6 passes on Priority: Thessia, played through: the log has 102 of the
+  mission's 103 net changes, and the Kismet checks agree with the writes. Two attribution
+  bugs were fixed in the ASI (`4c8bd0f`): reads blamed for StoryManager writes, and the
+  write lost at a level change. Both fixes still need a game run to confirm. Left: item 1
+  (suggest dropping it: PlotHarness logs the same nodes) and item 7.

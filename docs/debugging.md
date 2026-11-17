@@ -188,6 +188,30 @@ means file order is deciding.
   map's cursor coordinates (`Current_Galaxy_X`/`_Y`) are written by the map itself, but on
   opening they land in the same window as transition 81.
 
+### PlotHarness blamed StoryManager writes on state checks
+
+- **Symptom:** on Thessia, 17 writes had a `state` or `check-state` cause, and both only
+  read. Each puzzle bool `ProtheanObject_<n>_Active` was blamed on a check of itself.
+- **Found by:** the raw log. A check of the bool read false, the bool changed outside any
+  event, and the next check read true.
+- **Cause:** the writer isn't hooked: Kismet actions writing through StoryManager
+  variables, or a conversation (`Utility.Dialog.Line`). The ASI gave such writes to the
+  tick's last event, which was the check.
+- **Fix:** read-only events are never a cause (ASI `4c8bd0f`). These writes now have a
+  `null` cause, which is the truth: the log can't see who made them.
+
+### `Mission_Count` changed, but the log had no write for it
+
+- **Symptom:** Thessia moved `Mission_Count` from 26 to 27 in the save, but no write
+  appeared. It was the only one of the mission's 103 net changes missing from the log.
+- **Found by:** replaying the log's writes over the "before" dump and comparing with the
+  "after" dump.
+- **Cause:** the count changes in the tick the level changes back to the Normandy. When
+  the world changed, the ASI retook its copy of the table without diffing first.
+- **Fix:** the plot table outlives worlds, so the ASI now diffs it at a level change and
+  logs what changed with cause `load` (`4c8bd0f`). A save load does the same, because its
+  values are already in the table by then. The exception is leaving the main menu.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

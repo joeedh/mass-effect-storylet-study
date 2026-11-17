@@ -268,11 +268,30 @@ proxy is the prebuilt one it ships. PlotHarness `37c971d` after the fix below.
 - **Item 5:** passes. Bool 17001 (ME1 id 7001) survived save and reload like the others.
   `plot info`'s ME1 range ends at bool 17655, int 10148 and float 10039, exactly the
   catalog's highest ME1-aliased ids.
-- **Item 6:** the galaxy map passes; a story scene is still to do. Opening and closing it
-  logs `Set_Currently_Open_True` and `_False` with those transitions as the cause, and the
-  map's own writes with none. The first run blamed these writes on the conditional checked
-  just before them; see `debugging.md`. Kismet check results haven't been compared yet
-  with what a scene did.
+- **Item 6:** passes, with two ASI fixes still to confirm in a later run.
+    - **Galaxy map.** Opening and closing it logs `Set_Currently_Open_True` and `_False`
+      with those transitions as the cause, and the map's own writes with none. The first
+      run blamed these writes on the conditional checked just before them.
+    - **Priority: Thessia**, played through from the Normandy and back (slot 38 to slot
+      40). The live table at the end matched the save exactly. Of the 103 values the
+      mission changed, the log recorded 102, most with a Kismet transition as the cause.
+      The Kismet checks agree with the writes around them: the cathedral puzzle's
+      `ProtheanObject_<n>_Active` checks read false, the bool is set, and the next check
+      reads true.
+    - **Two attribution bugs**, both fixed in the ASI (`4c8bd0f`; see `debugging.md`).
+      Writes through StoryManager variables and conversations were blamed on the state
+      check that had just read them. And `Mission_Count` changed without a logged write,
+      because it changes in the tick the level changes.
+    - **Against the model** (`me3.thessia` and the `me3.mission` trait):
+        - `Mission_Count` 26 → 27 and `Mission_Completion_Order.Cat002` 0 → 27, as
+          predicted. The game stamps the order while the mission's level loads, and bumps
+          the count as the player leaves.
+        - Paragon +4, renegade +12, reputation +15: the model's amounts (+20 reputation,
+          paragon and renegade by play style) are invented, as expected.
+        - `How_Persuaded` didn't change.
+        - Not modeled: `Mission_Completion_Order.NorHub` and `Time_Has_Passed_Mission`
+          also advance, squad members' mission counters go up, and the rest is
+          mission-local (62 values under `Catalyst.Cat002`), mail, codex and store flags.
 - **Item 7:** not run. It needs an LE2 save imported into LE3.
 
 ## What EA allows

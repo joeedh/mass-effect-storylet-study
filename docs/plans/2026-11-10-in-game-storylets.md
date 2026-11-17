@@ -275,3 +275,5 @@ them.
   bug found and fixed in the ASI. Then items 3, 4 and 5 passed: the ASI and the save
   editor read the same values, and values set in game survive save and reload. Left: items
   1, 6 (a story scene) and 7.
+- 2026-11-17: item 6 passes on Priority: Thessia. The model's mission bookkeeping matched
+  the game's; its trait amounts didn't, as expected. Left: items 1 and 7.

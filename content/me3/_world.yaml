@@ -14,7 +14,9 @@ traits:
       (v3, parameterized) Each ME3 mission stamps its completion order into
       Mission_Completion_Order.<code> and bumps Mission_Count. LE3's timing rules read these
       (Tuchanka_bomb_exploded: KroN7a done, KroN7b not, Mission_Count >= order(KroN7a) + 3).
-      Missions also accrue reputation and refresh EMS.
+      Missions also accrue reputation and refresh EMS. In game (Thessia, 2026-11-17) the
+      order is stamped while the mission's level loads and the count bumped on leaving it;
+      the values after the mission match the model's.
     effects:
       - 'me3.progress.mission_count += 1'
       - 'me3.order.{code} = me3.progress.mission_count'
