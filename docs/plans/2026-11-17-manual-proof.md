@@ -255,14 +255,18 @@ Found 2026-11-18, after the LE2 proof:
       open, and two of Therum, Feros and Noveria done. No other function tests those
       terms.
     - Kismet checks it once, first in `BIOA_NOR10_03_DSG`'s `GalaxyMap.Comm_Room_Dialogs`,
-      which runs when the galaxy map is used. True fires transition 3649, starts a
-      conversation and activates the comm terminal.
-    - The John career is aboard the Normandy, a Spectre, with no world done.
+      which runs when the galaxy map is used, not when the level loads. True starts a
+      conversation (3649 is only `Dialog.SelectLine`) and activates the comm terminal. The
+      story write is transition 2302, which sets `Virmire_Open` (4104), in the
+      conversation `nor20_virmire_open_dlg`.
+    - The John career's save is aboard the Normandy, docked at the Citadel (`BIOA_STA00`
+      with the Normandy's levels streamed in), a Spectre with no world done. Choosing a
+      destination on the galaxy map would leave the Citadel and autosave.
 - **The control.** `me1.cond.1411`, `Global_Plots.Normandy.Salarians_on_board`
-  (`GetBool(2509) == TRUE && GetBool(6383) == FALSE`), read false on loading the Normandy.
-  Unlike LE2's control it shows only as a `conditional-script` call (the caller isn't a
-  Kismet conditional node), so the pass test is the logged result; salarians on board
-  would be a bonus.
+  (`GetBool(2509) == TRUE && GetBool(6383) == FALSE`). Something polls it about once a
+  second while the Normandy is loaded, so every result is in the log. Its one Kismet site,
+  `BIOA_NOR10_11_DSG` `Main_Sequence.salarians`, spawns five salarians when that level
+  loads; no salarians are expected unless it does.
 - **The compiler round-trips** `F1065`, `F1066` and `F1411` to the vanilla script bytes.
 
 ### Procedure
@@ -271,19 +275,48 @@ As for LE2, with these differences:
 
 - **Saves:** `C:\dev\backups\le1-saves-2026-11-18.zip` (5 files). Game folder:
   `build/proof/le1/game-files-before.tsv` (9,145 files, recorded before PlotHarness was
-  installed, so its ASI will show as added).
+  installed, so its ASI will show as added), plus hashes of the nine `BIOG_2DA_*_X`
+  packages.
+- **LE1 installs run more merges.** Every install and delete also runs Mod Manager's
+  Coalesced, 2DA and shader merges. `Coalesced_INT.bin` matches Mod Manager's vanilla copy
+  (SHA-256 prefix `faea7471d285c72c`), and is written back vanilla if no console keybinds
+  are set in Mod Manager. Mod Manager creates `BioGame\DLC` and leaves it.
 - **Mod:** a starter-kit LE1 DLC mod `DLC_MOD_StoryletProof1`, no add-ins, with one file,
   `PlotManagerUpdate.pmu`.
 - **Variants:**
     - **Control:** `F1411` returns `TRUE`; `F1065` carried unchanged.
     - **Changed:** `F1065` reduced to `GetBool(4104) == FALSE`.
 - **Runs**, from `John00_02` aboard the Normandy:
-    1. **Control.** Load, use the galaxy map and close it. Pass: 1411 true, 1065 false.
-    2. **Baseline** (no mod): load, use the galaxy map and close it. Expect 1065 false.
-    3. **Changed.** Same route. Pass: 1065 true and the distress call starting; it is
-       played through, then the game is quit without saving.
-    4. **Restore.** Delete the mod in Installation Information; `PlotManager.pcc` back to
-       `2857097a8325760a`; compare the folder; restore the saves.
+    1. **Control.** Load, use the galaxy map and close it without choosing a destination.
+       Pass: 1411 true, and 1065 false as in the baseline.
+    2. **Baseline** is the run already logged: on the galaxy map 1065 read false as the
+       first check in `Comm_Room_Dialogs`, then 898, 1389 and 1557 false.
+    3. **Changed.** Same route. Pass: 1065 true, and 4104 written true by transition 2302,
+       the storylet's effect `me1.world.virmire_open = true`; other writes are recorded.
+       The conversation is played through; the run stops once it ends, with no destination
+       chosen, and the game is quit without saving.
+    4. **Restore.** Delete the mod in Installation Information. Check `PlotManager.pcc`
+       (`2857097a8325760a`) and `Coalesced_INT.bin` (`faea7471d285c72c`) by hash, and the
+       2DA packages against their recorded hashes. Compare the folder, expecting the TOC
+       and AutoTOC leftovers, `BioGame\DLC`, the PlotHarness ASI and the config files.
+       Restore the saves, delete any save not in the zip, and compare every file.
+
+### Review
+
+By a fresh-context agent, 2026-11-18, given only this plan and pointers to the code. It
+confirmed that only `PlotManager.pcc` and Bring Down the Sky's plot manager define
+`BioAutoConditionals` (so nothing shadows the override), that the mod needs no autoload
+setup because the merge writes into the base game, and that a save made on the spot can't
+block 1065, which is checked on use. Five findings, none high:
+
+1. **The changed run's pass test was vague** (medium). Resolved: pass on 4104 written by
+   transition 2302; the run's end point stated.
+2. **LE1's extra merges** (medium). Resolved: Coalesced and 2DA files hashed beforehand
+   and checked after the delete; `BioGame\DLC` listed.
+3. **The baseline already exists** (low). Resolved: run 2 is the logged run.
+4. **The note on 1411 was wrong** (low). Resolved: corrected.
+5. **The save is docked at the Citadel; the save restore was loose** (low). Resolved: no
+   destination is chosen; saves not in the zip are deleted.
 
 ## Risks
 
@@ -413,3 +446,5 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
   merged `BIOEngine.ini` still names the deleted mod's folder (`docs/debugging.md`).
   `steam_appid.txt` was also added. Four save files were restored from the zip; all 42 now
   match it. `docs/modding.md` ("LE2") has the confirmed route. Next: LE1.
+- 2026-11-18: LE1 section written and reviewed; findings applied. PlotHarness passes
+  checklist items 2 and 3 in LE1, and the baseline (1065 false) is logged.
