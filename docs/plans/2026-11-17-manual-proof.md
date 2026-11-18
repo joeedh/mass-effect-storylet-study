@@ -211,3 +211,17 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
       a save made on the Citadel restores its own streaming state after `Streaming_Setup`
       runs, undoing the background load. Next attempt: travel to the Citadel from a
       Normandy save.
+- 2026-11-17: **run 4 passes**, travelling to the Citadel from a Normandy save. 1043 read
+  true; on the way back to the Normandy, `BioD_CitHub_DockWrex` went live (its check of
+  194, `Wrex_is_present`, read true), the confrontation played, and the return to the
+  Normandy completed after it. So a save made on the Citadel was what blocked the first
+  attempt.
+    - The scene's writes: `Wrex_Has_Confronted` (19769) true, as the storylet's effect
+      `me3.citadel.wrex_confronted = true` predicts; LE3's `Wrex_is_dead` (1630) reads the
+      same bool. Also `Said_Wrex_Went_Nuts` (21139), renegade +12 in three steps, a docks
+      signage index and an email.
+    - The scene has choices (the renegade points came from them); the storylet has none.
+    - The war-asset change is a Kismet action (`AwardGAWAsset`), not a plot write, so the
+      storylet's `story.me3.asset.krogan` can't be checked from the log.
+    - Correction to the plan: a narrative scene can't be quit partway, so a run that
+      triggers one has to play it through.
