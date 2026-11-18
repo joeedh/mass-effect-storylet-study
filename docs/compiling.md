@@ -120,7 +120,7 @@ The target game is a lifted condition's ref game. For a storylet's `requires`, c
 outcomes it is the storylet's `game`. For a named condition without a ref, it is the game
 its name starts with, else the folder it is in. Campaign storylets have none.
 
-Today, all 51 lifted conditions are in the subset, and so are 189 of the 425 other
+Today, all 52 lifted conditions are in the subset, and so are 189 of the 425 other
 conditions. All 17 `derived` values are outside it, as each uses `?:`, a builtin or `/`.
 The most common reasons are `story.*` inputs and enum comparisons (ME2's suicide mission),
 then LE2's lack of arithmetic (ME2's persuasion ratio).

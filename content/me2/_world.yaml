@@ -42,6 +42,15 @@ conditions:
     ref: me2.cond.738
     path: 'me2:Global.Game_Progress.IM_Messages.Time_for_CR2_message'
     code: 'me2.bool.313 == false && me2.bool.312 == true && me2.int.22 >= 8 && me2.int.23 >= 5 && me2.bool.3429 == false'
+  me2.progress.time_for_any_message:
+    ref: me2.cond.739
+    path: 'me2:Global.Game_Progress.IM_Messages.Time_for_any_message'
+    code: '(me2.bool.312 == false && me2.bool.41 == true && me2.bool.38 == true && me2.bool.35 == true && me2.bool.618 == true && me2.bool.3428 == false) || (me2.bool.313 == false && me2.bool.312 == true && me2.int.22 >= 8 && me2.int.23 >= 5 && me2.bool.3429 == false)'
+    doc: >-
+      Whether the Illusive Man has a message waiting: Kelly's line and the galaxy map's
+      notification. BioWare repeats the code of time_for_cr1_message and
+      time_for_cr2_message here instead of calling them, so a change to either has to
+      change this too (step 3 of the in-game plan found this in LE2).
   me2.progress.time_for_cr2:
     ref: me2.cond.160
     path: 'me2:Global.Game_Progress.Time_for_CR2'

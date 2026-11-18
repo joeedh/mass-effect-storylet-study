@@ -64,7 +64,7 @@ pnpm meplot gamecode me3.cond.1043                     # the game's own code (ne
 | ME2  | 67: ME1 import + Genesis, recruitment, loyalty, crit path, the rule-driven suicide mission, LotSB, Arrival     | v2    |
 | ME3  | 37: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops | v3    |
 
-Across the trilogy: 145 storylets bound to 314 plot variables, 51 conditionals lifted
+Across the trilogy: 145 storylets bound to 314 plot variables, 52 conditionals lifted
 verbatim from the plot databases (mission gating, crew survival, cross-game fates, the
 Tuchanka bomb timer, the Illusive Man persuasion formula), and 48 documented `story.*`
 variables for state the plot tables don't hold or that hasn't been located yet.

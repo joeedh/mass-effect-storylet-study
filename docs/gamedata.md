@@ -52,9 +52,9 @@ version. Paths are relative to the game's `BioGame` folder, with forward slashes
         "hashes"       : { "Conditionals.cnd": "…" }
     },
     "counts": {
-        "files": 4472,
-        "filesUsed": 3725,
-        "conditionals": 3749,
+        "files"         : 4472,
+        "filesUsed"     : 3725,
+        "conditionals"  : 3749,
         "conditionalIds": 3748
     }
 }
@@ -162,7 +162,7 @@ Recompiling each export's decompiled text, with Legendary Explorer `9e3cdfbee`, 
     - **35 lose an operand:** an int comparison decompiles as `(plot.ints[10796] <= ())`.
     - **6 don't compile:** the decompiler writes `== false` where its compiler wants
       `== Bool false`.
-- **All 51 conditionals the content lifts** (`ref: meN.cond.*`) are among the exact
+- **All 52 conditionals the content lifts** (`ref: meN.cond.*`) are among the exact
   matches.
 
 ## Commands
