@@ -182,3 +182,15 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
 - 2026-11-17: **run 3 (unchanged) passes.** With vanilla 1043 in the mod, the Citadel's
   `Streaming_Setup` check read false and Wrex didn't appear; 1660 was back to true. The
   `BioD_CitHub_DLC` site wasn't reached before the user quit.
+- 2026-11-17: the asset-database search, done with a scratchpad scanner on
+  LegendaryExplorerCore that applies the asset database's plot-usage rules to the 496
+  packages named `*CitHub*`:
+    - 1043 is checked by Kismet in `BioP_CitHub` (`Streaming_Setup`), `BioD_CitHub`
+      (`Return_to_Normandy`) and `BioD_CitHub_DLC`. Three official DLCs ship their own
+      `BioP_CitHub`, all with the same check. No conversation uses 1043.
+    - The scene is its own level, `BioD_CitHub_DockWrex`: its Kismet fires transition 2125
+      (`Set_Wrex_Has_Confronted_True`), and its conversation (`citprs_confront_wrexwreav`)
+      fires 2125 and 3295.
+    - A Citadel news conversation reads 19769 (`Wrex_Has_Confronted`).
+    - So run 4 should go back towards the Normandy after arriving: that is where
+      `Return_to_Normandy` checks 1043.
