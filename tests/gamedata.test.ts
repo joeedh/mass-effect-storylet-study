@@ -10,6 +10,8 @@ import {
   haveGameData,
   loadGameData,
 } from '../src/meplot/gamedata.ts';
+import type { PlotKind } from '../src/meplot/gamedata.ts';
+import { effectsReport, usesReport } from '../src/meplot/gameuses.ts';
 import type { Game } from '../src/meplot/plotstate.ts';
 import { ROOT } from './helpers.ts';
 
@@ -76,9 +78,75 @@ describe('gamedata fixture', () => {
 
   test('another schema version is rejected', () => {
     const dir = fixtureWith('le3', 'conditionals.json', (o) => {
-      o.schemaVersion = 2;
+      o.schemaVersion = 1;
     });
-    assert.throws(() => loadGameData(dir, 'le3'), /schema version 2, expected 1/);
+    assert.throws(() => loadGameData(dir, 'le3'), /schema version 1, expected 2/);
+  });
+
+  test('usages come used copies first, and nodes match without case', () => {
+    const data = loadGameData(FIXTURE, 'le3');
+    const kismet = data.usages('conditional', 9001).filter((u) => u.context === 'kismet');
+    assert.deepEqual(
+      kismet.map((u) => u.used),
+      [true, false],
+    );
+    const at = data.usagesAt(
+      'biop_example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMCheckConditional_0',
+    );
+    assert.equal(at.length, 2);
+    assert.match(at[0]!.file, /^DLC\//);
+    assert.deepEqual(data.usages('bool', 99), []);
+  });
+
+  test('transitions keep every definition, and one wins', () => {
+    const data = loadGameData(FIXTURE, 'le2');
+    assert.equal(data.transitionDefinitions(9200).length, 2);
+    assert.equal(data.transition(9200)?.file, 'DLC/DLC_B/CookedPCConsole/Shared.pcc');
+    assert.equal(data.transition(1), undefined);
+  });
+
+  test('a transition with two winning definitions is rejected', () => {
+    const dir = fixtureWith('le2', 'transitions.json', (o) => {
+      (o.transitions as Record<string, unknown>[])[0]!.wins = true;
+    });
+    assert.throws(() => loadGameData(dir, 'le2').transition(9200), /more than one winning/);
+  });
+
+  test('uses lists used sites, counts shadowed ones, and hides the default argument', () => {
+    const exports = new Map([['le3' as Game, loadGameData(FIXTURE, 'le3')]]);
+    const report = usesReport(null, exports, 'me3.cond.9001')!;
+    assert.match(report, /^le3: 2 usages, and 1 in shadowed copies/);
+    assert.match(
+      report,
+      /checked {4}conversation BioD_Example_LOC_INT\.example_d\.example_dlg entry 4 \(string 1234\)$/m,
+    );
+    assert.doesNotMatch(report, /argument -1/);
+    assert.match(usesReport(null, exports, 'me3.cond.9001', true)!, /\(shadowed\) checked/);
+    assert.match(
+      usesReport(null, exports, 'me3.trans.9100')!,
+      /executed {3}conversation .* reply 1 \(string 1235\) \(argument 2\)/,
+    );
+    assert.match(usesReport(null, exports, 'me2.bool.1')!, /^le2: no export$/);
+    assert.equal(usesReport(null, exports, 'nonsense'), null);
+  });
+
+  test('effects lists what a transition sets and runs', () => {
+    const data = loadGameData(FIXTURE, 'le3');
+    assert.equal(
+      effectsReport(null, data, 'me3.trans.9100'),
+      [
+        'me3.trans.9100',
+        '  used: CookedPCConsole/SFXGameInfoSP_SF.pcc, SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap',
+        '    set me3.bool.2 = true',
+        '    set me3.int.3 += 1',
+        '    run me3.trans.9101',
+      ].join('\n'),
+    );
+    assert.match(
+      effectsReport(null, data, 'me3.trans.9101')!,
+      /set me3\.bool\.4 = true \(substate; parent 5; siblings 6, 7\)/,
+    );
+    assert.match(effectsReport(null, data, 'me3.trans.1')!, /not defined in the le3 export/);
   });
 
   test('a conditional with two winning definitions is rejected', () => {
@@ -172,5 +240,56 @@ describe('le2 export details', needs('le2'), () => {
     );
     assert.equal(used.length, 1);
     assert.match(used[0]!.path, /^DLC\//);
+  });
+});
+
+// Call sites and transitions, against what step 3 found by hand.
+const usedNodes = (game: Game, kind: PlotKind, id: number): string[] =>
+  loadGameData(GAMEDATA, game)
+    .usages(kind, id)
+    .filter((u) => u.used)
+    .map((u) => u.node ?? u.file);
+
+describe('le3 call sites', needs('le3'), () => {
+  test('1043 is checked in BioP_CitHub, BioD_CitHub and BioD_CitHub_DLC', () => {
+    const packages = new Set(usedNodes('le3', 'conditional', 1043).map((n) => n.split('.')[0]));
+    assert.deepEqual([...packages].sort(), ['BioD_CitHub', 'BioD_CitHub_DLC', 'BioP_CitHub']);
+  });
+
+  test('transition 2125 sets Wrex_Has_Confronted (19769)', () => {
+    const t = loadGameData(GAMEDATA, 'le3').transition(2125);
+    assert.deepEqual(t?.elements, [{ type: 'bool', id: 19769, value: true, useParam: false }]);
+  });
+});
+
+describe('le2 call sites', needs('le2'), () => {
+  test("738 is checked in the game's DLC copy of BioP_Nor", () => {
+    const data = loadGameData(GAMEDATA, 'le2');
+    const bioP = data
+      .usages('conditional', 738)
+      .filter((u) => u.node?.startsWith('BioP_Nor.') === true);
+    assert.ok(bioP.some((u) => u.used && u.file.startsWith('DLC/')));
+    assert.ok(bioP.some((u) => !u.used));
+  });
+});
+
+describe('le1 call sites', needs('le1'), () => {
+  test('1065 is checked in the comm room dialogs', () => {
+    assert.ok(
+      usedNodes('le1', 'conditional', 1065).some(
+        (n) => n.startsWith('BIOA_NOR10_03_DSG.') && n.includes('.Comm_Room_Dialogs.'),
+      ),
+    );
+  });
+
+  test('1411 is checked in BIOA_NOR10_11_DSG', () => {
+    assert.ok(
+      usedNodes('le1', 'conditional', 1411).some((n) => n.startsWith('BIOA_NOR10_11_DSG.')),
+    );
+  });
+
+  test('transition 2302 sets Virmire_Open (4104)', () => {
+    const t = loadGameData(GAMEDATA, 'le1').transition(2302);
+    assert.deepEqual(t?.elements, [{ type: 'bool', id: 4104, value: true, useParam: false }]);
   });
 });

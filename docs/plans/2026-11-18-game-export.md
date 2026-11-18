@@ -247,3 +247,24 @@ Eleven findings; the ones the design rests on (`GetFilesLoadedInGame`'s signatur
     - Changed from the plan: the spec was written after the exporter, from its output. The
       refusal of a modded install hasn't been exercised yet, as all three installs are
       vanilla; step 5 installs a mod and will.
+- 2026-11-18: **4b done; step 4 is done.** The exporter writes `transitions.json` and
+  `usages.json` (schema version 2) for all three games, in 6 to 13 seconds each, with no
+  scan errors. The loader reads them lazily; `meplot uses` and `meplot effects` show them.
+    - Counts: LE1 4,001 transitions and 46,130 usages; LE2 5,072 transition ids and
+      105,760 usages; LE3 6,347 and 115,557.
+    - Step 3's sites are all found, as real-data tests: 1043 in `BioP_CitHub`,
+      `BioD_CitHub` and `BioD_CitHub_DLC`; 738 in the used DLC copy of `BioP_Nor` (and in
+      the shadowed base copy); 1065 in `Comm_Room_Dialogs`; 1411 in `BIOA_NOR10_11_DSG`;
+      2302 setting 4104.
+    - Every Kismet node in the PlotHarness logs of steps 2, 3 and 5 (43 in LE1, 408 in
+      LE2, 1,239 in LE3) is in `usages.json`, so there are no misses to record. This was
+      run once rather than as a test, because the logs live outside the repo and change.
+    - Changed from the plan or found on the way:
+        - A Kismet check's argument comes through a variable link, not a property, so
+          Kismet usages have no `argument`. Conversations do; -1 is their default.
+        - LE1 keeps consequences in a `ConsequenceMap` beside its `StateTransitionMap`;
+          the ids don't collide.
+        - LE2 loads `PlotManagerAutoDLC_00_Shared` from two packages; its 26 transitions
+          are identical in both, so which one `wins` doesn't matter.
+        - The refusal of a modded install still hasn't been exercised: no export was taken
+          while step 5's mod was installed.

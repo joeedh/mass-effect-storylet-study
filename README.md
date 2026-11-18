@@ -54,6 +54,8 @@ pnpm storylet plotstate --game le3 --seed 3 --until me3.citadel.coup -o patch.js
 pnpm meplot plot diff before.json after.json --bound   # what a scene changed, between two save dumps
 pnpm meplot plot log plot-log.jsonl --writes           # a PlotHarness log, by name
 pnpm meplot gamecode me3.cond.1043                     # the game's own code (needs an export)
+pnpm meplot uses me1.bool.3021                         # every place each game checks or sets it
+pnpm meplot effects me1.trans.2302                     # what a transition does, from the game
 pnpm meplot lifted                                     # lifted conditions vs. the game's code
 pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sources, in build/mod
 ```
@@ -82,8 +84,9 @@ variables for state the plot tables don't hold or that hasn't been located yet.
   what EA's terms allow.
 - [docs/compiling.md](docs/compiling.md): what of the content can compile into each game,
   each game's conditional syntax, and change sets that compile into mods.
-- [docs/gamedata.md](docs/gamedata.md): exports of the game's own conditionals and package
-  list, made by the separate GPL tool me-gamedata-export, and their format.
+- [docs/gamedata.md](docs/gamedata.md): exports of the game's own conditionals,
+  transitions and call sites, and the package list, made by the separate GPL tool
+  me-gamedata-export, and their format.
 
 ## Roadmap
 
@@ -93,11 +96,9 @@ variables for state the plot tables don't hold or that hasn't been located yet.
   on the existing schema.
 - **Close the `story.*` gaps.** Shiala, Fist, Sidonis, Kasumi's graybox, Shepard's sex in
   ME1. Look for later-game conditionals that read them, as was done for Legion and Mordin.
-- **Who calls what.** The plot databases don't record which conversation or Kismet
-  sequence evaluates a conditional or fires a transition. With the game files,
-  LegendaryExplorer's package APIs could extract that and give dialogue-level edges below
-  each storylet. An importer would slot in beside `meplot`.
-- **Transition semantics.** Replace naming-based transition-target inference with the real
-  state maps (BioWare's state event maps live in the game packages).
+- **Who calls what.** The game data exports now record which conversation line or Kismet
+  node checks each conditional and fires each transition (`meplot uses`), and what every
+  transition sets (`meplot effects`). Next: use them for dialogue-level edges below each
+  storylet, and in place of the plot graph's naming-based transition-target inference.
 - **Tighter rules.** Hold-the-line casualty tables, peace-chance accrual and the final
   ending thresholds are approximations; each is marked in `notes`.

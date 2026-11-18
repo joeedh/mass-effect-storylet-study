@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "transitions"  : [
+    {
+      "id": 9100,
+      "file": "CookedPCConsole/SFXGameInfoSP_SF.pcc",
+      "used": true,
+      "node": "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
+      "elements": [
+        { "type": "bool", "id": 2, "value": true, "useParam": false },
+        { "type": "int", "id": 3, "value": 1, "useParam": false, "increment": true },
+        { "type": "consequence", "id": 9101 }
+      ],
+      "wins": true
+    },
+    {
+      "id": 9101,
+      "file": "CookedPCConsole/SFXGameInfoSP_SF.pcc",
+      "used": true,
+      "node": "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
+      "elements": [
+        {
+          "type": "substate",
+          "id": 4,
+          "value": true,
+          "useParam": false,
+          "parent": 5,
+          "parentOr": false,
+          "siblings": [6, 7]
+        }
+      ],
+      "wins": true
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "files": [
     { "path": "CookedPCConsole/Conditionals.cnd", "size": 100, "used": true },
     { "path": "CookedPCConsole/BioP_Example.pcc", "size": 1000, "used": false },

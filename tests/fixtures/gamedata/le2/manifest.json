@@ -1,5 +1,5 @@
 {
-  "schemaVersion"    : 1,
+  "schemaVersion"    : 2,
   "game"             : "le2",
   "language"         : "INT",
   "tool"             : "me-gamedata-export 0.1.0",

@@ -12,6 +12,8 @@
  *     meplot gamecode me3.cond.1043    the game's own code for a conditional (needs an export,
  *                                      see docs/gamedata.md)
  *     meplot lifted [--emit DIR]       each lifted condition against the game's code (needs exports)
+ *     meplot uses me1.bool.3021 [--all]  where each game touches a plot id (needs exports)
+ *     meplot effects me1.trans.2302    what a transition does, from the game's state event maps
  *     meplot plot show STATE.json [--bound] [--grep RE]   a plot state file, by name
  *     meplot plot diff A.json B.json [--bound] [--grep RE] what changed between two snapshots
  *     meplot plot log LOG.jsonl [--writes] [--bound]       a PlotHarness log, by name, per mark
@@ -50,6 +52,7 @@ import {
   loadGameData,
 } from './gamedata.ts';
 import type { GameData } from './gamedata.ts';
+import { effectsReport, usesReport } from './gameuses.ts';
 import { graphJson } from './graph.ts';
 import { outline } from './outline.ts';
 import { contentNames, diffReport, logReport, showReport } from './plotreport.ts';
@@ -240,6 +243,55 @@ function build() {
         const el = cat?.get(ref);
         const dbCode = cat !== null && el !== undefined ? (cat.conditionCode(el) ?? null) : null;
         console.log(gamecodeReport(data, ref, parsed[2], dbCode));
+      } catch (e) {
+        if (!(e instanceof GameDataError)) throw e;
+        console.error(e.message);
+        process.exitCode = 1;
+      }
+    });
+
+  cli
+    .command('uses')
+    .description('every place each game touches a plot id, from game data exports')
+    .argument('<ref>', 'e.g. me3.cond.1043, me1.bool.3021 or me1.trans.2302')
+    .option('--all', "also list shadowed copies, which the game doesn't load")
+    .action((ref: string, o: { all?: true }) => {
+      try {
+        const exports = new Map<Game, GameData>();
+        for (const g of GAMES) {
+          if (haveGameData(GAMEDATA, g)) exports.set(g, loadGameData(GAMEDATA, g));
+        }
+        const cat = haveDatabases(PLOTDB) ? loadCatalog(PLOTDB) : null;
+        const report = usesReport(cat, exports, ref, o.all === true);
+        if (report === null) {
+          console.error(`${ref} is not a plot ref like me3.cond.1043 or me1.bool.3021`);
+          process.exitCode = 1;
+          return;
+        }
+        console.log(report);
+      } catch (e) {
+        if (!(e instanceof GameDataError)) throw e;
+        console.error(e.message);
+        process.exitCode = 1;
+      }
+    });
+
+  cli
+    .command('effects')
+    .description("what a transition does, from the game's state event maps")
+    .argument('<ref>', 'a transition ref, e.g. me1.trans.2302')
+    .action((ref: string) => {
+      const parsed = parseRef(ref);
+      const game = parsed === null ? null : exportGame(parsed[0]);
+      if (parsed === null || game === null || parsed[1] !== 'trans') {
+        console.error(`${ref} is not a transition ref like me1.trans.2302`);
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        const data = loadGameData(GAMEDATA, game);
+        const cat = haveDatabases(PLOTDB) ? loadCatalog(PLOTDB) : null;
+        console.log(effectsReport(cat, data, ref));
       } catch (e) {
         if (!(e instanceof GameDataError)) throw e;
         console.error(e.message);

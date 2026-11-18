@@ -3,14 +3,15 @@
  * repo only reads its JSON). The format is specified in docs/gamedata.md.
  *
  * One directory per game, build/gamedata/<le1|le2|le3>/, holding manifest.json,
- * packages.json and conditionals.json.
+ * packages.json, conditionals.json, transitions.json and usages.json. The last two are read
+ * on first use: usages.json runs to tens of megabytes.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { isGame } from './plotstate.ts';
 import type { Game } from './plotstate.ts';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export class GameDataError extends Error {}
 
@@ -37,6 +38,56 @@ export interface ConditionalDef {
   /** Whether the game uses this definition for its id. */
   readonly wins: boolean;
   readonly error: string | null;
+}
+
+/** What a usage touches. */
+export type PlotKind = 'conditional' | 'transition' | 'bool' | 'int' | 'float';
+const PLOT_KINDS: ReadonlySet<string> = new Set([
+  'conditional',
+  'transition',
+  'bool',
+  'int',
+  'float',
+]);
+
+/**
+ * One place the game touches a plot id. `how` is checked, executed, set or referenced;
+ * `context` is kismet, conversation, shop, worldInfo, quest, codex, taskEval, conditional
+ * or transition. See docs/gamedata.md.
+ */
+export interface Usage {
+  readonly kind: PlotKind;
+  readonly id: number;
+  readonly how: string;
+  readonly context: string;
+  readonly file: string;
+  readonly used: boolean;
+  /** The package name and the export's instanced path: PlotHarness's node names. */
+  readonly node: string | null;
+  /** The quest, task, codex page, conditional or transition the usage belongs to. */
+  readonly owner: number | null;
+  readonly argument: number | null;
+  /** For conversations: `entry` or `reply`, its index in that list, and its line's string id. */
+  readonly line: string | null;
+  readonly index: number | null;
+  readonly strRef: number | null;
+}
+
+/** One element of a state event: what running the transition does. */
+export interface TransitionElement {
+  readonly type: string;
+  readonly [key: string]: unknown;
+}
+
+/** One definition of a transition (state event), from a BioStateEventMap. */
+export interface TransitionDef {
+  readonly id: number;
+  readonly file: string;
+  readonly used: boolean;
+  readonly wins: boolean;
+  /** The package name and the map's instanced path. */
+  readonly node: string;
+  readonly elements: readonly TransitionElement[];
 }
 
 export interface Manifest {
@@ -144,8 +195,18 @@ export class GameData {
   readonly files: readonly PackageFile[];
   readonly conditionals: readonly ConditionalDef[];
   readonly #byId = new Map<number, ConditionalDef[]>();
+  readonly #dir: string;
+  #transitions: Map<number, TransitionDef[]> | null = null;
+  #usages: Map<string, Usage[]> | null = null;
+  #byNode: Map<string, Usage[]> | null = null;
 
-  constructor(manifest: Manifest, files: PackageFile[], conditionals: ConditionalDef[]) {
+  constructor(
+    dir: string,
+    manifest: Manifest,
+    files: PackageFile[],
+    conditionals: ConditionalDef[],
+  ) {
+    this.#dir = dir;
     this.manifest = manifest;
     this.files = files;
     this.conditionals = conditionals;
@@ -169,6 +230,104 @@ export class GameData {
   conditional(id: number): ConditionalDef | undefined {
     return this.definitions(id).find((c) => c.wins);
   }
+
+  /** Every definition of a transition, in mount order. */
+  transitionDefinitions(id: number): readonly TransitionDef[] {
+    this.#transitions ??= loadTransitions(path.join(this.#dir, 'transitions.json'));
+    return this.#transitions.get(id) ?? [];
+  }
+
+  /** The transition definition the game uses, if the export has one. */
+  transition(id: number): TransitionDef | undefined {
+    return this.transitionDefinitions(id).find((t) => t.wins);
+  }
+
+  /** Every usage of a plot id, used copies first. */
+  usages(kind: PlotKind, id: number): readonly Usage[] {
+    return this.#index().byKey.get(`${kind}.${id}`) ?? [];
+  }
+
+  /**
+   * The usages at a node, as PlotHarness names it. Node names ignore case: the harness
+   * gives the map's name as the game loaded it (`Biop_Nor`), not as the file spells it.
+   * A DLC copy of a package shares node names with the base copy; the used one comes first.
+   */
+  usagesAt(node: string): readonly Usage[] {
+    return this.#index().byNode.get(node.toLowerCase()) ?? [];
+  }
+
+  #index(): { byKey: Map<string, Usage[]>; byNode: Map<string, Usage[]> } {
+    if (this.#usages !== null && this.#byNode !== null) {
+      return { byKey: this.#usages, byNode: this.#byNode };
+    }
+    const byKey = new Map<string, Usage[]>();
+    const byNode = new Map<string, Usage[]>();
+    const push = (m: Map<string, Usage[]>, k: string, u: Usage): void => {
+      const list = m.get(k);
+      if (list === undefined) m.set(k, [u]);
+      else list.push(u);
+    };
+    for (const u of loadUsages(path.join(this.#dir, 'usages.json'))) {
+      push(byKey, `${u.kind}.${u.id}`, u);
+      if (u.node !== null) push(byNode, u.node.toLowerCase(), u);
+    }
+    const usedFirst = (a: Usage, b: Usage): number => Number(b.used) - Number(a.used);
+    for (const list of byKey.values()) list.sort(usedFirst);
+    for (const list of byNode.values()) list.sort(usedFirst);
+    this.#usages = byKey;
+    this.#byNode = byNode;
+    return { byKey, byNode };
+  }
+}
+
+function loadTransitions(file: string): Map<number, TransitionDef[]> {
+  const out = new Map<number, TransitionDef[]>();
+  array(readJson(file), 'transitions', file).forEach((o, i) => {
+    const w = `${file}: transitions[${i}]`;
+    const elements = array(o, 'elements', w).map((e, j): TransitionElement => {
+      str(e, 'type', `${w}: elements[${j}]`);
+      return e as TransitionElement;
+    });
+    const t: TransitionDef = {
+      id  : num(o, 'id', w),
+      file: str(o, 'file', w),
+      used: bool(o, 'used', w),
+      wins: bool(o, 'wins', w),
+      node: str(o, 'node', w),
+      elements,
+    };
+    const list = out.get(t.id);
+    if (list === undefined) out.set(t.id, [t]);
+    else list.push(t);
+  });
+  for (const [id, list] of out) {
+    if (list.filter((t) => t.wins).length > 1) {
+      throw new GameDataError(`${file}: transition ${id} has more than one winning definition`);
+    }
+  }
+  return out;
+}
+
+function loadUsages(file: string): Usage[] {
+  return array(readJson(file), 'usages', file).map((o, i): Usage => {
+    const w = `${file}: usages[${i}]`;
+    const kind = str(o, 'kind', w);
+    if (!PLOT_KINDS.has(kind)) throw new GameDataError(`${w}: unknown kind ${kind}`);
+    return {
+      kind    : kind as PlotKind,
+      id      : num(o, 'id', w),
+      how     : str(o, 'how', w),
+      context : str(o, 'context', w),
+      file    : str(o, 'file', w),
+      used    : bool(o, 'used', w),
+      node    : optStr(o, 'node', w),
+      owner   : optNum(o, 'owner', w),
+      argument: optNum(o, 'argument', w),
+      line    : optStr(o, 'line', w),
+      index   : optNum(o, 'index', w),
+      strRef  : optNum(o, 'strRef', w),
+    };
+  });
 }
 
 /** Whether an export for `game` exists under `dir` (build/gamedata by default). */
@@ -212,7 +371,7 @@ export function loadGameData(dir: string, game: Game): GameData {
     };
   });
 
-  const data = new GameData(manifest, files, conditionals);
+  const data = new GameData(base, manifest, files, conditionals);
   for (const c of conditionals) {
     if (data.definitions(c.id).filter((d) => d.wins).length !== 1) {
       throw new GameDataError(

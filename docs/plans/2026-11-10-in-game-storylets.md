@@ -326,3 +326,7 @@ them.
   change was written with `!`, which LE3's own code never uses, so the compiler's rewrite
   of it is now proven in game too. Step 6 is next; it needs step 4b (state event maps and
   call sites).
+- 2026-11-18: **step 4 is done** (4b: transitions and call sites). Each export now says
+  what every transition sets and every place a conditional, transition or plot variable is
+  used, down to the conversation line, and covers every Kismet node the harness logs have
+  recorded. `meplot uses` and `meplot effects` show them. Step 6 can start.
