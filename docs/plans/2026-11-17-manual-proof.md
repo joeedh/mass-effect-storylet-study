@@ -169,3 +169,13 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
 ## Status
 
 - 2026-11-17: plan written and reviewed; findings applied.
+- 2026-11-17: prepared. The three `.cnd` variants are in `build/proof/le3/`; decompiling
+  and recompiling 1660 and 1043 reproduced the base game's bytes exactly. Game files
+  recorded; ME3 saves zipped to `C:\dev\backups\le3-saves-2026-11-17.zip`. The asset
+  database search is still to do. The starter kit's mod: mount priority 4555,
+  `LoadsInSingleplayer`, TLK id 112412, no add-ins.
+- 2026-11-17: **run 1 (control) passes.** With the mod installed, 1660 read false on the
+  Normandy (true in all 8 earlier checks) and 1664 read true. A DLC mod's
+  `Conditionals<DLCName>.cnd` overrides a base-game conditional by id.
+- Run 2 (baseline) can be the user's earlier Citadel trip from the same story state (after
+  Thessia): 1043 read false at both sites, and there was no confrontation.
