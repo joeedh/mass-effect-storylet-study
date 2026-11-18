@@ -229,11 +229,61 @@ findings; each was checked before it was applied.
 10. **The log doesn't name the class that answered a call** (low). Checked: no DLC class
     defines any of the four ids.
 
-## LE1 (sketch)
+## LE1
 
-- Same approach with the 4 lifted ME1 conditionals; delivery as the parent plan says (Plot
-  Manager Sync if it works for LE1, else a merge mod). PlotHarness hasn't run in LE1.
-- Gets its own section before work starts.
+### What is already known
+
+Found 2026-11-18, after the LE2 proof:
+
+- **PlotHarness works in LE1.** Checklist items 2 and 3 pass: all four hooks install
+  beside nine other ASIs (three hook sites were already detoured, and PlotHarness chains
+  onto them), and the live table matched `tse-plot`'s dump of the loaded save exactly.
+- **Plot Manager Sync covers LE1.** Mod Manager's `SupportsPlotManagerSync` is true for
+  both Game 1 and Game 2, so the LE2 route applies unchanged: a `.pmu` in a DLC mod,
+  compiled into the base game's `PlotManager.pcc` on every install and delete. Mod
+  Manager's vanilla copy is identical to the installed file (SHA-256 prefix
+  `2857097a8325760a`).
+- **LE1 has no `BioGame\DLC` folder;** official DLC is merged into `CookedPCConsole`. DLC
+  mods load through an autoload ASI, which this install has (`LE1AutoloadEnabler.asi`).
+  Bring Down the Sky's plot manager (`PlotManagerDLC_UNC.pcc`, 71 functions) reuses no
+  base-game id.
+- **The story-level candidate.** `me1.cond.1065`,
+  `Global_Plots.World_Progress.Time_For_Virmire_Open`, bound in content as
+  `me1.world.time_for_virmire_open` and required by the storylet for the salarian distress
+  call.
+    - Vanilla: `GetBool(4104) == FALSE && (two of 2506, 2507, 2508 TRUE)`: Virmire not yet
+      open, and two of Therum, Feros and Noveria done. No other function tests those
+      terms.
+    - Kismet checks it once, first in `BIOA_NOR10_03_DSG`'s `GalaxyMap.Comm_Room_Dialogs`,
+      which runs when the galaxy map is used. True fires transition 3649, starts a
+      conversation and activates the comm terminal.
+    - The John career is aboard the Normandy, a Spectre, with no world done.
+- **The control.** `me1.cond.1411`, `Global_Plots.Normandy.Salarians_on_board`
+  (`GetBool(2509) == TRUE && GetBool(6383) == FALSE`), read false on loading the Normandy.
+  Unlike LE2's control it shows only as a `conditional-script` call (the caller isn't a
+  Kismet conditional node), so the pass test is the logged result; salarians on board
+  would be a bonus.
+- **The compiler round-trips** `F1065`, `F1066` and `F1411` to the vanilla script bytes.
+
+### Procedure
+
+As for LE2, with these differences:
+
+- **Saves:** `C:\dev\backups\le1-saves-2026-11-18.zip` (5 files). Game folder:
+  `build/proof/le1/game-files-before.tsv` (9,145 files, recorded before PlotHarness was
+  installed, so its ASI will show as added).
+- **Mod:** a starter-kit LE1 DLC mod `DLC_MOD_StoryletProof1`, no add-ins, with one file,
+  `PlotManagerUpdate.pmu`.
+- **Variants:**
+    - **Control:** `F1411` returns `TRUE`; `F1065` carried unchanged.
+    - **Changed:** `F1065` reduced to `GetBool(4104) == FALSE`.
+- **Runs**, from `John00_02` aboard the Normandy:
+    1. **Control.** Load, use the galaxy map and close it. Pass: 1411 true, 1065 false.
+    2. **Baseline** (no mod): load, use the galaxy map and close it. Expect 1065 false.
+    3. **Changed.** Same route. Pass: 1065 true and the distress call starting; it is
+       played through, then the game is quit without saving.
+    4. **Restore.** Delete the mod in Installation Information; `PlotManager.pcc` back to
+       `2857097a8325760a`; compare the folder; restore the saves.
 
 ## Risks
 
