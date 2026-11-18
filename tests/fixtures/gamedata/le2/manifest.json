@@ -6,11 +6,11 @@
   "legendaryExplorer": "fixture",
   "exportedAt"       : "2026-11-18T00:00:00.0000000+00:00",
   "vanilla": {
-    "ok": true,
-    "problems": [],
-    "allowModded": false,
+    "ok"           : true,
+    "problems"     : [],
+    "allowModded"  : false,
     "skippedModDlc": [],
-    "hashes": {}
+    "hashes"       : {}
   },
   "counts"           : { "files": 1, "filesUsed": 1, "conditionals": 1, "conditionalIds": 1 }
 }
