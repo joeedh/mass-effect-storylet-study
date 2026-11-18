@@ -104,9 +104,10 @@ saves hold only plot tables.
 3. **Unchanged.** Install the unchanged variant; same trip. Expect the same results and
    writes as the baseline, apart from noise (ambient barks, cursor positions).
 4. **Changed.** Install the changed variant; same trip. Expect 1043 true at both sites,
-   and the confrontation to begin: Wrex appears on the Citadel. The run stops once the
-   scene starts; its outcome isn't the subject of the test. If nothing happens, check the
-   Asset Database's list of users for other gates on the scene.
+   and the confrontation to begin: Wrex appears on the Citadel. A narrative scene can't be
+   quit partway, so the run plays it through; its outcome isn't the subject of the test.
+   If nothing happens, check the Asset Database's list of users for other gates on the
+   scene.
 5. **Restore.** Uninstall the mod, compare the game folder with the recorded state, and
    restore the career folder from the zip.
 
