@@ -194,3 +194,20 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
     - A Citadel news conversation reads 19769 (`Wrex_Has_Confronted`).
     - So run 4 should go back towards the Normandy after arriving: that is where
       `Return_to_Normandy` checks 1043.
+- 2026-11-17: **run 4, first attempt: the override works, the scene didn't play.** Loaded
+  from a save already on the Citadel. 1043 read true at `Streaming_Setup` and, three
+  times, at `Return_to_Normandy`; travel back to the Normandy was blocked and nothing
+  played. From the packages (scratchpad tools on LegendaryExplorerCore):
+    - At load, `Streaming_Setup` picks the streaming state `Phase3_Docks_Confront` when
+      1043 is true (`Phase3_Docks` otherwise). It keeps the docks visible and loads
+      `BioD_CitHub_DockWrex` in the background (`BioTriggerStream_24` in `BioD_CitHub`).
+    - On the way back, `Return_to_Normandy` runs `Wrex_Confront` instead of travelling: it
+      sets `Phase3_Docks_Confront_On` (DockWrex visible) and waits for
+      `RE_WrexConfront_Done` from the scene.
+    - DockWrex's Kismet starts on `LevelIsLive`, checks conditional 194
+      (`Wrex_is_present`), runs the conversation and fires 2125. It doesn't check the
+      sabotage bool.
+    - 194 never appears in the log, so DockWrex never went live. Likely cause, not proven:
+      a save made on the Citadel restores its own streaming state after `Streaming_Setup`
+      runs, undoing the background load. Next attempt: travel to the Citadel from a
+      Normandy save.
