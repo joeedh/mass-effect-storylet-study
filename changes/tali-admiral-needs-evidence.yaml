@@ -1,0 +1,7 @@
+# Step 5's in-game test (LE3): Tali becomes an admiral only if Shepard presented the
+# evidence at her ME2 trial, not if the trial was won by charm or intimidation. Written
+# with `!` over a group, which LE3's own conditionals never use, so the run tests the
+# compiler's rewrite of it.
+conditions:
+  me3.rannoch.tali_admiral:
+    code: 'me2.bool.40 && !(me2.bool.2935 || me2.bool.2936) && me2.bool.2933 == true'

@@ -320,3 +320,9 @@ them.
   (739 added) match the game's code, and `pnpm storylet compile` turns a change set in
   `changes/` into mod sources. Step 3's three proven mods come out identical when compiled
   from change sets. Left: one new LE3 change played in game.
+- 2026-11-18: **step 5 is done.** A change set compiled by `pnpm storylet compile` played
+  in LE3: making Tali's admiralty depend on Shepard presenting the evidence turned her
+  into an exile in her conversations on a save where the game makes her an admiral. The
+  change was written with `!`, which LE3's own code never uses, so the compiler's rewrite
+  of it is now proven in game too. Step 6 is next; it needs step 4b (state event maps and
+  call sites).

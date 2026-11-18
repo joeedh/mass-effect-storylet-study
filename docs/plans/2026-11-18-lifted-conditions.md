@@ -228,3 +228,24 @@ tested the plan's claims on the real exports with throwaway scripts. Ten finding
       exactly (tested when `build/proof` exists); `wrex-without-sabotage` gives step 3's
       `.cnd` byte for byte. Step 3's in-game results carry over.
     - Next: part 6, one new LE3 change in game, chosen with the user.
+- 2026-11-18: **part 6 done: a compiled change played in LE3.**
+    - Change set `changes/tali-admiral-needs-evidence.yaml`: `me3.rannoch.tali_admiral`
+      (216) is true only if Shepard presented the evidence at Tali's ME2 trial. Written
+      with `!` over a group, so the run tests the LE3 rewrite of `!` (the plan's main
+      risk). It compiles to
+      `(plot.bools[40] && (plot.bools[2935] == Bool false) && (plot.bools[2936] == Bool false) && (plot.bools[2933] == Bool true))`.
+    - 216 is read only by dialogue (Tali's geth-arc conversations, the cabin invitation,
+      the Rannoch briefing), so the evidence is what Tali says; the harness can't see LE3
+      conversation conditionals.
+    - The user's save 10 (Tali recruited, trial won by charm) gives 216 true under the
+      game's code and false under the change.
+    - The `.cnd` from `--write-cnd` went into step 3's library mod,
+      `DLC_MOD_StoryletProof`, installed through Mod Manager.
+    - Results: the changed run (played first, by accident) had Tali as an exile in her
+      conversation and in the cabin invitation; the baseline had her as an admiral in
+      both. The rewritten `!` behaves as the content's code says.
+    - Restore: the mod is uninstalled, no TOC lists it, and the game folder differs from
+      the record taken before the runs only in rewritten TOCs, the game's settings and the
+      proxy's log. The one save the runs changed (the career's autosave) was restored from
+      `C:\dev\backups\le3-saves-2026-11-18.zip`; all 38 save files match it.
+- 2026-11-18: **step 5 is done.**

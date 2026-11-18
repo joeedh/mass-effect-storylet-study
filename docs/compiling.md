@@ -280,3 +280,16 @@ set in `changes/`, and compiling it gives the proven file exactly:
 - `wrex-without-sabotage` (LE3): the `.cnd` from `--write-cnd` is byte-identical.
 
 So the in-game results carry over to compiled output without replaying them.
+
+### A new change, played in LE3
+
+`changes/tali-admiral-needs-evidence.yaml` makes `me3.rannoch.tali_admiral` (216) true
+only if Shepard presented the evidence at Tali's ME2 trial. It is written with `!` over a
+group, the one form with no precedent in LE3's own code.
+
+- On a save where Tali's trial was won by charm, the game makes her an admiral, and with
+  the compiled mod she is an exile: in her own conversation and in the cabin invitation.
+- 216 is read only by dialogue, so what Tali says was the evidence.
+
+So the compiler's output, including its rewrite of `!`, does what the content's code says
+in the game. Step 3's three changes cover LE1 and LE2 (above).
