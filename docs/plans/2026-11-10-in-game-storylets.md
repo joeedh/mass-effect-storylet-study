@@ -53,10 +53,10 @@ something in the game:
   development database and include elements that never shipped. Compiled output is checked
   against the game's own compiled conditionals.
 - **Delivery per game.** These routes are to be confirmed by step 3:
-    - LE1: conditionals live in the plot manager (`PlotManager.u` in the original ME1;
-      unconfirmed for LE1). Plot Manager Sync if it now works for LE1, else a merge mod.
-      DLC mod for new packages and TLK, loaded through ME3Tweaks' `AutoLoad.ini` hook.
-      Config through `.m3cd` deltas.
+    - LE1: conditionals live in `PlotManager.pcc`. Plot Manager Sync works for LE1 and
+      overrides a vanilla conditional (confirmed in game by step 3). DLC mod for new
+      packages and TLK, loaded through ME3Tweaks' `AutoLoad.ini` hook. Config through
+      `.m3cd` deltas.
     - LE2: Plot Manager Sync for changed and new conditionals (overriding a vanilla
       conditional confirmed in game by step 3); DLC mod for new packages and TLK.
     - LE3: a DLC mod with its own conditionals file, packages and TLK. Overriding a
@@ -294,3 +294,9 @@ them.
 - 2026-11-18: step 3's LE2 proof is done: Plot Manager Sync overrode a vanilla
   conditional, first a harmless control, then the Illusive Man's Collector Ship message,
   which played as predicted. LE1 is next.
+- 2026-11-18: **step 3 is done.** LE1's proof passed too: Plot Manager Sync overrode a
+  harmless control, then Virmire's opening conditional, and the salarian distress call
+  opened Virmire in a career with no world done. In all three games, a mod's version of a
+  BioWare conditional changed what the game did, and the storylet's modelled effect was
+  the write the game made. Each scene also wrote things the storylets lack (journal and
+  codex entries, mission counters), recorded in the step 3 plan for later steps.

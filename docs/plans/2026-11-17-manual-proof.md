@@ -448,3 +448,23 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
   match it. `docs/modding.md` ("LE2") has the confirmed route. Next: LE1.
 - 2026-11-18: LE1 section written and reviewed; findings applied. PlotHarness passes
   checklist items 2 and 3 in LE1, and the baseline (1065 false) is logged.
+- 2026-11-18: **LE1 run 1 (control) passes.** After install, `PlotManager.pcc` had a new
+  hash and decompiled to the control's functions; `Coalesced_INT.bin` stayed vanilla. In
+  game, 1411 read true all 35 times it was polled (false in the baseline), and 1065,
+  carried unchanged, read false at the galaxy map as in the baseline.
+- 2026-11-18: **LE1 run 3 (changed) passes.** The installed file decompiled to the changed
+  1065, with 1411 back to vanilla. On the galaxy map 1065 read true (false in the
+  baseline), and Joker's line set `Joker_gave_Virmire_message` (5331). In the comm room
+  `Message_waiting_in_comm` (1066) read true, and the call set `Virmire_Open` (4104) true,
+  the storylet `me1.virmire.unlock`'s effect. Then came Virmire's journal entry
+  (`Begin_Plot`, 5247) and codex entries, which the storylet lacks. Transition 2302 never
+  appears in the log: LE1 conversations run their transitions natively, and PlotHarness
+  blamed both writes on transition 3649 (`Dialog.SelectLine`), the last Kismet transition
+  in the same tick (`docs/debugging.md`). The pass test is met on the write itself. No
+  destination was chosen; the game was quit without saving.
+- 2026-11-18: **LE1 run 4 (restore) passes. Step 3 is done for all three games.** Deleting
+  the mod wrote vanilla `PlotManager.pcc` and `Coalesced_INT.bin` back, and the 2DA
+  packages are unchanged, all checked by hash. The rest of the folder differs as expected:
+  TOC and AutoTOC, the PlotHarness ASI, logs, config files, and `BioGame\DLC` with a stale
+  `LoadOrder.Txt`. Mod Manager also added its own `LE1AutoloadEnabler-v13.asi` beside the
+  autoloader already installed. The runs didn't change any save; all 5 match the zip.

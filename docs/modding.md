@@ -97,9 +97,20 @@ and the fix is to restore the game files and reinstall in order.
 - The INI-merge code was removed in the PS3 port, so a DLC can't change config on its own.
   `.m3cd` deltas fill that gap. Before them, the only option was replacing the base game's
   Coalesced file, which no other mod could share.
-- Conditionals are compiled UnrealScript functions named `F<index>` in `PlotManager.u`.
-  Transitions are in `PlotManagerAuto.upk`. These file names are from Legendary Explorer's
-  wiki, written for the original ME1; check them against an LE1 install.
+- Conditionals are compiled UnrealScript functions, `BioAutoConditionals.F<id>`, in
+  `CookedPCConsole\PlotManager.pcc` (1,066 functions; `PlotManager.u` in the original
+  ME1). LE1 has no `BioGame\DLC` folder: official DLC is merged into `CookedPCConsole`,
+  and Bring Down the Sky's conditionals are in `PlotManagerDLC_UNC.pcc` (71 functions,
+  none reusing a base-game id).
+- **Plot Manager Sync works for LE1** and overrides a vanilla conditional (confirmed in
+  game, 2026-11-18; `plans/2026-11-17-manual-proof.md`). The mod is the same as for LE2: a
+  starter-kit DLC mod with `PlotManagerUpdate.pmu`. Differences:
+    - Every install and delete also runs Mod Manager's Coalesced, 2DA and shader merges.
+      With no mod needing them, `Coalesced_INT.bin` and the `BIOG_2DA_*_X` packages are
+      written back vanilla.
+    - Mod Manager installs its own autoload ASI (`LE1AutoloadEnabler-v13.asi`) even when
+      another build of the autoloader is already there, and creates `BioGame\DLC` with a
+      `LoadOrder.Txt` that still lists a deleted mod.
 - The LE1 Community Patch changes many shared files. Most LE1 mods have to stay compatible
   with it, and it publishes technical notes for mod authors.
 

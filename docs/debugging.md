@@ -243,6 +243,32 @@ means file order is deciding.
   config files in any before/after comparison of an LE2 folder, and check the merged
   `BIOEngine.ini` for leftovers by name.
 
+### PlotHarness blamed an LE1 conversation's writes on `Dialog.SelectLine`
+
+- **Symptom:** in LE1's Virmire run, `Virmire_Open` (4104) was written with cause
+  transition 3649 (`Utility.Dialog.SelectLine`), not 2302 (`Set_Virmire_Open_True`), the
+  transition that sets it. 2302 never appeared in the log.
+- **Found by:** reading the raw log around the write. Kismet ran 3649 (picking the
+  conversation's line), then started the conversation in the same tick; the write
+  followed.
+- **Cause:** LE1 conversations run their plot transitions natively, without the script
+  calls PlotHarness hooks. Their writes go to the innermost open writing event, the Kismet
+  transition just before.
+- **Fix:** none in the harness yet. Treat a write blamed on 3649, or any transition
+  started just before a conversation, as possibly the conversation's. Check the
+  conversation's transitions (plot scanner) to name the real one.
+
+### Mod Manager installed a second LE1 autoloader
+
+- **Symptom:** after the LE1 proof, `Binaries\Win64\ASI` held both
+  `LE1AutoloadEnabler.asi` (already installed) and `LE1AutoloadEnabler-v13.asi`.
+- **Found by:** the before/after comparison of the game folder.
+- **Cause:** installing a DLC mod makes Mod Manager install its own build of the
+  autoloader under its own file name; it doesn't recognise one installed under another
+  name.
+- **Fix:** keep one. Both loaded in the run without visible trouble, but two autoloaders
+  may mount every DLC mod twice.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).
