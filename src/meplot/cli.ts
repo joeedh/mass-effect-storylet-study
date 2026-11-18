@@ -11,6 +11,7 @@
  *                                      (SPEC is a ref or a path; conditionals are lifted with their code)
  *     meplot gamecode me3.cond.1043    the game's own code for a conditional (needs an export,
  *                                      see docs/gamedata.md)
+ *     meplot lifted                    each lifted condition against the game's code (needs exports)
  *     meplot plot show STATE.json [--bound] [--grep RE]   a plot state file, by name
  *     meplot plot diff A.json B.json [--bound] [--grep RE] what changed between two snapshots
  *     meplot plot log LOG.jsonl [--writes] [--bound]       a PlotHarness log, by name, per mark
@@ -30,18 +31,33 @@ import {
   runCli,
   userPath,
 } from '../cli-common.ts';
+import { checkLifted, liftedFails, liftedReport } from '../storylet/compile/lifted.ts';
 import { loadContent } from '../storylet/loader.ts';
 import * as py from '../storylet/pycompat.ts';
 import { loadCatalog, parseRef } from './catalog.ts';
 import type { Catalog, Element } from './catalog.ts';
 import { fetchPlotDb, haveDatabases } from './fetch.ts';
-import { GameDataError, exportGame, gamecodeReport, loadGameData } from './gamedata.ts';
+import {
+  GameDataError,
+  exportGame,
+  gamecodeReport,
+  haveGameData,
+  loadGameData,
+} from './gamedata.ts';
+import type { GameData } from './gamedata.ts';
 import { graphJson } from './graph.ts';
 import { outline } from './outline.ts';
 import { contentNames, diffReport, logReport, showReport } from './plotreport.ts';
 import type { ReportContext } from './plotreport.ts';
-import { PlotFormatError, isGame, logGame, parsePlotLog, parsePlotState } from './plotstate.ts';
-import type { PlotState } from './plotstate.ts';
+import {
+  GAMES,
+  PlotFormatError,
+  isGame,
+  logGame,
+  parsePlotLog,
+  parsePlotState,
+} from './plotstate.ts';
+import type { Game, PlotState } from './plotstate.ts';
 
 /** The catalog, fetching the plot databases first if they are missing. */
 export async function getCatalog(plotdb: string = PLOTDB): Promise<Catalog> {
@@ -224,6 +240,25 @@ function build() {
         console.error(e.message);
         process.exitCode = 1;
       }
+    });
+
+  cli
+    .command('lifted')
+    .description("each lifted condition's code against the code the game runs")
+    .action(async () => {
+      const cat = await getCatalog();
+      const exports = new Map<Game, GameData>();
+      for (const g of GAMES) {
+        if (haveGameData(GAMEDATA, g)) exports.set(g, loadGameData(GAMEDATA, g));
+      }
+      if (exports.size === 0) {
+        console.log(
+          'no game data exports in build/gamedata; nothing compared (see docs/gamedata.md)',
+        );
+      }
+      const rows = checkLifted(loadContent(CONTENT), cat, exports);
+      console.log(liftedReport(rows));
+      if (liftedFails(rows)) process.exitCode = 1;
     });
 
   const plot = cli

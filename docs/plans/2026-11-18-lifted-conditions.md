@@ -38,7 +38,9 @@ step:
         - The parameter `Argument` prints as `a-1`.
         - Every group is fully parenthesized, with a chain of one operator flattened into
           one group.
-        - No LE3 conditional uses `!` or a bare bool.
+        - No LE3 conditional uses `!`. Bare bools do occur (954:
+          `(plot.bools[20069] || plot.bools[20068])`), though the review's sample missed
+          them.
         - Literal kind isn't implied by the other operand: 2562 compares a float product
           with `i43`, and 2928 a float with `f0`.
 - **A minimal-parenthesis emitter reproduces the decompiled text exactly.** The review
@@ -199,3 +201,13 @@ tested the plan's claims on the real exports with throwaway scripts. Ten finding
 ## Status
 
 - 2026-11-18: plan written and reviewed; findings applied.
+- 2026-11-18: **parts 1 to 3 done** (tree, dialects, equivalence, `meplot lifted`).
+    - The dialects round-trip every conditional in the subset exactly: LE1 1,083, LE2
+      1,663, LE3 3,693. The rest use engine functions.
+    - LE3 does use bare bools, contrary to the review, so the LE3 emitter keeps them and
+      rewrites only `!`.
+    - `meplot lifted`: all 51 lifted conditions are structurally the same as the game's
+      code, literal kinds included, once a literal beside a float in arithmetic is read as
+      a float (2711's `1.0`). No difference to record.
+    - The copies search finds 739 for 737 and 738 (as step 3 found by hand), plus copies
+      of 238, 194, 1065 and 1764's terms.
