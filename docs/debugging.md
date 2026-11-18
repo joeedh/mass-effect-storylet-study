@@ -224,10 +224,24 @@ means file order is deciding.
   check, conditional 194, never appeared in the log).
 - **Cause:** the run loaded a save made on the Citadel. Arriving from the Normandy
   instead, the scene played. Probably the save restores its own streaming state after
-  `Streaming_Setup` runs; not proven.
+  `Streaming_Setup` runs; not proven. LE2 didn't behave this way: its 738 override set the
+  Normandy's `stream_primeCR` from a save made on the Normandy, and the call played.
 - **Fix:** test a hub scene by travelling there from a save made elsewhere. LE3's
   streaming states live on `BioTriggerStream` actors (`BioD_CitHub`'s
   `BioTriggerStream_24` for the docks), not on the world info.
+
+### A deleted LE2 mod left a line in the game's config
+
+- **Symptom:** after deleting the LE2 proof mod, the game-folder comparison showed every
+  `BioGame\Config\*.ini` rewritten, and `BIOEngine.ini` 10 bytes larger.
+- **Found by:** searching that file for the mod's name: it still had
+  `SeekFreePCPaths=..\BIOGame\DLC\DLC_MOD_StoryletProof2\CookedPC`.
+- **Cause:** the game rewrites its config files every time it quits, and merges each DLC's
+  `BIOEngine.ini` into them. Mod Manager deletes the DLC folder but doesn't touch the
+  generated config, so the mod's line stays.
+- **Fix:** none needed; the path points at a folder that no longer exists. Expect the
+  config files in any before/after comparison of an LE2 folder, and check the merged
+  `BIOEngine.ini` for leftovers by name.
 
 ## Plot-database surprises
 

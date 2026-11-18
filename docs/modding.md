@@ -106,12 +106,30 @@ and the fix is to restore the game files and reinstall in order.
 ### LE2
 
 - Native DLC loading with mount priority.
-- Conditionals are compiled UnrealScript functions in `PlotManager.pcc`. The game can't
-  load conditionals from a DLC. ME3Tweaks Mod Manager works around this with Plot Manager
-  Sync: a DLC mod ships its plot-manager changes in specially named files, and M3 merges
-  every installed mod's changes into the base game's plot manager. The 2021 announcement
+- Conditionals are compiled UnrealScript functions, `BioAutoConditionals.F<id>`, in
+  `PlotManager.pcc`. Official DLC add their own under new ids, in a
+  `PlotManagerDLC_<name>.BioAutoConditionals` class in each DLC's `Startup_*_INT.pcc` (343
+  functions across the installed DLC, none reusing a base-game id). ME3Tweaks Mod
+  Manager's Plot Manager Sync lets a mod change base-game ones. The 2021 announcement
   covers ME1, ME2, LE1 and LE2, but says it didn't yet work for LE1; check whether it does
   now.
+- **Plot Manager Sync overrides a vanilla conditional** (confirmed in game, 2026-11-18;
+  `plans/2026-11-17-manual-proof.md`). What it takes:
+    - A starter-kit DLC mod with no add-ins, plus `PlotManagerUpdate.pmu` in its
+      `CookedPCConsole`: UnrealScript functions, each starting on a line
+      `public function bool F<id>(BioWorldInfo bioWorld, int Argument)`.
+    - On every install and every delete, Mod Manager compiles all installed mods' `.pmu`
+      functions into its own clean copy of vanilla `PlotManager.pcc` and writes the result
+      over the game's. With no `.pmu` installed it writes vanilla back. Mount priority
+      only orders `.pmu` files against each other.
+    - A compile error stops the merge before it writes, leaving the previous
+      `PlotManager.pcc` in place; the only sign is an error dialog. Check the installed
+      file after each install.
+    - Legendary Explorer's UnrealScript compiler round-trips the game's functions:
+      decompiling and recompiling gave the vanilla script bytes.
+    - The game also merges the mod's `BIOEngine.ini` into its generated
+      `BioGame\Config\BIOEngine.ini`, and the line naming the mod's folder stays after the
+      mod is deleted.
 - Before Plot Manager Sync, new conditionals needed a hand-built Startup package with some
   hex editing. Legendary Explorer's script editor can now add them directly to the
   `BioAutoConditionals` class.

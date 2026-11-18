@@ -57,8 +57,8 @@ something in the game:
       unconfirmed for LE1). Plot Manager Sync if it now works for LE1, else a merge mod.
       DLC mod for new packages and TLK, loaded through ME3Tweaks' `AutoLoad.ini` hook.
       Config through `.m3cd` deltas.
-    - LE2: Plot Manager Sync for changed and new conditionals; DLC mod for new packages
-      and TLK.
+    - LE2: Plot Manager Sync for changed and new conditionals (overriding a vanilla
+      conditional confirmed in game by step 3); DLC mod for new packages and TLK.
     - LE3: a DLC mod with its own conditionals file, packages and TLK. Overriding a
       vanilla conditional's ID from the mod's `.cnd` works (step 3, confirmed in game;
       `docs/modding.md`, "LE3").
@@ -291,3 +291,6 @@ them.
 - 2026-11-17: step 3's LE3 proof is done: a DLC mod's `.cnd` overrode a vanilla
   conditional, first a harmless control, then Wrex's Citadel confrontation, which played
   as predicted. LE2 and LE1 are next.
+- 2026-11-18: step 3's LE2 proof is done: Plot Manager Sync overrode a vanilla
+  conditional, first a harmless control, then the Illusive Man's Collector Ship message,
+  which played as predicted. LE1 is next.

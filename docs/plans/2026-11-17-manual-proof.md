@@ -340,3 +340,26 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
   ("LE3") has the confirmed route. Next: LE2, which needs PlotHarness run in LE2 first.
 - 2026-11-18: LE2 section written and reviewed; findings applied. PlotHarness passes
   checklist items 2 and 3 in LE2, and the baseline (738 false) is logged.
+- 2026-11-18: **LE2 run 1 (control) passes.** After install, `PlotManager.pcc` had a new
+  hash and decompiled to the control's functions. In game, 1325 read true at the cabin's
+  photo frame (false in the baseline) and the desk showed Ashley's photo; 1517 was never
+  checked, because the Kismet tests 1325 first and stops on true. 738 and 739, carried
+  unchanged, read false as in the baseline. No writes.
+- 2026-11-18: **LE2 run 3 (changed) passes.** The installed file decompiled to the changed
+  738 and 739, with 1517 and 1325 back to vanilla: each merge starts from a clean copy.
+  738 read true as the Normandy loaded from `Save_0006` itself, so the hub trip wasn't
+  needed: unlike LE3, a save made on the spot didn't block the streaming. 739 read true at
+  the galaxy map, whose message notification then blocked the map until the call was
+  taken. The call wrote `Told_about_Crit2` (3429) true, the storylet
+  `me2.crit.collector_ship_message`'s effect, plus three things the storylet lacks:
+  `Collector_Ship_Begin` (2413) true, `Missions_Count_Before_CR2` (int 39) 1, and
+  `Missions_Since_Last_Event` (int 23) reset to 0 at the call, where content resets it
+  only when the mission is done. The call went straight into the Collector Ship
+  (`BioP_ShpCr2`); the game was quit there without saving.
+- 2026-11-18: **LE2 run 4 (restore) passes. The LE2 proof is done.** Deleting the mod
+  wrote vanilla `PlotManager.pcc` back (hash prefix `0511a3b7a6c7118d`); no TOC lists the
+  mod. The game folder differs from the record where expected (TOCs rewritten, the AutoTOC
+  ASI added, logs), plus every config file, which the game rewrites when it quits. The
+  merged `BIOEngine.ini` still names the deleted mod's folder (`docs/debugging.md`).
+  `steam_appid.txt` was also added. Four save files were restored from the zip; all 42 now
+  match it. `docs/modding.md` ("LE2") has the confirmed route. Next: LE1.
