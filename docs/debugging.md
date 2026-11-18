@@ -212,6 +212,23 @@ means file order is deciding.
   logs what changed with cause `load` (`4c8bd0f`). A save load does the same, because its
   values are already in the table by then. The exception is leaving the main menu.
 
+### An overridden conditional was true, but its scene didn't play
+
+- **Symptom:** with Wrex's confrontation conditional (`me3.cond.1043`) overridden to true,
+  the log showed it true at every Kismet site, but trying to leave the Citadel did
+  nothing: no scene, and no return to the Normandy.
+- **Found by:** reading the Kismet with scratchpad tools on LegendaryExplorerCore. When
+  1043 is true, `Streaming_Setup` picks the streaming state `Phase3_Docks_Confront`, which
+  loads the scene's level in the background. `Return_to_Normandy` then makes it visible
+  and waits for the scene to report it's done. The level's own Kismet never ran (its first
+  check, conditional 194, never appeared in the log).
+- **Cause:** the run loaded a save made on the Citadel. Arriving from the Normandy
+  instead, the scene played. Probably the save restores its own streaming state after
+  `Streaming_Setup` runs; not proven.
+- **Fix:** test a hub scene by travelling there from a save made elsewhere. LE3's
+  streaming states live on `BioTriggerStream` actors (`BioD_CitHub`'s
+  `BioTriggerStream_24` for the docks), not on the world info.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

@@ -59,9 +59,9 @@ something in the game:
       Config through `.m3cd` deltas.
     - LE2: Plot Manager Sync for changed and new conditionals; DLC mod for new packages
       and TLK.
-    - LE3: a DLC mod with its own conditionals file, packages and TLK. Adding conditionals
-      under new IDs is documented; overriding a vanilla conditional's ID is not, so step 3
-      tests it first.
+    - LE3: a DLC mod with its own conditionals file, packages and TLK. Overriding a
+      vanilla conditional's ID from the mod's `.cnd` works (step 3, confirmed in game;
+      `docs/modding.md`, "LE3").
 - **Generated data stays out of git.** Anything read from game packages goes to `build/`.
   Only our own compiler, content and mod sources are committed, per
   `docs/data-sources.md`.
@@ -288,3 +288,6 @@ them.
       `DLC_UPD_Patch01` redefines conditional 2078.
     - The mechanism is proved first on a harmless control (a cabin model-ship
       conditional), then on Wrex's Citadel confrontation (`me3.cond.1043`).
+- 2026-11-17: step 3's LE3 proof is done: a DLC mod's `.cnd` overrode a vanilla
+  conditional, first a harmless control, then Wrex's Citadel confrontation, which played
+  as predicted. LE2 and LE1 are next.

@@ -125,8 +125,21 @@ and the fix is to restore the game files and reinstall in order.
   if empty.
 - Conditionals are in a compiled conditionals file, `Conditionals.cnd`, edited in
   Legendary Explorer's Conditionals editor. DLC can add its own, so mods avoid IDs just
-  past the last vanilla conditional. The guides cover adding conditionals under new IDs;
-  whether a DLC can override a vanilla conditional's ID is unconfirmed.
+  past the last vanilla conditional.
+- **A DLC mod can override a vanilla conditional by ID** (confirmed in game, 2026-11-17;
+  `plans/2026-11-17-manual-proof.md`). What it takes:
+    - A starter-kit DLC mod with no add-ins, plus one file,
+      `Conditionals<DLCFolderName>.cnd`, in its `CookedPCConsole`. The game finds it by
+      name; no Coalesced entry is needed. BioWare's own `DLC_UPD_Patch01` overrides
+      conditional 2078 the same way.
+    - Mount priority above every official DLC (the highest is 4000; the proof used 4555)
+      and the single-player flag.
+    - Install through Mod Manager, which rebuilds the TOCs; restart the game after each
+      change.
+    - Mod Manager also installs `AutoTOCLE-v2.asi` and rewrites every DLC's
+      `PCConsoleTOC.bin`. Uninstalling the mod leaves both.
+- Legendary Explorer's conditional compiler round-trips the game's own code: decompiling
+  and recompiling 1660 and 1043 gave identical bytes.
 - Transitions are in `SFXGameInfoSP_SF.pcc`.
 
 ### Plot IDs for new state
@@ -137,7 +150,7 @@ IDs and publish them so others avoid them.
 ## What this means for this project
 
 - Running storylet content in-game would be a DLC mod. LE3 is the easiest target: a DLC
-  can add conditionals, config and TLK strings without touching shared files.
+  can add and override conditionals, config and TLK strings without touching shared files.
 - LE2 can't load conditionals from a DLC, so changed or new gating logic goes through Plot
   Manager Sync, or into `BioAutoConditionals` directly.
 - LE1 needs the most workarounds: config through `.m3cd` deltas, and compatibility with

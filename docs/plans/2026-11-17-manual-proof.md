@@ -226,3 +226,10 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
       storylet's `story.me3.asset.krogan` can't be checked from the log.
     - Correction to the plan: a narrative scene can't be quit partway, so a run that
       triggers one has to play it through.
+- 2026-11-17: **run 5 (restore) passes. The LE3 proof is done.** The mod is uninstalled
+  and no TOC lists it. The four save files run 4 changed (John's autosave and chapter
+  save, two profiles) were restored from the zip; all 37 files in the save folder now
+  match it. The game folder differs from the recorded state only where expected:
+  PlotHarness was rebuilt, the game wrote its settings and the proxy its log, and Mod
+  Manager left `AutoTOCLE-v2.asi` and rewrote every `PCConsoleTOC.bin`. `docs/modding.md`
+  ("LE3") has the confirmed route. Next: LE2, which needs PlotHarness run in LE2 first.
