@@ -1,0 +1,16 @@
+{
+  "schemaVersion"    : 1,
+  "game"             : "le2",
+  "language"         : "INT",
+  "tool"             : "me-gamedata-export 0.1.0",
+  "legendaryExplorer": "fixture",
+  "exportedAt"       : "2026-11-18T00:00:00.0000000+00:00",
+  "vanilla": {
+    "ok": true,
+    "problems": [],
+    "allowModded": false,
+    "skippedModDlc": [],
+    "hashes": {}
+  },
+  "counts"           : { "files": 1, "filesUsed": 1, "conditionals": 1, "conditionalIds": 1 }
+}

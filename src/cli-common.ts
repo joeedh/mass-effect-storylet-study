@@ -6,6 +6,7 @@ import { Command, CommanderError, InvalidArgumentError } from 'commander';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BUILD = path.join(ROOT, 'build');
 export const PLOTDB = path.join(BUILD, 'plotdb');
+export const GAMEDATA = path.join(BUILD, 'gamedata');
 export const CONTENT = path.join(ROOT, 'content');
 
 /**

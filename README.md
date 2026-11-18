@@ -53,6 +53,7 @@ Testing in the game (setup in `docs/modding.md`):
 pnpm storylet plotstate --game le3 --seed 3 --until me3.citadel.coup -o patch.json   # career -> save patch
 pnpm meplot plot diff before.json after.json --bound   # what a scene changed, between two save dumps
 pnpm meplot plot log plot-log.jsonl --writes           # a PlotHarness log, by name
+pnpm meplot gamecode me3.cond.1043                     # the game's own code (needs an export)
 ```
 
 ## Status
@@ -77,6 +78,8 @@ variables for state the plot tables don't hold or that hasn't been located yet.
   structure, and what the plot data doesn't contain.
 - [docs/modding.md](docs/modding.md): how Legendary Edition mods work in each game, and
   what EA's terms allow.
+- [docs/gamedata.md](docs/gamedata.md): exports of the game's own conditionals and package
+  list, made by the separate GPL tool me-gamedata-export, and their format.
 
 ## Roadmap
 

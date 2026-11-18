@@ -9,6 +9,8 @@
  *     meplot outline 'me1:CH2_Virmire.The_Choice'
  *     meplot bind NAME=SPEC ...        print storylet `vars:`/`conditions:` YAML for plot elements
  *                                      (SPEC is a ref or a path; conditionals are lifted with their code)
+ *     meplot gamecode me3.cond.1043    the game's own code for a conditional (needs an export,
+ *                                      see docs/gamedata.md)
  *     meplot plot show STATE.json [--bound] [--grep RE]   a plot state file, by name
  *     meplot plot diff A.json B.json [--bound] [--grep RE] what changed between two snapshots
  *     meplot plot log LOG.jsonl [--writes] [--bound]       a PlotHarness log, by name, per mark
@@ -17,12 +19,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Argument } from 'commander';
 import type { Command } from 'commander';
-import { BUILD, CONTENT, PLOTDB, collect, int, program, runCli, userPath } from '../cli-common.ts';
+import {
+  BUILD,
+  CONTENT,
+  GAMEDATA,
+  PLOTDB,
+  collect,
+  int,
+  program,
+  runCli,
+  userPath,
+} from '../cli-common.ts';
 import { loadContent } from '../storylet/loader.ts';
 import * as py from '../storylet/pycompat.ts';
-import { loadCatalog } from './catalog.ts';
+import { loadCatalog, parseRef } from './catalog.ts';
 import type { Catalog, Element } from './catalog.ts';
 import { fetchPlotDb, haveDatabases } from './fetch.ts';
+import { GameDataError, exportGame, gamecodeReport, loadGameData } from './gamedata.ts';
 import { graphJson } from './graph.ts';
 import { outline } from './outline.ts';
 import { contentNames, diffReport, logReport, showReport } from './plotreport.ts';
@@ -186,6 +199,31 @@ function build() {
       if (condsOut.length) console.log('conditions:\n' + condsOut.join('\n'));
       if (varsOut.length) console.log('vars:\n' + varsOut.join('\n'));
       process.exitCode = rc;
+    });
+
+  cli
+    .command('gamecode')
+    .description("the game's own code for a conditional, from a me-gamedata-export export")
+    .argument('<ref>', 'a conditional ref, e.g. me3.cond.1043')
+    .action((ref: string) => {
+      const parsed = parseRef(ref);
+      const game = parsed === null ? null : exportGame(parsed[0]);
+      if (parsed === null || game === null || parsed[1] !== 'cond') {
+        console.error(`${ref} is not a conditional ref like me3.cond.1043`);
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        const data = loadGameData(GAMEDATA, game);
+        const cat = haveDatabases(PLOTDB) ? loadCatalog(PLOTDB) : null;
+        const el = cat?.get(ref);
+        const dbCode = cat !== null && el !== undefined ? (cat.conditionCode(el) ?? null) : null;
+        console.log(gamecodeReport(data, ref, parsed[2], dbCode));
+      } catch (e) {
+        if (!(e instanceof GameDataError)) throw e;
+        console.error(e.message);
+        process.exitCode = 1;
+      }
     });
 
   const plot = cli

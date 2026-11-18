@@ -269,6 +269,17 @@ means file order is deciding.
 - **Fix:** keep one. Both loaded in the run without visible trouble, but two autoloaders
   may mount every DLC mod twice.
 
+### The LE3 export had hundreds of conditionals defined twice
+
+- **Symptom:** the first LE3 export had 3,992 conditional definitions for 3,748 ids,
+  though step 3 had found only 2078 redefined.
+- **Found by:** listing the files the duplicates came from: most were
+  `ConditionalsDLC_Shared.cnd`, in several DLC folders.
+- **Cause:** several DLCs ship a file of that name. The game loads one copy by name, the
+  one with the highest mount priority, but the exporter read every copy.
+- **Fix:** the exporter reads only the used copy of each `.cnd` file. Now 3,749
+  definitions for 3,748 ids, with 2078 the only id defined twice.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

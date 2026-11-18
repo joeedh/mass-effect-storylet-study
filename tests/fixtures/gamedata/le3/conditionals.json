@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "conditionals": [
+    {
+      "id"   : 9001,
+      "file" : "CookedPCConsole/Conditionals.cnd",
+      "text" : "(plot.bools[1] == Bool true)",
+      "bytes": "0a0b0c",
+      "wins" : false
+    },
+    {
+      "id"   : 9001,
+      "file" : "DLC/DLC_EXAMPLE/CookedPCConsole/ConditionalsDLC_EXAMPLE.cnd",
+      "text" : "(plot.bools[2] == Bool false)",
+      "bytes": "0d0e",
+      "wins" : true
+    },
+    {
+      "id"   : 9002,
+      "file" : "CookedPCConsole/Conditionals.cnd",
+      "text" : "(plot.ints[3] > i0)",
+      "bytes": "0f",
+      "wins" : true
+    }
+  ]
+}

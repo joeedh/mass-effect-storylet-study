@@ -232,3 +232,18 @@ Eleven findings; the ones the design rests on (`GetFilesLoadedInGame`'s signatur
 
 - 2026-11-18: plan written and reviewed; findings applied. 4a starts with the LE3
   exporter.
+- 2026-11-18: **4a done.** `C:\dev\me-gamedata-export` (local, GPL-3.0) exports
+  `manifest.json`, `packages.json` and `conditionals.json` for all three games in seconds,
+  and compiles. Spec in `docs/gamedata.md`; loader in `src/meplot/gamedata.ts`;
+  `meplot gamecode`; fixture and real-data tests.
+    - Counts match step 3: LE3 3,748 ids with only 2078 redefined (once the shared `.cnd`
+      copies were deduplicated, `docs/debugging.md`), LE2 1,699, LE1 1,137.
+    - Recompiling every winning definition's decompiled text with `compile` gives the
+      game's exact bytes for all of LE1 and LE2, and for 3,707 of 3,748 LE3 conditionals.
+      The 41 that don't are Legendary Explorer round-trip gaps in DLC `.cnd` files
+      (`docs/gamedata.md`). All 51 lifted conditionals match exactly. The round trip needs
+      .NET and the tool, so it isn't a test in this repo; it is recorded here and in the
+      spec.
+    - Changed from the plan: the spec was written after the exporter, from its output. The
+      refusal of a modded install hasn't been exercised yet, as all three installs are
+      vanilla; step 5 installs a mod and will.

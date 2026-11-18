@@ -305,3 +305,8 @@ them.
   a `compile` command: what step 5 needs) and 4b (state event maps and call sites). The
   exporter also compiles, because LE1 and LE2 bytecode can only be compared inside its
   package, and it refuses modded installs.
+- 2026-11-18: step 4a is done: the exporter (`C:\dev\me-gamedata-export`, separate,
+  GPL-3.0) writes every game's conditionals and package list, and compiles. Every LE1 and
+  LE2 conditional and all 51 lifted ones recompile to the game's exact bytes.
+  `meplot gamecode` shows the game's code beside the plot database's. Step 5 can start; 4b
+  (state event maps and call sites) is for step 6.

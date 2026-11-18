@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "conditionals": [
+    {
+      "id"   : 9010,
+      "file" : "CookedPCConsole/PlotManager.pcc",
+      "class": "BioAutoConditionals",
+      "text": "public function bool F9010(BioWorldInfo bioWorld, int Argument)\n{\n    return TRUE;\n}",
+      "bytes": "1234",
+      "wins" : true
+    }
+  ]
+}
