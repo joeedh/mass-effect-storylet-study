@@ -118,17 +118,122 @@ saves hold only plot tables.
 - `docs/debugging.md`: surprises.
 - This plan's Status; the parent plan's Status.
 
-## LE2 and LE1 (sketch)
+## LE2
 
-- **LE2.** Candidates come from the 25 lifted ME2 conditionals that the PlotHarness log
-  shows being checked by Kismet in a scene the user can reach. Two routes to try: Plot
-  Manager Sync, and the starter kit's DLC plot manager (`PlotManager<DLCName>` with a
-  `BioAutoConditionals` class, registered through `ConditionalClasses`). Needs an LE2 save
-  at the right point and PlotHarness in LE2, which hasn't run in game yet.
-- **LE1.** Same approach with the 4 lifted ME1 conditionals; delivery as the parent plan
-  says (Plot Manager Sync if it works for LE1, else a merge mod). PlotHarness hasn't run
-  in LE1 either.
-- Each gets its own section in this plan before work starts.
+### What is already known
+
+Found 2026-11-17, after the LE3 proof:
+
+- **PlotHarness works in LE2.** Checklist items 2 and 3 pass: all four hooks install
+  beside six other ASIs (two of the hook sites were already detoured by another plugin,
+  and PlotHarness chains onto them), and the live table matched `tse-plot`'s dump of the
+  loaded save exactly. In LE2 the log also has every `BioAutoConditionals.F<id>` call
+  (`conditional-script`), so conditionals checked by conversations are visible too.
+- **Plot Manager Sync** (`PlotManagerMerge.cs` in ME3TweaksCore) is the route. A DLC mod
+  ships `PlotManagerUpdate.pmu` in its `CookedPCConsole`: UnrealScript functions, each
+  starting on a line `public function bool F<id>(BioWorldInfo bioWorld, int Argument)`.
+  Mod Manager compiles them into a copy of vanilla `PlotManager.pcc` it carries (identical
+  to the installed one) and writes that into the base game. A function with a vanilla id
+  replaces the vanilla one; higher mount priority wins. With no `.pmu` installed, it
+  writes vanilla `PlotManager.pcc` back.
+- **The story-level candidate.** `me2.cond.738`,
+  `Global.Game_Progress.IM_Messages.Time_for_CR2_message`: the Illusive Man's message that
+  opens the Collector Ship mission. Bound in content as
+  `me2.progress.time_for_cr2_message`.
+    - The vanilla function decompiles to exactly the plot database's code:
+      `GetBool(313) == FALSE && GetBool(312) == TRUE && GetInt(22) >= 8 && GetInt(23) >= 5 && GetBool(3429) == FALSE`.
+    - Kismet checks it in `BioP_Nor` (`SetStreamingMode.Check_Message_in_Comm_Room`; the
+      game uses a DLC copy of the package), and in three Normandy packages. Its true and
+      false outputs leave the sequence by different exits.
+    - In the Sarah career's latest save (`Save_0006`, on the Normandy) every term is true
+      except `GetInt(23) >= 5`: `Missions_Since_Last_Event` is 1.
+    - **`F739` (`Time_for_any_message`, which Kelly's Kismet checks) repeats 737's and
+      738's code inline instead of calling them.** Overriding 738 alone would leave Kelly
+      silent. A coherent change overrides both.
+- **The control.** The captain's cabin photo: Kismet in `biod_nor_000cabin` checks `F1517`
+  (`Picture_Kaidan`, `GetBool(1529) == TRUE`) and `F1325` (`Picture_Ashley`,
+  `GetBool(1528) == TRUE`). The baseline log has each checked once, on the visit to the
+  cabin: 1517 true, 1325 false.
+- **Where 738 leads.** A true result sends `Check_Message_in_Comm_Room` out of its "Time
+  for Prime Crit" exit, which sets the streaming state `stream_primeCR`: the Illusive
+  Man's call waiting in the comm room. That is chosen as `BioP_Nor` loads, the same
+  pattern as LE3's Citadel streaming, where a save made on the spot kept its own streaming
+  state.
+- **Nothing else defines these functions.** Of the base game's 1,356 conditional
+  functions, only `F739` repeats 738's terms. DLC conditionals live in each DLC's
+  `Startup_*_INT.pcc` as `PlotManagerDLC_<name>.BioAutoConditionals`: 343 functions, none
+  with a base-game id.
+- **The compiler round-trips.** Decompiling `F738`, `F739`, `F1517` and `F1325` and
+  compiling the text again gives the vanilla script bytes for all four.
+
+### Procedure
+
+- **Saves** are zipped to `C:\dev\backups\le2-saves-2026-11-17.zip`, made before the
+  baseline walk. That walk already overwrote Sarah's autosave, so the zip is restored at
+  the end whatever happens. The game folder is recorded in
+  `build/proof/le2/game-files-before.tsv` (12,901 files).
+- **Mod:** a starter-kit LE2 DLC mod `DLC_MOD_StoryletProof2`, no add-ins, with one file,
+  `PlotManagerUpdate.pmu`. Mount priority only orders `.pmu` files against each other, so
+  any free value does.
+- **Variants**, each compiled first with a scratchpad tool that does what Mod Manager's
+  merge does:
+    - **Control:** `F1517` returns `FALSE` and `F1325` returns `TRUE`. It also carries
+      `F738` and `F739` unchanged, which replaces a separate unchanged run: the round trip
+      already shows they compile to vanilla bytes.
+    - **Changed:** `F738` and `F739` without the `GetInt(23) >= 5` term (in `F739`, only
+      in its 738 half).
+- **After each install,** with the game closed: check that `PlotManager.pcc`'s hash
+  changed, find `PlotSync: Adding function` lines in Mod Manager's log, and decompile the
+  four functions from the installed file. A failed compile leaves the previous
+  `PlotManager.pcc` in place with only an error dialog to show it, and Mod Manager's
+  LegendaryExplorerCore is a different commit from the one the scratchpad tool uses.
+- **Runs**, from `Save_0006`, restarting the game after each install:
+    1. **Control.** Load the save and go up to the cabin. Pass: the log has 1517 false and
+       1325 true, and 738 and 739 false as in the baseline. Ashley's photo on the desk is
+       a bonus, not the test: the photo may have other gates.
+    2. **Baseline** is the run already logged: 738 false.
+    3. **Changed.** Load the save, then land at the nearest hub and come back aboard, so
+       `BioP_Nor` loads from travel rather than from a save. Pass: 738 and 739 true in the
+       log and the call waiting in the comm room. The call is a narrative scene and is
+       played through. It probably leads straight into the Collector Ship mission; the run
+       stops once that mission's first level has loaded, and the game is quit without
+       saving.
+    4. **Restore.** With the game closed, delete the mod in Mod Manager's Installation
+       Information (other routes may skip the sync). Then check that `PlotManager.pcc` is
+       vanilla again by hash (SHA-256 prefix `0511a3b7a6c7118d`; its timestamp will
+       differ). Compare the rest of the folder with the record, expecting the same
+       leftovers as LE3: `PCConsoleTOC.bin` files rewritten and Mod Manager's AutoTOC ASI.
+       Restore the saves from the zip.
+
+### Review
+
+By a fresh-context agent, 2026-11-17, given only this plan and pointers to the code. Ten
+findings; each was checked before it was applied.
+
+1. **A save made on the Normandy may keep its own streaming state** (high). The 738 check
+   picks a streaming state, as 1043's did in LE3. Resolved: the changed run arrives from a
+   hub.
+2. **A failed merge leaves the previous variant installed** (medium). Resolved: check the
+   installed file after every install.
+3. **The scratchpad compiler is a different commit from Mod Manager's** (medium). Resolved
+   by the same check: the installed file is what gets decompiled.
+4. **Other functions may repeat 738's terms** (medium). Checked: only `F739`.
+5. **The control may not be observable** (medium). Checked: the baseline log has both
+   functions checked on the cabin visit. The photo is no longer a pass criterion.
+6. **The call may lead straight into the Collector Ship mission** (medium). Resolved: the
+   run's end point is stated.
+7. **The restore check needs its expected differences** (low). Resolved: listed, and the
+   uninstall route is named.
+8. **Mount priority doesn't matter here** (low). Resolved: dropped as a requirement.
+9. **The unchanged run adds little** (low). Resolved: folded into the control.
+10. **The log doesn't name the class that answered a call** (low). Checked: no DLC class
+    defines any of the four ids.
+
+## LE1 (sketch)
+
+- Same approach with the 4 lifted ME1 conditionals; delivery as the parent plan says (Plot
+  Manager Sync if it works for LE1, else a merge mod). PlotHarness hasn't run in LE1.
+- Gets its own section before work starts.
 
 ## Risks
 
@@ -233,3 +338,5 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
   PlotHarness was rebuilt, the game wrote its settings and the proxy its log, and Mod
   Manager left `AutoTOCLE-v2.asi` and rewrote every `PCConsoleTOC.bin`. `docs/modding.md`
   ("LE3") has the confirmed route. Next: LE2, which needs PlotHarness run in LE2 first.
+- 2026-11-18: LE2 section written and reviewed; findings applied. PlotHarness passes
+  checklist items 2 and 3 in LE2, and the baseline (738 false) is logged.
