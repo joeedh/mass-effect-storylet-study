@@ -54,6 +54,8 @@ pnpm storylet plotstate --game le3 --seed 3 --until me3.citadel.coup -o patch.js
 pnpm meplot plot diff before.json after.json --bound   # what a scene changed, between two save dumps
 pnpm meplot plot log plot-log.jsonl --writes           # a PlotHarness log, by name
 pnpm meplot gamecode me3.cond.1043                     # the game's own code (needs an export)
+pnpm meplot lifted                                     # lifted conditions vs. the game's code
+pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sources, in build/mod
 ```
 
 ## Status
@@ -78,6 +80,8 @@ variables for state the plot tables don't hold or that hasn't been located yet.
   structure, and what the plot data doesn't contain.
 - [docs/modding.md](docs/modding.md): how Legendary Edition mods work in each game, and
   what EA's terms allow.
+- [docs/compiling.md](docs/compiling.md): what of the content can compile into each game,
+  each game's conditional syntax, and change sets that compile into mods.
 - [docs/gamedata.md](docs/gamedata.md): exports of the game's own conditionals and package
   list, made by the separate GPL tool me-gamedata-export, and their format.
 

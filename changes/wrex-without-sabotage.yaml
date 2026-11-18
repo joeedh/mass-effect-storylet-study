@@ -1,0 +1,6 @@
+# Step 3's LE3 proof, replayed through the compiler: Wrex's confrontation on the Citadel
+# no longer needs the genophage cure to have been sabotaged. The terms are in the game's
+# own order, so the result can be compared byte for byte with the proof's .cnd.
+conditions:
+  me3.citadel.time_for_wrex_confrontation:
+    code: 'me1.bool.3021 == false && me1.bool.3942 == true && me3.int.10173 > 0 && me3.bool.19769 == false'

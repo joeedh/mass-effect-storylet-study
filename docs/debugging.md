@@ -280,6 +280,30 @@ means file order is deciding.
 - **Fix:** the exporter reads only the used copy of each `.cnd` file. Now 3,749
   definitions for 3,748 ids, with 2078 the only id defined twice.
 
+### LE3 conditionals compiled from the content didn't match the game's bytes
+
+- **Symptom:** every lifted condition, emitted from the content and compiled with
+  `GameDataExport compile`, matched the game byte for byte in LE1 and LE2, but only 6 of
+  22 did in LE3. `meplot lifted` said all 22 were the same as the game's.
+- **Found by:** sorting each condition's terms and comparing them with the game's: all 16
+  were the same terms in a different order. 1630 is `13028 || 13029 || 15543 || 19769` in
+  the plot database and `15543 || 19769 || 13028 || 13029` in the game.
+- **Cause:** for these LE3 conditionals, the plot databases list the terms in a different
+  order from the compiled game code. The content lifts the databases' order.
+- **Fix:** none needed. A change set emits an unchanged condition from the game's own
+  code, so it comes out byte-identical. For a changed one, writing the terms in the game's
+  order (`meplot gamecode`) makes the output comparable with the original.
+
+### A literal in LE3 arithmetic came out as an int
+
+- **Symptom:** `meplot lifted` reported 2711 as the same as the game's, but with "literal
+  kinds differ (int/float)".
+- **Cause:** the content writes `(1.0 + me3.float.10065)`. A literal took its kind only
+  from the variable it is compared with, and here that is an int (`> me3.int.10644`), so
+  `1.0` became `i1`. The game has `f1`.
+- **Fix:** in arithmetic, a literal beside an expression that reads a float is a float
+  (`readsFloat` in `src/storylet/compile/tree.ts`).
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

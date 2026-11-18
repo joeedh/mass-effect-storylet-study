@@ -1,0 +1,5 @@
+# Step 3's LE1 proof, replayed through the compiler: Virmire opens without two of Therum,
+# Feros and Noveria done.
+conditions:
+  me1.world.time_for_virmire_open:
+    code: 'me1.bool.4104 == false'

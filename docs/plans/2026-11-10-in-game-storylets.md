@@ -315,3 +315,8 @@ them.
     - Step 3's three changes are replayed offline against its proven mod files, not re-run
       in game.
     - One new change is played, in LE3.
+- 2026-11-18: step 5's compiler works offline. Each game's conditional syntax is read and
+  written exactly (every conditional in the subset round-trips), all 52 lifted conditions
+  (739 added) match the game's code, and `pnpm storylet compile` turns a change set in
+  `changes/` into mod sources. Step 3's three proven mods come out identical when compiled
+  from change sets. Left: one new LE3 change played in game.

@@ -9,6 +9,8 @@
  *     storylet graph [--format dot|mermaid|json] [--game me1] [-o FILE]
  *     storylet coverage [-o FILE]
  *     storylet kinds [--game me1] [--json] [-v]  lifted/observed/authored/simulation-only per storylet
+ *     storylet compile changes/NAME.yaml [-o build/mod/NAME]
+ *                                              a change set's mod sources (docs/compiling.md)
  *     storylet available [--set ...]           what could fire from a given state
  *     storylet atlas [-o build/atlas.html]     interactive HTML map of the derived graph
  *     storylet outcomes [--runs N] [--start me1|me2|me3] [--expr EXPR ...]
@@ -18,14 +20,31 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Option as CliOption } from 'commander';
 import type { Command } from 'commander';
-import { BUILD, CONTENT, collect, int, program, runCli, userPath } from '../cli-common.ts';
+import {
+  BUILD,
+  CONTENT,
+  GAMEDATA,
+  collect,
+  int,
+  program,
+  runCli,
+  userPath,
+} from '../cli-common.ts';
 import type { Catalog } from '../meplot/catalog.ts';
 import { getCatalog } from '../meplot/cli.ts';
+import { haveGameData, loadGameData } from '../meplot/gamedata.ts';
 import { GAMES, entries, formatPlotState, formatTextPatch } from '../meplot/plotstate.ts';
 import type { Game } from '../meplot/plotstate.ts';
 import { buildAtlas } from './atlas.ts';
 import { catalogHolds, prefixHolds } from './compile/analyze.ts';
+import {
+  catalogPlotIds,
+  compileChangeSet,
+  loadChangeSet,
+  writeModSources,
+} from './compile/changes.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
+import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
 import type { Policy } from './engine.ts';
 import { parse } from './expr.ts';
@@ -395,6 +414,34 @@ function build(): Command {
         );
       },
     );
+
+  cli
+    .command('compile')
+    .description("compile a change set's lifted conditions into mod sources")
+    .argument('<changes>', 'a change set, e.g. changes/NAME.yaml')
+    .option('-o, --out <dir>', 'output directory (default build/mod/<change set name>)')
+    .action(async (file: string, o: { out?: string }, cmd: Command) => {
+      const content = loaded(cmd);
+      if (content === null) return;
+      try {
+        const changes = loadChangeSet(userPath(file), content);
+        const catalog = (await catalogFor(true))!;
+        const data = haveGameData(GAMEDATA, changes.game)
+          ? loadGameData(GAMEDATA, changes.game)
+          : null;
+        const compiled = compileChangeSet(changes, content, catalogPlotIds(catalog), data);
+        const dir = o.out === undefined ? path.join(BUILD, 'mod', changes.name) : userPath(o.out);
+        const files = writeModSources(changes, compiled, dir);
+        for (const c of compiled) {
+          console.log(`${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`);
+        }
+        console.log(`wrote ${files.join(', ')} to ${dir}`);
+      } catch (e) {
+        if (!(e instanceof CompileError)) throw e;
+        console.error(e.message);
+        process.exitCode = 1;
+      }
+    });
 
   cli
     .command('atlas')

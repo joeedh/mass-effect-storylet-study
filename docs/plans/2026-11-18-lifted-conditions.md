@@ -211,3 +211,20 @@ tested the plan's claims on the real exports with throwaway scripts. Ten finding
       a float (2711's `1.0`). No difference to record.
     - The copies search finds 739 for 737 and 738 (as step 3 found by hand), plus copies
       of 238, 194, 1065 and 1764's terms.
+- 2026-11-18: **739 lifted** as `me2.progress.time_for_any_message`; `meplot lifted` finds
+  all 52 the same as the game's.
+- 2026-11-18: **parts 4 and 5 done** (change sets, `storylet compile`, `--write-cnd`,
+  check 3, the replays).
+    - Two decisions changed from the plan:
+        - LE3 gets no separate `cnd-input.json`: `compile-input.json` serves both the
+          tool's check and `--write-cnd`.
+        - Check 3 is `meplot lifted --emit DIR` followed by `GameDataExport compile`, not
+          a `--tool` flag. The repo can't know where the tool or the game is.
+    - Check 3: all 52 lifted conditions compile from the content's code. LE1's 4 and LE2's
+      26 give the game's exact bytes; LE3's 22 give 6. The other 16 differ only in term
+      order, which the plot databases have in a different order from the game. Unchanged
+      conditions come from the game's code, so change sets aren't affected.
+    - Replays: `virmire-early` and `collector-ship-call-early` give step 3's `.pmu` text
+      exactly (tested when `build/proof` exists); `wrex-without-sabotage` gives step 3's
+      `.cnd` byte for byte. Step 3's in-game results carry over.
+    - Next: part 6, one new LE3 change in game, chosen with the user.

@@ -1,14 +1,16 @@
 # Compiling storylets into the games
 
-How storylet content relates to the games' own plot logic, and which parts of it a
-compiler can turn into game conditionals. This is step 1 of
-`docs/plans/2026-11-10-in-game-storylets.md`. Nothing is compiled yet. The code is in
+How storylet content relates to the games' own plot logic, which parts of it a compiler
+can turn into game conditionals, and how lifted conditions are compiled into mods. Steps 1
+and 5 of `docs/plans/2026-11-10-in-game-storylets.md`. The code is in
 `src/storylet/compile/`.
 
 ```sh
 pnpm storylet kinds                       # every condition and effect, by kind, per storylet
 pnpm storylet kinds --game me3 -v         # one game, trait effects listed in full
 pnpm storylet validate --compile lifted   # fail if a marked condition can't be compiled
+pnpm meplot lifted                        # lifted conditions vs. the game's code (needs exports)
+pnpm storylet compile changes/NAME.yaml   # a change set's mod sources, in build/mod/NAME
 ```
 
 ## Four kinds
@@ -173,3 +175,108 @@ holds the variable, owning game first. `Catalog.localId(ref, game)` gives one.
       corrupted by a find-and-replace (`EndBossUnion` → `Enle1ssUnion`; see
       `docs/debugging.md`). Bind them by hand if a storylet ever needs them.
 - Conditionals and transitions are never shared between games.
+
+## Emitting each game's code
+
+`src/storylet/compile/` turns content code into each game's own conditional syntax, and
+reads the game's syntax back.
+
+- **`tree.ts`** is the shared form: canonical refs, `argument`, typed literals, `!`, `&&`,
+  `||`, comparisons, `+` and `*`. A literal takes its kind (int or float) from the
+  variable it is compared with, or from a float beside it in arithmetic, so `1.0` in
+  2711's `(1.0 + me3.float.10065)` stays a float.
+- **`unreal.ts`** is LE1 and LE2: a whole `F<id>` function, with the fewest parentheses
+  that keep the tree. The `gv` preamble is written only when the body reads a plot
+  variable, as the decompiler does.
+- **`le3.ts`** is LE3's `.cnd` text: every operator group in parentheses, a chain of one
+  operator as one group. LE3's own code never uses `!`, so the emitter pushes it inward
+  (De Morgan, flipped comparisons) until it reaches a bool, which becomes
+  `x == Bool false`. Bare bools stay bare, as in the game's 954.
+- **Engine calls are outside the subset.** `bioWorld.GetXPLevel()` (LE1, LE2) and
+  `Function :InFullDecisionMode` (LE3) are reported as errors, not guessed.
+
+Reading the game's code and writing it back gives the original text for every conditional
+in the subset, from the exports of 2026-11-18:
+
+| Game | Exact round trips | Outside the subset (engine calls) |
+| ---- | ----------------- | --------------------------------- |
+| LE1  | 1,083             | 54                                |
+| LE2  | 1,663             | 36                                |
+| LE3  | 3,693             | 55                                |
+
+## Checking lifted conditions against the game
+
+`pnpm meplot lifted` compares each lifted condition's code with the code the game runs,
+from a game data export (`docs/gamedata.md`).
+
+- **Same:** equal after normalizing (`x == true` to `x`, literals on the right, chains
+  sorted).
+- **Equivalent:** different trees, but equal in every state that matters. This needs every
+  comparison to be a variable against a literal, so that testing each variable at its
+  literals and one either side is exhaustive.
+- **Unproven:** agreed in every state tried, but the comparisons involve two variables or
+  arithmetic, or there were too many states to try them all.
+- **Different:** the row gives a state where the two disagree, and the command fails
+  unless the condition is in `KNOWN_DIFFERENCES` (`src/storylet/compile/lifted.ts`) with a
+  reason.
+- **Repeated in:** other conditionals in the game whose code contains all of this one's
+  terms. LE2's 739 repeats 737 and 738, so changing either means changing 739 too.
+
+On 2026-11-18 all 52 lifted conditions are the same as the game's, literal kinds included.
+Without an export the command says so and passes.
+
+`meplot lifted --emit DIR` also writes `compile-input-<game>.json`: every lifted condition
+emitted from the content's code. Compiled with `GameDataExport compile`, all 52 compile;
+LE1's 4 and LE2's 26 give the game's exact bytes. LE3's 22 give 6 exact. The other 16
+differ only in term order: the plot databases list terms in a different order from the
+compiled game code. That is why an unchanged condition in a change set is emitted from the
+game's own code, not the content's.
+
+## Change sets
+
+A change set names lifted conditions to compile into a mod, with new code for the ones it
+changes. It lives in `changes/<name>.yaml`. That folder is outside `content/`, because the
+loader reads all of `content/`.
+
+```yaml
+# changes/collector-ship-call-early.yaml
+conditions:
+    me2.progress.time_for_cr2_message:
+        code:
+            "me2.bool.313 == false && me2.bool.312 == true && me2.int.22 >= 8 &&
+            me2.bool.3429 == false"
+    me2.progress.time_for_any_message:
+        code: "..." # 739 repeats 738's terms, so it changes too
+```
+
+- Only lifted conditions can be named, and all must be for one game. The game comes from
+  the conditions' refs.
+- A condition given as `{}` is compiled unchanged, from the game's own code. That needs an
+  export.
+- New code is in the content's expression language.
+- `compile` refuses new code for a condition whose content code differs from the game's
+  (`meplot lifted`), unless the change set says `force: true`. Otherwise the content's
+  idea of the condition and the game's would silently part.
+
+`pnpm storylet compile changes/<name>.yaml [-o DIR]` writes the mod's sources to
+`build/mod/<name>/` by default:
+
+- `compile-input.json`, for `GameDataExport compile`;
+- LE1 and LE2: `PlotManagerUpdate.pmu`, for Plot Manager Sync;
+- `README.txt`: the remaining steps. For LE3, that is building the `.cnd` with
+  `GameDataExport compile ... --write-cnd`; for all three, installing a starter-kit DLC
+  mod with Mod Manager (`docs/modding.md`).
+
+The generated sources contain BioWare's code with our changes, so they stay in `build/`.
+The change sets are ours and are committed.
+
+### Step 3's changes, replayed
+
+Step 3 of the in-game plan proved one hand-made change in each game. Each is now a change
+set in `changes/`, and compiling it gives the proven file exactly:
+
+- `virmire-early` (LE1) and `collector-ship-call-early` (LE2): the `.pmu` text is
+  identical. `tests/compile-changes.test.ts` checks this when `build/proof` is present.
+- `wrex-without-sabotage` (LE3): the `.cnd` from `--write-cnd` is byte-identical.
+
+So the in-game results carry over to compiled output without replaying them.

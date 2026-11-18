@@ -166,3 +166,28 @@ export function liftedReport(rows: readonly LiftedRow[]): string {
   }
   return out.join('\n');
 }
+
+/**
+ * Every lifted condition emitted from the content's own code, per game, as input for
+ * `GameDataExport compile`. That checks the content's code compiles in each game, and
+ * which of it gives the game's exact bytes (where the content keeps the game's term order).
+ */
+export function contentEmissions(
+  content: Content,
+  catalog: Catalog,
+): Map<Game, { id: number; text: string }[]> {
+  const out = new Map<Game, { id: number; text: string }[]>();
+  for (const cond of content.conditions.values()) {
+    if (cond.ref === null) continue;
+    const game = gameOf(cond.ref);
+    const id = Number(cond.ref.split('.')[2]);
+    const ids = catalogIdMap(catalog, cond.ref.slice(0, 3));
+    const tree = fromExpr(cond.code, (r) => catalog.canonical(r));
+    const text =
+      game === 'le3' ? le3.emitConditional(tree, ids) : unreal.emitFunction(id, tree, ids);
+    const list = out.get(game) ?? [];
+    list.push({ id, text });
+    out.set(game, list);
+  }
+  return out;
+}

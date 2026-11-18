@@ -1,0 +1,8 @@
+# Step 3's LE2 proof, replayed through the compiler: the Illusive Man's Collector Ship call
+# no longer waits for five missions since the last event. 739 repeats 738's terms, so it
+# changes too.
+conditions:
+  me2.progress.time_for_cr2_message:
+    code: 'me2.bool.313 == false && me2.bool.312 == true && me2.int.22 >= 8 && me2.bool.3429 == false'
+  me2.progress.time_for_any_message:
+    code: '(me2.bool.312 == false && me2.bool.41 == true && me2.bool.38 == true && me2.bool.35 == true && me2.bool.618 == true && me2.bool.3428 == false) || (me2.bool.313 == false && me2.bool.312 == true && me2.int.22 >= 8 && me2.bool.3429 == false)'

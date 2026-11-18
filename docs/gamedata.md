@@ -150,6 +150,8 @@ text into game bytes.
       does.
 - **Output:**
   `{ "schemaVersion": 1, "game": "le2", "results": [{ "id", "bytes", "matchesGame", "gameFile", "error" }] }`.
+- **`--write-cnd <file.cnd>`** (LE3 only) also writes the compiled entries as a `.cnd`
+  file, for a DLC mod to ship. It refuses if any entry failed to compile.
 
 ### How faithful the decompiled text is
 
@@ -169,3 +171,4 @@ Recompiling each export's decompiled text, with Legendary Explorer `9e3cdfbee`, 
 
 - `meplot gamecode me3.cond.1043`: every definition of a conditional in the game, which
   one is used, and the plot database's code beside it.
+- `meplot lifted`: each lifted condition against the game's code (`docs/compiling.md`).

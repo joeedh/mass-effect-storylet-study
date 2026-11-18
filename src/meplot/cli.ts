@@ -11,7 +11,7 @@
  *                                      (SPEC is a ref or a path; conditionals are lifted with their code)
  *     meplot gamecode me3.cond.1043    the game's own code for a conditional (needs an export,
  *                                      see docs/gamedata.md)
- *     meplot lifted                    each lifted condition against the game's code (needs exports)
+ *     meplot lifted [--emit DIR]       each lifted condition against the game's code (needs exports)
  *     meplot plot show STATE.json [--bound] [--grep RE]   a plot state file, by name
  *     meplot plot diff A.json B.json [--bound] [--grep RE] what changed between two snapshots
  *     meplot plot log LOG.jsonl [--writes] [--bound]       a PlotHarness log, by name, per mark
@@ -31,7 +31,12 @@ import {
   runCli,
   userPath,
 } from '../cli-common.ts';
-import { checkLifted, liftedFails, liftedReport } from '../storylet/compile/lifted.ts';
+import {
+  checkLifted,
+  contentEmissions,
+  liftedFails,
+  liftedReport,
+} from '../storylet/compile/lifted.ts';
 import { loadContent } from '../storylet/loader.ts';
 import * as py from '../storylet/pycompat.ts';
 import { loadCatalog, parseRef } from './catalog.ts';
@@ -245,8 +250,21 @@ function build() {
   cli
     .command('lifted')
     .description("each lifted condition's code against the code the game runs")
-    .action(async () => {
+    .option(
+      '--emit <dir>',
+      'also write compile-input-<game>.json: the content code, for GameDataExport compile',
+    )
+    .action(async (o: { emit?: string }) => {
       const cat = await getCatalog();
+      if (o.emit !== undefined) {
+        const dir = userPath(o.emit);
+        fs.mkdirSync(dir, { recursive: true });
+        for (const [g, list] of contentEmissions(loadContent(CONTENT), cat)) {
+          const file = path.join(dir, `compile-input-${g}.json`);
+          fs.writeFileSync(file, JSON.stringify(list, null, 2) + '\n', 'utf8');
+          console.log(`wrote ${list.length} conditions to ${file}`);
+        }
+      }
       const exports = new Map<Game, GameData>();
       for (const g of GAMES) {
         if (haveGameData(GAMEDATA, g)) exports.set(g, loadGameData(GAMEDATA, g));
