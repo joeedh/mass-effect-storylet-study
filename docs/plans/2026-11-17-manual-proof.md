@@ -179,3 +179,6 @@ findings; the key facts were rechecked against the PlotHarness log before applyi
   `Conditionals<DLCName>.cnd` overrides a base-game conditional by id.
 - Run 2 (baseline) can be the user's earlier Citadel trip from the same story state (after
   Thessia): 1043 read false at both sites, and there was no confrontation.
+- 2026-11-17: **run 3 (unchanged) passes.** With vanilla 1043 in the mod, the Citadel's
+  `Streaming_Setup` check read false and Wrex didn't appear; 1660 was back to true. The
+  `BioD_CitHub_DLC` site wasn't reached before the user quit.
