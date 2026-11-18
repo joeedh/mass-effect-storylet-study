@@ -310,3 +310,8 @@ them.
   LE2 conditional and all 51 lifted ones recompile to the game's exact bytes.
   `meplot gamecode` shows the game's code beside the plot database's. Step 5 can start; 4b
   (state event maps and call sites) is for step 6.
+- 2026-11-18: step 5 started, with its own plan and review:
+  `docs/plans/2026-11-18-lifted-conditions.md`. Changes to this plan's step 5:
+    - Step 3's three changes are replayed offline against its proven mod files, not re-run
+      in game.
+    - One new change is played, in LE3.
