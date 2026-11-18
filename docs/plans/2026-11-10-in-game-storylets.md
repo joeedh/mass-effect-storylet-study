@@ -300,3 +300,8 @@ them.
   BioWare conditional changed what the game did, and the storylet's modelled effect was
   the write the game made. Each scene also wrote things the storylets lack (journal and
   codex entries, mission counters), recorded in the step 3 plan for later steps.
+- 2026-11-18: step 4 started, with its own plan and review:
+  `docs/plans/2026-11-18-game-export.md`. It is split into 4a (packages, conditionals and
+  a `compile` command: what step 5 needs) and 4b (state event maps and call sites). The
+  exporter also compiles, because LE1 and LE2 bytecode can only be compared inside its
+  package, and it refuses modded installs.
