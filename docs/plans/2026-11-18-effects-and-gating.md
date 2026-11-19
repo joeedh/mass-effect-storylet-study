@@ -251,3 +251,36 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
 - 2026-11-18: plan written, from a survey of the content against the step 4b exports and a
   reading of Mod Manager's starter kit and Plot Manager Sync. Reviewed; findings applied.
   6a starts with the tool's minimal `write-transitions` and the LE3 control.
+- 2026-11-18: **step 1 done:** the tool's `write-transitions` writes events into a mod's
+  `PlotManagerAuto<DLC>.StateTransitionMap`, copying instance versions from the game, and
+  reads them back. The registration the starter kit's plot-manager add-in writes for LE3
+  matches the official DLC: Coalesced `Engine.StartupPackages` entries
+  `DLCStartupPackage=Startup_<name>`, `dlcstartuppackagename=Startup_<name>_INT` and
+  `Package=PlotManagerAuto<DLC>`.
+- 2026-11-18: **step 2, LE3 control: the override didn't take.**
+    - The mod (`DLC_MOD_StoryletProof`, plot-manager data added) carried step 3's control
+      conditional (1660 as false) and transition 81 (`Set_Currently_Open_True`) redefined
+      to also set the unused bool 22008.
+    - On save 10, 1660 read false, so the mod was loaded. Opening the galaxy map ran 81
+      (logged from its Kismet node) and wrote 17700, but 22008 was never written: the game
+      ran its own definition.
+    - Two explanations remain, which this run can't separate: the game keeps the base
+      definition of an id that a DLC map redefines, or the mod's map isn't read at all.
+      Separating them needs a transition with a new id run in game, and nothing calls a
+      new id; the harness can't run transitions.
+    - Per the plan, work stops here until the user decides how to go on.
+- 2026-11-18: **step 2 answered: a mod's map adds transitions but can't override them.**
+    - The user chose to test new ids first. The mod's map gained transition 90000, a new
+      id setting the unused bool 22013. Both were run from the console with LE3's
+      `BioTransition <id> <argument>` cheat, which needs no scene.
+    - `BioTransition 81 0` wrote 17700 and not 22008, again. `BioTransition 90000 0`
+      wrote 22013. So the mod's map is read, a new id in it runs, and the base game's
+      definition of an id wins over the mod's.
+    - The exporter's `wins` for transitions is corrected to the earliest used definition
+      in mount order (it assumed the latest, as for conditionals). `docs/gamedata.md` and
+      `docs/modding.md` record the route.
+    - Changing a vanilla transition therefore needs another delivery. Candidates, for the
+      user to choose: a new id plus edits to every caller; a Mod Manager merge mod that
+      replaces the base map export in `SFXGameInfoSP_SF.pcc`; or bindings and checks only,
+      with delivery left to later steps. Steps 4 to 6 (schema, check, bindings) don't
+      depend on the choice and go ahead.

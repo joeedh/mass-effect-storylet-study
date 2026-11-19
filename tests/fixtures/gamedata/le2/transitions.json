@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
-  "transitions"  : [
+  "transitions": [
     {
-      "id": 9200,
-      "file": "DLC/DLC_A/CookedPCConsole/Startup_A_INT.pcc",
-      "used": true,
-      "node": "Startup_A_INT.PlotManagerAutoDLC_A.StateTransitionMap",
+      "id"      : 9200,
+      "file"    : "DLC/DLC_A/CookedPCConsole/Startup_A_INT.pcc",
+      "used"    : true,
+      "node"    : "Startup_A_INT.PlotManagerAutoDLC_A.StateTransitionMap",
       "elements": [{ "type": "bool", "id": 8, "value": false, "useParam": false }],
-      "wins": false
+      "wins"    : true
     },
     {
-      "id": 9200,
-      "file": "DLC/DLC_B/CookedPCConsole/Shared.pcc",
-      "used": true,
-      "node": "Shared.PlotManagerAutoDLC_A.StateTransitionMap",
+      "id"      : 9200,
+      "file"    : "DLC/DLC_B/CookedPCConsole/Shared.pcc",
+      "used"    : true,
+      "node"    : "Shared.PlotManagerAutoDLC_A.StateTransitionMap",
       "elements": [{ "type": "bool", "id": 8, "value": false, "useParam": false }],
-      "wins": true
+      "wins"    : false
     }
   ]
 }

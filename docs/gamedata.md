@@ -153,24 +153,24 @@ per line:
 ```json
 {
     "schemaVersion": 2,
-    "transitions"  : [
+    "transitions": [
         {
-            "id": 9100,
-            "file": "CookedPCConsole/SFXGameInfoSP_SF.pcc",
-            "used": true,
-            "node": "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
+            "id"      : 9100,
+            "file"    : "CookedPCConsole/SFXGameInfoSP_SF.pcc",
+            "used"    : true,
+            "node"    : "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
             "elements": [
                 { "type": "bool", "id": 2, "value": true, "useParam": false },
                 {
-                    "type": "int",
-                    "id": 3,
-                    "value": 1,
-                    "useParam": false,
+                    "type"     : "int",
+                    "id"       : 3,
+                    "value"    : 1,
+                    "useParam" : false,
                     "increment": true
                 },
                 { "type": "consequence", "id": 9101 }
             ],
-            "wins": true
+            "wins"    : true
         }
     ]
 }
@@ -191,10 +191,12 @@ per line:
     - `consequence`: run transition `id`.
     - `function`, `localBool`, `localInt`, `localFloat`: call script, or set a value on a
       tagged object. Their fields are exported but nothing here reads them yet.
-- **`wins`:** the used definition latest in mount order, as for conditionals. Only LE2
-  defines an id twice among the maps it loads: `PlotManagerAutoDLC_00_Shared` is in both
-  `Startup_00_Shared_INT.pcc` and `DLCSharedPlot.pcc`, and its 26 transitions are
-  identical in the two.
+- **`wins`:** the used definition earliest in mount order, base game first. That is the
+  opposite of conditionals. In LE3 a DLC map's definition of a base transition id never
+  runs, while a new id in the same map does (proved in game, 2026-11-18;
+  `plans/2026-11-18-effects-and-gating.md`). Only LE2 defines an id twice among the maps
+  it loads: `PlotManagerAutoDLC_00_Shared` is in both `Startup_00_Shared_INT.pcc` and
+  `DLCSharedPlot.pcc`, and its 26 transitions are identical in the two.
 
 ### usages.json
 
@@ -203,28 +205,28 @@ Every place the game touches a plot id, one record per line, sorted by kind and 
 ```json
 {
     "schemaVersion": 2,
-    "usages"       : [
+    "usages": [
         {
-            "kind": "conditional",
-            "id": 9001,
-            "how": "checked",
+            "kind"   : "conditional",
+            "id"     : 9001,
+            "how"    : "checked",
             "context": "kismet",
-            "file": "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
-            "used": true,
-            "node"   : "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMCheckConditional_0"
+            "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
+            "used"   : true,
+            "node": "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMCheckConditional_0"
         },
         {
-            "kind": "transition",
-            "id": 9100,
-            "how": "executed",
-            "context": "conversation",
-            "file": "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
-            "used": true,
-            "node": "BioD_Example_LOC_INT.example_d.example_dlg",
+            "kind"    : "transition",
+            "id"      : 9100,
+            "how"     : "executed",
+            "context" : "conversation",
+            "file"    : "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+            "used"    : true,
+            "node"    : "BioD_Example_LOC_INT.example_d.example_dlg",
             "argument": 2,
-            "line": "reply",
-            "index": 1,
-            "strRef": 1235
+            "line"    : "reply",
+            "index"   : 1,
+            "strRef"  : 1235
         }
     ]
 }

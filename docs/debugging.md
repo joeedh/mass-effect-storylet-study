@@ -304,6 +304,20 @@ means file order is deciding.
 - **Fix:** in arithmetic, a literal beside an expression that reads a float is a float
   (`readsFloat` in `src/storylet/compile/tree.ts`).
 
+### A mod's transition didn't run, though the mod was loaded (LE3)
+
+- **Symptom:** a DLC mod redefined transition 81 (`Set_Currently_Open_True`) in its own
+  `StateTransitionMap`, adding a write to an unused bool. Opening the galaxy map ran 81
+  and made the vanilla write, but never the added one. The mod's `.cnd` override in the
+  same mod worked, so the mod was mounted.
+- **Found by:** giving the mod's map a new id, 90000, and running both from the console
+  with `BioTransition <id> 0`. 90000 made its write; 81 again made only the vanilla one.
+- **Cause:** when two state event maps define the same id, LE3 uses the base game's
+  definition. Conditionals work the other way: the last-mounted `.cnd` wins.
+- **Fix:** none for the mod: a vanilla transition can't be replaced from a DLC map. The
+  exporter's `wins` for transitions now picks the earliest definition. See
+  `plans/2026-11-18-effects-and-gating.md` for the delivery options.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

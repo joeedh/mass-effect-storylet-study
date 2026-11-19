@@ -101,13 +101,13 @@ describe('gamedata fixture', () => {
   test('transitions keep every definition, and one wins', () => {
     const data = loadGameData(FIXTURE, 'le2');
     assert.equal(data.transitionDefinitions(9200).length, 2);
-    assert.equal(data.transition(9200)?.file, 'DLC/DLC_B/CookedPCConsole/Shared.pcc');
+    assert.equal(data.transition(9200)?.file, 'DLC/DLC_A/CookedPCConsole/Startup_A_INT.pcc');
     assert.equal(data.transition(1), undefined);
   });
 
   test('a transition with two winning definitions is rejected', () => {
     const dir = fixtureWith('le2', 'transitions.json', (o) => {
-      (o.transitions as Record<string, unknown>[])[0]!.wins = true;
+      (o.transitions as Record<string, unknown>[])[1]!.wins = true;
     });
     assert.throws(() => loadGameData(dir, 'le2').transition(9200), /more than one winning/);
   });

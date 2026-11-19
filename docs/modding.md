@@ -169,7 +169,21 @@ and the fix is to restore the game files and reinstall in order.
       `PCConsoleTOC.bin`. Uninstalling the mod leaves both.
 - Legendary Explorer's conditional compiler round-trips the game's own code: decompiling
   and recompiling 1660 and 1043 gave identical bytes.
-- Transitions are in `SFXGameInfoSP_SF.pcc`.
+- Transitions are in `SFXGameInfoSP_SF.pcc` (`PlotManagerAuto.StateTransitionMap`), and in
+  each DLC's `PlotManagerAuto<DLC>.StateTransitionMap`.
+- **A DLC mod can add transitions, but not override a vanilla one** (proved in game,
+  2026-11-18; `plans/2026-11-18-effects-and-gating.md`).
+    - Mod Manager's starter-kit add-in "Add PlotManager data" gives the mod a startup
+      package (`Startup_<name>_INT.pcc`) holding `PlotManagerAutoDLC_<name>` and its maps,
+      registered in the mod's Coalesced under `Engine.StartupPackages`
+      (`DLCStartupPackage`, `dlcstartuppackagename`, `Package`), as official DLC are. It
+      also writes an empty `Conditionals<DLC>.cnd`, replacing any there.
+    - A new id in the mod's map runs. The mod's definition of a vanilla id doesn't: the
+      base game's definition wins.
+    - `me-gamedata-export write-transitions` writes events into that map.
+- **The console cheat `BioTransition <id> <argument>`** runs a transition directly. With
+  the bink proxy, `~` opens the console. Useful for testing a transition without its
+  scene.
 
 ### Plot IDs for new state
 
