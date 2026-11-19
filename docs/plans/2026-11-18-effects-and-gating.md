@@ -320,3 +320,11 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
     - Mod Manager's merge mods can't target `SFXGameInfoSP_SF.pcc`, so the in-place route
       is a DLC copy of that package.
     - Steps 7 and 8 have their own plan, `2026-11-19-transition-change-sets.md`.
+- 2026-11-19: **steps 7 and 8 done** (`2026-11-19-transition-change-sets.md`).
+    - A DLC copy of `SFXGameInfoSP_SF.pcc` changes a vanilla transition, proved in LE3
+      with 2125.
+    - Change sets take `transitions:`, compiled by `storylet compile` into the input of
+      the tool's `override-transitions`.
+    - `wrex-confrontation-marked` compiles to the change tested in game.
+    - Left: step 9 (the LE2 and LE1 controls) and step 10 (the records, partly done with
+      each step).

@@ -314,9 +314,21 @@ means file order is deciding.
   with `BioTransition <id> 0`. 90000 made its write; 81 again made only the vanilla one.
 - **Cause:** when two state event maps define the same id, LE3 uses the base game's
   definition. Conditionals work the other way: the last-mounted `.cnd` wins.
-- **Fix:** none for the mod: a vanilla transition can't be replaced from a DLC map. The
-  exporter's `wins` for transitions now picks the earliest definition. See
-  `plans/2026-11-18-effects-and-gating.md` for the delivery options.
+- **Fix:** a vanilla transition can't be replaced from a DLC map. The exporter's `wins`
+  for transitions now picks the earliest definition. A DLC mod can still change it, by
+  shipping its own copy of `SFXGameInfoSP_SF.pcc`, the package that holds the base map
+  (`modding.md`, `GameDataExport override-transitions`).
+
+### A transition ran, but PlotHarness didn't log its write
+
+- **Symptom:** a transition known to run (from the console, or logged as executed) shows
+  no write for a variable it sets.
+- **Cause:** PlotHarness logs changes to the plot table, not writes. Setting a variable to
+  the value it already has leaves no line. A save past the scene has the transition's
+  bools set already.
+- **Fix:** before a test, read the variables with `plot get` and `plot set` any that
+  already hold the transition's value to something else. Don't keep the save. Step 7's LE3
+  test did this for 19769, 22014 and 17700 (the plan review caught it beforehand).
 
 ## Plot-database surprises
 

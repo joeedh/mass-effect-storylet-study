@@ -276,3 +276,20 @@ resolved:
     - Restored: the game folder matches the record apart from the TOCs Mod Manager
       rewrites, the proxy log and `GamerSettings.ini`; `Local_Profile` was restored from
       the backup, and all 38 saves match it.
+- 2026-11-19: **steps 3 to 7 done.**
+    - Change sets take `transitions:` (`src/storylet/compile/transitions.ts`), with the
+      effect forms and refusals above. `storylet compile` prints each changed transition's
+      callers and the bound content's verdicts against the changed definition.
+      `writeModSources` writes `transitions-input.json` and the README's tool command,
+      with the hash from the export manifest.
+    - `gameWrites` and `checkBindings` take overriding definitions, so the bound content
+      is checked against the change.
+    - Two transitions were added to the LE3 fixture: one only a DLC defines, and one that
+      writes a bool twice. `tests/transition-changes.test.ts` has 33 tests, including the
+      replay below.
+    - `changes/wrex-confrontation-marked.yaml` compiles to the input tested in game, and
+      the package the tool builds from it is byte-identical to the tested one, so no
+      second game run was needed. Its bound node checks as same for 19769 and "game also
+      does" for 22014.
+    - The scene run (the change with `wrex-without-sabotage`, played through) wasn't done.
+      It was optional, and the user didn't ask for it.

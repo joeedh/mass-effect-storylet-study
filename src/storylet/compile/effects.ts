@@ -75,19 +75,23 @@ export interface NodeReport {
 const gameOf = (ref: string): Game => `le${ref.slice(2, 3)}` as Game;
 const prefixOf = (game: Game): string => `me${game.slice(2)}`;
 
+/** Transition definitions to use instead of the game's, by id: a change set's, compiled. */
+export type TransitionOverrides = ReadonlyMap<number, readonly TransitionElement[]>;
+
 /** The writes a transition makes, following consequences into the transitions they run. */
 export function gameWrites(
   data: GameData,
   id: number,
   canonical: (ref: string) => string,
   seen: ReadonlySet<number> = new Set(),
+  overrides: TransitionOverrides = new Map(),
 ): GameWrite[] | null {
-  const def = data.transition(id);
-  if (def === undefined) return null;
+  const elements = overrides.get(id) ?? data.transition(id)?.elements;
+  if (elements === undefined) return null;
   const prefix = prefixOf(data.game);
   const ref = (type: string, n: unknown): string => canonical(`${prefix}.${type}.${String(n)}`);
   const out: GameWrite[] = [];
-  for (const e of def.elements) {
+  for (const e of elements) {
     const useParam = e.useParam === true;
     const constant = (v: unknown): boolean | number | null =>
       useParam ? null : typeof v === 'boolean' || typeof v === 'number' ? v : null;
@@ -121,7 +125,7 @@ export function gameWrites(
       case 'consequence': {
         const next = typeof e.id === 'number' ? e.id : -1;
         if (seen.has(next) || next === id) break;
-        const inner = gameWrites(data, next, canonical, new Set([...seen, id]));
+        const inner = gameWrites(data, next, canonical, new Set([...seen, id]), overrides);
         if (inner !== null) {
           out.push(...inner.map((w) => ({ ...w, from: `${w.from} via ${next}` })));
         }
@@ -219,11 +223,15 @@ function nodesOf(
   ];
 }
 
-/** Every node with bound transitions, checked against the exports it has. */
+/**
+ * Every node with bound transitions, checked against the exports it has. `overrides`
+ * replaces some of one game's definitions, to check the content against a change set.
+ */
 export function checkBindings(
   content: Content,
   canonical: (ref: string) => string,
   exports: ReadonlyMap<Game, GameData>,
+  overrides: { readonly game: Game; readonly elements: TransitionOverrides } | null = null,
 ): NodeReport[] {
   const refOf = (e: Effect): string => canonical(content.vars.get(e.target)?.ref ?? e.target);
   const out: NodeReport[] = [];
@@ -246,7 +254,13 @@ export function checkBindings(
         const data = exports.get(game);
         if (data === undefined) return row(null, `no ${game} export; not compared`);
         const id = Number(t.split('.')[2]);
-        const writes = gameWrites(data, id, canonical);
+        const writes = gameWrites(
+          data,
+          id,
+          canonical,
+          new Set(),
+          overrides?.game === game ? overrides.elements : new Map(),
+        );
         if (writes === null) return row(null, `${game} has no transition ${id}`);
         for (const w of writes) if (w.ref !== null) written.add(w.ref);
         const argument = callerArgument(data, id);

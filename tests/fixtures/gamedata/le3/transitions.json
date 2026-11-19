@@ -7,9 +7,23 @@
       "used"    : true,
       "node"    : "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
       "elements": [
-        { "type": "bool", "id": 2, "value": true, "useParam": false },
-        { "type": "int", "id": 3, "value": 1, "useParam": false, "increment": true },
-        { "type": "consequence", "id": 9101 }
+        {
+          "type"    : "bool",
+          "id"      : 2,
+          "value"   : true,
+          "useParam": false
+        },
+        {
+          "type"     : "int",
+          "id"       : 3,
+          "value"    : 1,
+          "useParam" : false,
+          "increment": true
+        },
+        {
+          "type": "consequence",
+          "id"  : 9101
+        }
       ],
       "wins"    : true
     },
@@ -36,7 +50,14 @@
       "file"    : "CookedPCConsole/SFXGameInfoSP_SF.pcc",
       "used"    : true,
       "node"    : "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
-      "elements": [{ "type": "bool", "id": 9, "value": false, "useParam": true }],
+      "elements": [
+        {
+          "type"    : "bool",
+          "id"      : 9,
+          "value"   : false,
+          "useParam": true
+        }
+      ],
       "wins"    : true
     },
     {
@@ -45,7 +66,13 @@
       "used"    : true,
       "node"    : "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
       "elements": [
-        { "type": "int", "id": 10, "value": 0, "useParam": true, "increment": false },
+        {
+          "type"     : "int",
+          "id"       : 10,
+          "value"    : 0,
+          "useParam" : true,
+          "increment": false
+        },
         {
           "type"      : "localInt",
           "tag"       : "Door",
@@ -53,6 +80,42 @@
           "objectType": 0,
           "value"     : 1,
           "useParam"  : false
+        }
+      ],
+      "wins"    : true
+    },
+    {
+      "id"      : 9104,
+      "file"    : "DLC/DLC_EXAMPLE/CookedPCConsole/Startup_EXAMPLE_INT.pcc",
+      "used"    : true,
+      "node"    : "Startup_EXAMPLE_INT.PlotManagerAutoDLC_EXAMPLE.StateTransitionMap",
+      "elements": [
+        {
+          "type"    : "bool",
+          "id"      : 11,
+          "value"   : true,
+          "useParam": false
+        }
+      ],
+      "wins"    : true
+    },
+    {
+      "id"      : 9105,
+      "file"    : "CookedPCConsole/SFXGameInfoSP_SF.pcc",
+      "used"    : true,
+      "node"    : "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
+      "elements": [
+        {
+          "type"    : "bool",
+          "id"      : 12,
+          "value"   : true,
+          "useParam": false
+        },
+        {
+          "type"    : "bool",
+          "id"      : 12,
+          "value"   : false,
+          "useParam": false
         }
       ],
       "wins"    : true

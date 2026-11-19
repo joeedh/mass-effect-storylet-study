@@ -1,11 +1,15 @@
 /**
- * Change sets: which lifted conditions to compile into a mod, and their new code.
+ * Change sets: which lifted conditions and game transitions to compile into a mod, and
+ * their new code or writes.
  *
  *     # changes/wrex-without-sabotage.yaml
  *     conditions:
  *       me3.citadel.time_for_wrex_confrontation:
  *         code: 'me3.bool.19769 == false && me3.int.10173 > 0'
  *       me3.me1.wrex_present: {}        # compiled unchanged
+ *     transitions:                      # see transitions.ts
+ *       me3.trans.2125:
+ *         effects: ['me3.bool.22014 = true']
  *     force: false                      # see below
  *
  * - Only lifted conditions (`ref: meN.cond.N`) can be named. Each replaces the game's
@@ -14,7 +18,8 @@
  *   data export, so it comes out exactly as the game has it. A condition with `code:` is
  *   compiled from that code, in the content's expression language.
  * - A condition whose content code differs from the game's (`meplot lifted`) is refused
- *   unless `force: true`: compiling it would change the game by accident.
+ *   unless `force: true`: compiling it would change the game by accident. So is a
+ *   transition whose bound content differs from the game's.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,6 +31,8 @@ import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
+import { BASE_MAP_PACKAGE, parseTransitionChanges } from './transitions.ts';
+import type { CompiledTransition, TransitionChange } from './transitions.ts';
 import { parseGameText } from './lifted.ts';
 import { CompileError, catalogIdMap, fromExpr } from './tree.ts';
 import type { IdMap, Tree } from './tree.ts';
@@ -36,6 +43,7 @@ export interface ChangeSet {
   readonly game: Game;
   readonly force: boolean;
   readonly conditions: readonly { readonly name: string; readonly code: string | null }[];
+  readonly transitions: readonly TransitionChange[];
 }
 
 /** One compiled conditional. */
@@ -60,17 +68,17 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     throw new CompileError(`${where}: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    throw new CompileError(`${where}: expected a mapping with conditions:`);
+    throw new CompileError(`${where}: expected a mapping with conditions: or transitions:`);
   }
   const obj = raw as Record<string, unknown>;
   for (const key of Object.keys(obj)) {
-    if (key !== 'conditions' && key !== 'force') {
+    if (key !== 'conditions' && key !== 'transitions' && key !== 'force') {
       throw new CompileError(`${where}: unknown key ${key}`);
     }
   }
   const force = obj.force ?? false;
   if (typeof force !== 'boolean') throw new CompileError(`${where}: force must be true or false`);
-  const conds = obj.conditions;
+  const conds = obj.conditions ?? {};
   if (typeof conds !== 'object' || conds === null || Array.isArray(conds)) {
     throw new CompileError(`${where}: conditions must be a mapping of condition names`);
   }
@@ -104,13 +112,22 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     }
     conditions.push({ name, code });
   }
-  if (conditions.length === 0) throw new CompileError(`${where}: no conditions`);
-  if (games.size > 1) {
-    throw new CompileError(
-      `${where}: conditions for more than one game (${[...games].join(', ')})`,
-    );
+  const transitions =
+    obj.transitions === undefined ? [] : parseTransitionChanges(obj.transitions, where);
+  for (const t of transitions) games.add(gameOfRef(t.ref));
+  if (conditions.length === 0 && transitions.length === 0) {
+    throw new CompileError(`${where}: no conditions or transitions`);
   }
-  return { name: path.basename(file, path.extname(file)), game: [...games][0]!, force, conditions };
+  if (games.size > 1) {
+    throw new CompileError(`${where}: changes for more than one game (${[...games].join(', ')})`);
+  }
+  return {
+    name: path.basename(file, path.extname(file)),
+    game: [...games][0]!,
+    force,
+    conditions,
+    transitions,
+  };
 }
 
 /** A game's plot ids, and canonical refs: the catalog's, or invented ones in tests. */
@@ -189,6 +206,8 @@ export function writeModSources(
   changes: ChangeSet,
   compiled: readonly Compiled[],
   dir: string,
+  transitions: readonly CompiledTransition[] = [],
+  baseMapSha256: string | null = null,
 ): string[] {
   fs.mkdirSync(dir, { recursive: true });
   const written: string[] = [];
@@ -196,18 +215,48 @@ export function writeModSources(
     fs.writeFileSync(path.join(dir, name), text, 'utf8');
     written.push(name);
   };
-  const input = compiled.map((c) => ({ id: c.id, text: c.text }));
-  write('compile-input.json', JSON.stringify(input, null, 2) + '\n');
   const folder = modFolder(changes);
   const lines = [
     `Mod sources for change set ${changes.name} (${changes.game}), from \`pnpm storylet compile\`.`,
     '',
-    'Conditions:',
-    ...compiled.map((c) => `  ${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`),
-    '',
     'These files hold BioWare code with our changes: keep them local.',
     '',
   ];
+  if (transitions.length > 0) {
+    const input = transitions.map((t) => ({ id: t.id, elements: t.input }));
+    write('transitions-input.json', JSON.stringify(input, null, 2) + '\n');
+    const hash = baseMapSha256 ?? '<the le3 export manifest has no hash for it: re-export first>';
+    lines.push(
+      'Transitions changed, with every caller (each one runs the changed version):',
+      ...transitions.flatMap((t) => [
+        `  ${t.ref}: ${t.callers.length} caller${t.callers.length === 1 ? '' : 's'}`,
+        ...t.callers.map(
+          (c) =>
+            `    ${c.context.padEnd(12)} ${c.file}${c.argument === null ? '' : `  (argument ${c.argument})`}`,
+        ),
+      ]),
+      '',
+      `Build the copy of ${BASE_MAP_PACKAGE} with me-gamedata-export (docs/gamedata.md):`,
+      `  GameDataExport override-transitions le3 <ME3 game dir> transitions-input.json CookedPCConsole --vanilla-sha256 ${hash}`,
+      '',
+      `Then put CookedPCConsole/${BASE_MAP_PACKAGE} in the CookedPCConsole folder of a starter-kit DLC`,
+      `mod named ${folder} (mount priority above 4000) and install it with Mod Manager. The`,
+      'mod ships the whole base transition map, so install only one transition-changing mod at',
+      'a time: put changes that belong together in one change set.',
+      '',
+    );
+  }
+  if (compiled.length === 0) {
+    write('README.txt', lines.join('\n') + '\n');
+    return written;
+  }
+  const input = compiled.map((c) => ({ id: c.id, text: c.text }));
+  write('compile-input.json', JSON.stringify(input, null, 2) + '\n');
+  lines.push(
+    'Conditions:',
+    ...compiled.map((c) => `  ${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`),
+    '',
+  );
   if (changes.game === 'le3') {
     lines.push(
       'Build the .cnd with me-gamedata-export (docs/gamedata.md):',

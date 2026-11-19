@@ -60,6 +60,7 @@ pnpm meplot lifted                                     # lifted conditions and b
 pnpm meplot suggest --only                             # transitions that make a node's effects
 pnpm meplot bind me3.citadel.wrex_confrontation=me3.trans.2125   # a node's transitions: and effects
 pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sources, in build/mod
+pnpm storylet compile changes/wrex-confrontation-marked.yaml   # one that changes a transition (LE3)
 ```
 
 ## Status

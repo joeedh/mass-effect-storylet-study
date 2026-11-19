@@ -1,9 +1,9 @@
 # Compiling storylets into the games
 
 How storylet content relates to the games' own plot logic, which parts of it a compiler
-can turn into game conditionals, and how lifted conditions are compiled into mods. Steps 1
-and 5 of `docs/plans/2026-11-10-in-game-storylets.md`. The code is in
-`src/storylet/compile/`.
+can turn into game conditionals, and how lifted conditions and changed transitions are
+compiled into mods. Steps 1, 5 and 6 of `docs/plans/2026-11-10-in-game-storylets.md`. The
+code is in `src/storylet/compile/`.
 
 ```sh
 pnpm storylet kinds                       # every condition and effect, by kind, per storylet
@@ -325,8 +325,9 @@ unbound because their transition is uncalled: `me1.citadel.saren_final/persuade`
 ## Change sets
 
 A change set names lifted conditions to compile into a mod, with new code for the ones it
-changes. It lives in `changes/<name>.yaml`. That folder is outside `content/`, because the
-loader reads all of `content/`.
+changes, and game transitions with the writes that change (below). It lives in
+`changes/<name>.yaml`. That folder is outside `content/`, because the loader reads all of
+`content/`.
 
 ```yaml
 # changes/collector-ship-call-early.yaml
@@ -339,8 +340,8 @@ conditions:
         code: "..." # 739 repeats 738's terms, so it changes too
 ```
 
-- Only lifted conditions can be named, and all must be for one game. The game comes from
-  the conditions' refs.
+- Only lifted conditions can be named, and all changes must be for one game. The game
+  comes from the refs.
 - A condition given as `{}` is compiled unchanged, from the game's own code. That needs an
   export.
 - New code is in the content's expression language.
@@ -353,12 +354,65 @@ conditions:
 
 - `compile-input.json`, for `GameDataExport compile`;
 - LE1 and LE2: `PlotManagerUpdate.pmu`, for Plot Manager Sync;
+- `transitions-input.json`, for `GameDataExport override-transitions`, when the change set
+  changes transitions;
 - `README.txt`: the remaining steps. For LE3, that is building the `.cnd` with
   `GameDataExport compile ... --write-cnd`; for all three, installing a starter-kit DLC
   mod with Mod Manager (`docs/modding.md`).
 
 The generated sources contain BioWare's code with our changes, so they stay in `build/`.
 The change sets are ours and are committed.
+
+### Changing transitions
+
+A change set's `transitions:` names game transitions, each with the writes that change.
+Every caller then runs the changed version.
+
+```yaml
+# changes/wrex-confrontation-marked.yaml
+transitions:
+    me3.trans.2125:
+        effects: ["me3.bool.22014 = true"] # added; 2125's own write is kept
+```
+
+- **Effects say what changes, not the whole transition.**
+    - If the game's transition has an element whose own target is the effect's variable,
+      the effect replaces it in place. A substate keeps its parent, siblings and
+      `parentOr`; only its value changes.
+    - Otherwise the effect is a new element, appended after the game's, in the order
+      written.
+    - Elements no effect touches are kept as the game's own objects (`{ "keep": i }` in
+      the tool's input), instance versions included.
+- **Forms.** Targets are raw plot refs of the transition's game, as in condition code.
+    - `x = true|false` for a bool;
+    - `x = n`, `x += n`, `x -= n` for an int or float (the game stores `-= n` as `+= -n`);
+    - `x = argument` and `x += argument` for an int: the element takes the caller's
+      argument. No game has a bool that takes it, so a bool can't.
+- **Refused:**
+    - content and story vars, refs of another game, expressions, type mismatches, and two
+      effects on one target;
+    - a target the game's transition writes more than once (none in LE3, 77 transitions in
+      LE1);
+    - a target a substate of the transition writes as a side effect (its parent or a
+      sibling), since the order of the writes would decide the result;
+    - an effect equal to the game's element, which would claim a change it doesn't make;
+    - a transition whose bound content differs from the game's (the check above), unless
+      `force: true`;
+    - in LE3, a transition defined only in an official DLC's startup package. The route
+      changes the base game's map, in `SFXGameInfoSP_SF.pcc`.
+    - LE1 and LE2 change sets, until those games have a proven route.
+- **What `compile` prints:** every caller of each changed transition (Kismet or
+  conversation, with its package and argument), and every node bound to it, checked
+  against the changed definition. A change usually makes the content's verdicts change
+  too: that is information, not an error.
+- **Delivery.** The mod ships a copy of `SFXGameInfoSP_SF.pcc` built by the tool, under
+  the same name (`docs/modding.md`). Each copy holds the whole base map, so only one
+  transition-changing mod can be installed at a time. Changes that belong together go in
+  one change set.
+
+`wrex-confrontation-marked` compiles to the input tested in game (2026-11-19), and the
+package built from it is byte-identical to the tested one.
+`tests/transition-changes.test.ts` checks the input when `build/proof` is present.
 
 ### Step 3's changes, replayed
 

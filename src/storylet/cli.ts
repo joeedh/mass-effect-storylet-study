@@ -43,7 +43,9 @@ import {
   loadChangeSet,
   writeModSources,
 } from './compile/changes.ts';
+import { bindingsReport } from './compile/effects.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
+import { BASE_MAP_PACKAGE, compileTransitions } from './compile/transitions.ts';
 import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
 import type { Policy } from './engine.ts';
@@ -417,7 +419,7 @@ function build(): Command {
 
   cli
     .command('compile')
-    .description("compile a change set's lifted conditions into mod sources")
+    .description("compile a change set's lifted conditions and transitions into mod sources")
     .argument('<changes>', 'a change set, e.g. changes/NAME.yaml')
     .option('-o, --out <dir>', 'output directory (default build/mod/<change set name>)')
     .action(async (file: string, o: { out?: string }, cmd: Command) => {
@@ -429,11 +431,37 @@ function build(): Command {
         const data = haveGameData(GAMEDATA, changes.game)
           ? loadGameData(GAMEDATA, changes.game)
           : null;
-        const compiled = compileChangeSet(changes, content, catalogPlotIds(catalog), data);
+        const plot = catalogPlotIds(catalog);
+        const compiled = compileChangeSet(changes, content, plot, data);
+        const transitions = compileTransitions(
+          changes.transitions,
+          changes.game,
+          changes.force,
+          content,
+          (r) => plot.canonical(r),
+          data,
+        );
         const dir = o.out === undefined ? path.join(BUILD, 'mod', changes.name) : userPath(o.out);
-        const files = writeModSources(changes, compiled, dir);
+        const files = writeModSources(
+          changes,
+          compiled,
+          dir,
+          transitions,
+          data?.manifest.vanillaHashes[BASE_MAP_PACKAGE] ?? null,
+        );
         for (const c of compiled) {
           console.log(`${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`);
+        }
+        for (const t of transitions) {
+          const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');
+          const n = t.callers.length;
+          console.log(
+            `changed   ${t.ref}  ${n} caller${n === 1 ? '' : 's'}${kinds === '' ? '' : ` (${kinds})`}`,
+          );
+          if (t.after.length > 0) {
+            console.log('  bound content, against the changed transition:');
+            for (const l of bindingsReport(t.after).split('\n')) console.log(`  ${l}`);
+          }
         }
         console.log(`wrote ${files.join(', ')} to ${dir}`);
       } catch (e) {

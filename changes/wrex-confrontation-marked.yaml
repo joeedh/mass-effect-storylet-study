@@ -1,0 +1,6 @@
+# Step 7's LE3 test, through the compiler: Wrex's confrontation (2125) keeps its write of
+# Wrex_Has_Confronted and also sets 22014, a bool nothing in the game uses, so the plot log
+# shows the changed transition ran. The in-game test ran the same change, written by hand.
+transitions:
+  me3.trans.2125:
+    effects: ['me3.bool.22014 = true']

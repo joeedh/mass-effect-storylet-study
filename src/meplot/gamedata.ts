@@ -98,6 +98,8 @@ export interface Manifest {
   readonly exportedAt: string;
   readonly vanillaOk: boolean;
   readonly vanillaProblems: readonly string[];
+  /** SHA-256 of key game files when exported, by file name (docs/gamedata.md). */
+  readonly vanillaHashes: Readonly<Record<string, string>>;
 }
 
 type Obj = Record<string, unknown>;
@@ -186,6 +188,11 @@ function parseManifest(file: string, game: Game): Manifest {
     vanillaProblems: Array.isArray(problems)
       ? problems.filter((p): p is string => typeof p === 'string')
       : [],
+    vanillaHashes: Object.fromEntries(
+      Object.entries(
+        typeof v.hashes === 'object' && v.hashes !== null ? (v.hashes as Obj) : {},
+      ).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    ),
   };
 }
 
