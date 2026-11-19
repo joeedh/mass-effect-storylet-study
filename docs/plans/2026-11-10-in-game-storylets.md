@@ -330,3 +330,8 @@ them.
   what every transition sets and every place a conditional, transition or plot variable is
   used, down to the conversation line, and covers every Kismet node the harness logs have
   recorded. `meplot uses` and `meplot effects` show them. Step 6 can start.
+- 2026-11-18: step 6 started, with its own plan and review:
+  `docs/plans/2026-11-18-effects-and-gating.md`. Split into 6a (observed effects, through
+  transitions) and 6b (authored gating, sketched). 6a begins with an in-game control:
+  whether a mod's state event map can override a vanilla transition, which nothing in the
+  game data or the tools' source answers.
