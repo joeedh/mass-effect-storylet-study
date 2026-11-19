@@ -313,3 +313,10 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
       from the new key.
     - After binding: 135 nodes left; 15 made by one transition, none of them a safe single
       candidate; 67 by several, 32 partly, 21 by none.
+- 2026-11-19: **step 3 answered, and the delivery question.**
+    - The user picked LE3's `Set_Wrex_Has_Confronted_True` (2125) as the first test.
+    - Changing a vanilla transition replaces it in place, for every caller. New scenes
+      will get new ids in the mod's own map.
+    - Mod Manager's merge mods can't target `SFXGameInfoSP_SF.pcc`, so the in-place route
+      is a DLC copy of that package.
+    - Steps 7 and 8 have their own plan, `2026-11-19-transition-change-sets.md`.

@@ -49,7 +49,7 @@ export function localTargets(
   return locals.map((l) => ({
     game: `le${l.game.slice(2)}` as Game,
     kind,
-    id: l.plotId,
+    id : l.plotId,
     ref: l.ref,
   }));
 }
