@@ -71,8 +71,9 @@ are relative to the game's `BioGame` folder, with forward slashes.
   tool was built against, plus Core's version. Decompiled text can change between
   versions.
 - `vanilla.hashes` holds SHA-256 of `PlotManager.pcc` (LE1, LE2), `Conditionals.cnd`
-  (LE3), `SFXGameInfoSP_SF.pcc` (LE3) and the Coalesced files, where present.
-  `override-transitions` checks the game's `SFXGameInfoSP_SF.pcc` against this hash.
+  (LE3), the package holding the base transition map (LE1 `BIOC_Materials.pcc`, LE2
+  `Startup_INT.pcc`, LE3 `SFXGameInfoSP_SF.pcc`) and the Coalesced files, where present.
+  `override-transitions` checks that package against this hash.
 - `scanErrors` lists packages the usage scan couldn't read. It is empty for all three
   games.
 
@@ -296,23 +297,30 @@ Two commands write state events (transitions) for a mod to ship. Both take a JSO
 - **`write-transitions <game> <game dir> <in.json> <mod package.pcc>`** adds events to a
   DLC mod's own `PlotManagerAuto<DLC>.StateTransitionMap`. This is for new ids: in LE3,
   the base game's definition of an id beats a DLC map's (`docs/modding.md`).
-- **`override-transitions le3 <game dir> <in.json> <out dir> --vanilla-sha256 <hash>`**
+- **`override-transitions <game> <game dir> <in.json> <out dir> --vanilla-sha256 <hash>`**
   changes base-game transitions in place, for every caller.
-    - It copies the game's `CookedPCConsole/SFXGameInfoSP_SF.pcc` into `<out dir>`, for a
-      DLC mod to ship under the same name, and replaces the named events in its
-      `PlotManagerAuto.StateTransitionMap`.
+    - It copies the package holding the game's base map into `<out dir>` and replaces the
+      named events in its `PlotManagerAuto.StateTransitionMap`. The packages are LE3
+      `SFXGameInfoSP_SF.pcc`, which a DLC mod ships under the same name, LE2
+      `Startup_INT.pcc` and LE1 `BIOC_Materials.pcc`. How the LE2 and LE1 copies reach the
+      game is being tested (`plans/2026-11-19-le2-le1-transitions.md`).
     - The copy comes from the base folder, never a DLC, and must match `--vanilla-sha256`
       (the export manifest's hash), so a file a mod replaced is never copied.
     - An element `{ "keep": i }` copies element `i` of the game's event unchanged,
       instance version included. Other elements are written new.
     - It refuses an id that isn't in the base map. Ids that only an official DLC defines
       are in that DLC's startup package, which this route doesn't reach.
+    - Before changing anything, it parses the map and writes it back unchanged, and the
+      bytes must equal the game's. A serializer that is wrong the same way in both
+      directions would otherwise pass the read-back.
     - It reads the copy back. Changed events must hold what was asked, every other event
       must equal the game's, and the name table, imports and every other export's data
       must be unchanged. If anything differs, the copy is deleted.
+    - One exception: a `ShaderCache` export holds absolute file offsets, which Legendary
+      Explorer rewrites on save when the export moves. LE2's `Startup_INT.pcc` has one
+      after the map. It may differ only by int32s that moved by the export's own move.
     - It refuses an output folder inside a git work tree unless it is under a `build/`
       folder, because the copy is BioWare data.
-    - LE3 only. LE1 and LE2 have no proven route yet.
 
 ### How faithful the decompiled text is
 
