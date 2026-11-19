@@ -70,8 +70,9 @@ are relative to the game's `BioGame` folder, with forward slashes.
 - `legendaryExplorer` is `git describe --dirty` of the Legendary Explorer checkout the
   tool was built against, plus Core's version. Decompiled text can change between
   versions.
-- `vanilla.hashes` holds SHA-256 of `PlotManager.pcc` (LE1, LE2), `Conditionals.cnd` (LE3)
-  and the Coalesced files, where present.
+- `vanilla.hashes` holds SHA-256 of `PlotManager.pcc` (LE1, LE2), `Conditionals.cnd`
+  (LE3), `SFXGameInfoSP_SF.pcc` (LE3) and the Coalesced files, where present.
+  `override-transitions` checks the game's `SFXGameInfoSP_SF.pcc` against this hash.
 - `scanErrors` lists packages the usage scan couldn't read. It is empty for all three
   games.
 
@@ -286,6 +287,32 @@ text into game bytes.
   `{ "schemaVersion": 2, "game": "le2", "results": [{ "id", "bytes", "matchesGame", "gameFile", "error" }] }`.
 - **`--write-cnd <file.cnd>`** (LE3 only) also writes the compiled entries as a `.cnd`
   file, for a DLC mod to ship. It refuses if any entry failed to compile.
+
+### Writing transitions
+
+Two commands write state events (transitions) for a mod to ship. Both take a JSON array of
+`{ "id", "elements" }`, with elements in `transitions.json`'s form.
+
+- **`write-transitions <game> <game dir> <in.json> <mod package.pcc>`** adds events to a
+  DLC mod's own `PlotManagerAuto<DLC>.StateTransitionMap`. This is for new ids: in LE3,
+  the base game's definition of an id beats a DLC map's (`docs/modding.md`).
+- **`override-transitions le3 <game dir> <in.json> <out dir> --vanilla-sha256 <hash>`**
+  changes base-game transitions in place, for every caller.
+    - It copies the game's `CookedPCConsole/SFXGameInfoSP_SF.pcc` into `<out dir>`, for a
+      DLC mod to ship under the same name, and replaces the named events in its
+      `PlotManagerAuto.StateTransitionMap`.
+    - The copy comes from the base folder, never a DLC, and must match `--vanilla-sha256`
+      (the export manifest's hash), so a file a mod replaced is never copied.
+    - An element `{ "keep": i }` copies element `i` of the game's event unchanged,
+      instance version included. Other elements are written new.
+    - It refuses an id that isn't in the base map. Ids that only an official DLC defines
+      are in that DLC's startup package, which this route doesn't reach.
+    - It reads the copy back. Changed events must hold what was asked, every other event
+      must equal the game's, and the name table, imports and every other export's data
+      must be unchanged. If anything differs, the copy is deleted.
+    - It refuses an output folder inside a git work tree unless it is under a `build/`
+      folder, because the copy is BioWare data.
+    - LE3 only. LE1 and LE2 have no proven route yet.
 
 ### How faithful the decompiled text is
 

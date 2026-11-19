@@ -260,3 +260,19 @@ resolved:
   merge mods can't target `SFXGameInfoSP_SF.pcc`, so the in-place route is a DLC copy of
   that package, with a basegame replacement as the fallback. Work starts with the tool and
   the in-game test.
+- 2026-11-19: **steps 1 and 2 done: the DLC copy works.**
+    - The tool's `override-transitions` writes the copy, with `keep`, the hash check and
+      the read-back. The export manifest records the package's hash; a re-export of LE3
+      left `transitions.json` byte-identical.
+    - The tool's refusals were checked: a wrong hash, an id only a DLC defines (7415), a
+      `keep` past the event's end, and an output folder in the repo outside `build/`.
+    - The test copy kept 2125's write and added bool 22014. The step 2 mod was reused
+      (`DLC_MOD_StoryletProof` with the copy added), so its startup map, whose 81 writes
+      22008, was still installed. The marker is 22014 rather than 22008 to keep the two
+      apart; nothing in the game or the plot database uses 22014.
+    - On the Normandy, with 19769, 22014, 17700 and 22008 all read false first:
+      `BioTransition 2125 0` set 19769 and 22014 in the same tick; `BioTransition 81 0`
+      set 17700 and not 22008.
+    - Restored: the game folder matches the record apart from the TOCs Mod Manager
+      rewrites, the proxy log and `GamerSettings.ini`; `Local_Profile` was restored from
+      the backup, and all 38 saves match it.

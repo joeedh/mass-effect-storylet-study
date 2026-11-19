@@ -181,6 +181,20 @@ and the fix is to restore the game files and reinstall in order.
     - A new id in the mod's map runs. The mod's definition of a vanilla id doesn't: the
       base game's definition wins.
     - `me-gamedata-export write-transitions` writes events into that map.
+- **A DLC mod can change a vanilla transition by shipping its own copy of
+  `SFXGameInfoSP_SF.pcc`** (proved in game, 2026-11-19;
+  `plans/2026-11-19-transition-change-sets.md`).
+    - That package holds the base game's map (4159 of 6347 ids). It is the seekfree
+      package of the single-player game type, loaded with a `Bio*` map after DLC is
+      mounted, so the highest-mounted copy by file name is the one loaded.
+    - Mod Manager's merge mods can't change it: they only target the packages loaded
+      before DLC is mounted (`Core`, `Engine`, `SFXGame`, `Startup` and a few more).
+    - The run: transition 2125 changed to also set the unused bool 22014. With the mod
+      installed, `BioTransition 2125 0` set 19769 and 22014, and `BioTransition 81 0`
+      still set only 17700.
+    - Each such mod ships the whole map, so only one can be installed at a time; the
+      highest-mounted copy hides the others.
+    - `me-gamedata-export override-transitions` builds the copy (`docs/gamedata.md`).
 - **The console cheat `BioTransition <id> <argument>`** runs a transition directly. With
   the bink proxy, `~` opens the console. Useful for testing a transition without its
   scene.
