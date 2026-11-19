@@ -12,18 +12,18 @@ game: me2
 area: me2.suicide_mission
 
 roster: &roster
-  - { who: miranda, tech: false, leader: true, biotic: false, htl: 1 }
-  - { who: jacob, tech: false, leader: true, biotic: false, htl: 1 }
-  - { who: jack, tech: false, leader: false, biotic: true, htl: 0 }
-  - { who: legion, tech: true, leader: false, biotic: false, htl: 1 }
-  - { who: kasumi, tech: true, leader: false, biotic: false, htl: 0 }
-  - { who: garrus, tech: false, leader: true, biotic: false, htl: 3 }
-  - { who: thane, tech: false, leader: false, biotic: false, htl: 1 }
-  - { who: tali, tech: true, leader: false, biotic: false, htl: 0 }
-  - { who: mordin, tech: false, leader: false, biotic: false, htl: 0 }
-  - { who: grunt, tech: false, leader: false, biotic: false, htl: 3 }
-  - { who: samara, tech: false, leader: false, biotic: true, htl: 1 }
-  - { who: zaeed, tech: false, leader: false, biotic: false, htl: 3 }
+  - { who: miranda, tech: false, leader: true, biotic: false, htl: 1, death: me2.trans.212 }
+  - { who: jacob, tech: false, leader: true, biotic: false, htl: 1, death: me2.trans.213 }
+  - { who: jack, tech: false, leader: false, biotic: true, htl: 0, death: me2.trans.214 }
+  - { who: legion, tech: true, leader: false, biotic: false, htl: 1, death: me2.trans.215 }
+  - { who: kasumi, tech: true, leader: false, biotic: false, htl: 0, death: me2.trans.216 }
+  - { who: garrus, tech: false, leader: true, biotic: false, htl: 3, death: me2.trans.217 }
+  - { who: thane, tech: false, leader: false, biotic: false, htl: 1, death: me2.trans.218 }
+  - { who: tali, tech: true, leader: false, biotic: false, htl: 0, death: me2.trans.219 }
+  - { who: mordin, tech: false, leader: false, biotic: false, htl: 0, death: me2.trans.220 }
+  - { who: grunt, tech: false, leader: false, biotic: false, htl: 3, death: me2.trans.221 }
+  - { who: samara, tech: false, leader: false, biotic: true, htl: 1, death: me2.trans.222 }
+  - { who: zaeed, tech: false, leader: false, biotic: false, htl: 3, death: me2.trans.223 }
 
 vars:
   story.me2.sm.started: { type: bool }
@@ -116,6 +116,7 @@ storylets:
           id: jack_dies,
           when: '!me2.normandy.armor_upgrade && me2.sm.alive.jack',
           effects: ['me2.squad.jack.dead = true'],
+          transitions: [me2.trans.214],
         }
   - id: me2.sm.relay_shields
     title: 'Suicide mission: Shield breach'
@@ -126,18 +127,19 @@ storylets:
     outcomes:
       - foreach:
           [
-            { who: kasumi },
-            { who: legion },
-            { who: tali },
-            { who: thane },
-            { who: garrus },
-            { who: zaeed },
-            { who: grunt },
-            { who: samara },
+            { who: kasumi, death: me2.trans.216 },
+            { who: legion, death: me2.trans.215 },
+            { who: tali, death: me2.trans.219 },
+            { who: thane, death: me2.trans.218 },
+            { who: garrus, death: me2.trans.217 },
+            { who: zaeed, death: me2.trans.223 },
+            { who: grunt, death: me2.trans.221 },
+            { who: samara, death: me2.trans.222 },
           ]
         id: '{who}_dies'
         when: '!me2.normandy.shield_upgrade && me2.sm.alive.{who}'
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
   - id: me2.sm.relay_weapons
     title: 'Suicide mission: The Collector ship'
     trigger: auto
@@ -147,16 +149,17 @@ storylets:
     outcomes:
       - foreach:
           [
-            { who: thane },
-            { who: garrus },
-            { who: zaeed },
-            { who: grunt },
-            { who: jack },
-            { who: samara },
+            { who: thane, death: me2.trans.218 },
+            { who: garrus, death: me2.trans.217 },
+            { who: zaeed, death: me2.trans.223 },
+            { who: grunt, death: me2.trans.221 },
+            { who: jack, death: me2.trans.214 },
+            { who: samara, death: me2.trans.222 },
           ]
         id: '{who}_dies'
         when: '!me2.normandy.weapons_upgrade && me2.sm.alive.{who}'
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
 
   # --- infiltration: tech specialist in the vents, first fireteam leader ------------------
   - id: me2.sm.choose_tech
@@ -191,6 +194,7 @@ storylets:
         id: '{who}_shot_in_vents'
         when: "story.me2.sm.tech == '{who}' && !({tech} && me2.squad.{who}.loyal && me2.sm.leader1_good)"
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
     evidence: ['me2:Act_3.EndGm2_CollectorBase.END100_Infiltration']
 
   # --- the long walk: biotic shield, second leader, escort --------------------------------
@@ -233,22 +237,23 @@ storylets:
     outcomes:
       - foreach:
           [
-            { who: thane },
-            { who: jack },
-            { who: garrus },
-            { who: legion },
-            { who: grunt },
-            { who: samara },
-            { who: jacob },
-            { who: mordin },
-            { who: tali },
-            { who: kasumi },
-            { who: zaeed },
-            { who: miranda },
+            { who: thane, death: me2.trans.218 },
+            { who: jack, death: me2.trans.214 },
+            { who: garrus, death: me2.trans.217 },
+            { who: legion, death: me2.trans.215 },
+            { who: grunt, death: me2.trans.221 },
+            { who: samara, death: me2.trans.222 },
+            { who: jacob, death: me2.trans.213 },
+            { who: mordin, death: me2.trans.220 },
+            { who: tali, death: me2.trans.219 },
+            { who: kasumi, death: me2.trans.216 },
+            { who: zaeed, death: me2.trans.223 },
+            { who: miranda, death: me2.trans.212 },
           ]
         id: '{who}_taken'
         when: "!me2.sm.biotic_good && me2.sm.alive.{who} && story.me2.sm.biotic != '{who}' && story.me2.sm.leader2 != '{who}' && story.me2.sm.escort != '{who}'"
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
     notes: In the game the victim is one of Shepard's two companions on the walk; party selection there is not modeled, so a fixed priority stands in.
     evidence: ['me2:Act_3.EndGm2_CollectorBase.END300_LongWalk']
   - id: me2.sm.long_walk_teams
@@ -261,6 +266,7 @@ storylets:
         id: '{who}_leader_falls'
         when: "story.me2.sm.leader2 == '{who}' && me2.sm.alive.{who} && !({leader} && me2.squad.{who}.loyal)"
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
       - foreach: *roster
         id: '{who}_escort_falls'
         when: "story.me2.sm.escort == '{who}' && me2.sm.alive.{who} && !me2.squad.{who}.loyal"
@@ -269,11 +275,13 @@ storylets:
           id: escort_made_it,
           when: "story.me2.sm.escort != 'none' && !me2.sm.escort_died",
           effects: ['me2.sm.escort_everyone_survived = true'],
+          transitions: [me2.trans.3482],
         }
       - {
           id: crew_lost,
           when: "story.me2.sm.escort == 'none'",
           effects: ['me2.sm.crew_died_enroute = true'],
+          transitions: [me2.trans.3480],
         }
     notes: How many crew survive at all is the lifted me2.end.crew_*_survived conditions over Missions_Count_Before_EndGame.
 
@@ -315,6 +323,7 @@ storylets:
         id: '{who}_falls_with_shepard'
         when: "(story.me2.sm.party1 == '{who}' || story.me2.sm.party2 == '{who}') && me2.sm.alive.{who} && !me2.squad.{who}.loyal"
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
     evidence: ['me2:Act_3.EndGm2_CollectorBase.END400_FinalBattle']
   - id: me2.sm.hold_the_line
     title: 'Suicide mission: Holding the line'
@@ -327,40 +336,42 @@ storylets:
     outcomes:
       - foreach:
           [
-            { who: mordin },
-            { who: tali },
-            { who: kasumi },
-            { who: jack },
-            { who: miranda },
-            { who: jacob },
-            { who: garrus },
-            { who: samara },
-            { who: legion },
-            { who: thane },
-            { who: zaeed },
-            { who: grunt },
+            { who: mordin, death: me2.trans.220 },
+            { who: tali, death: me2.trans.219 },
+            { who: kasumi, death: me2.trans.216 },
+            { who: jack, death: me2.trans.214 },
+            { who: miranda, death: me2.trans.212 },
+            { who: jacob, death: me2.trans.213 },
+            { who: garrus, death: me2.trans.217 },
+            { who: samara, death: me2.trans.222 },
+            { who: legion, death: me2.trans.215 },
+            { who: thane, death: me2.trans.218 },
+            { who: zaeed, death: me2.trans.223 },
+            { who: grunt, death: me2.trans.221 },
           ]
         id: '{who}_falls_disloyal'
         when: 'me2.sm.defending.{who} && !me2.squad.{who}.loyal'
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
       - foreach:
           [
-            { who: mordin },
-            { who: tali },
-            { who: kasumi },
-            { who: jack },
-            { who: miranda },
-            { who: jacob },
-            { who: garrus },
-            { who: samara },
-            { who: legion },
-            { who: thane },
-            { who: zaeed },
-            { who: grunt },
+            { who: mordin, death: me2.trans.220 },
+            { who: tali, death: me2.trans.219 },
+            { who: kasumi, death: me2.trans.216 },
+            { who: jack, death: me2.trans.214 },
+            { who: miranda, death: me2.trans.212 },
+            { who: jacob, death: me2.trans.213 },
+            { who: garrus, death: me2.trans.217 },
+            { who: samara, death: me2.trans.222 },
+            { who: legion, death: me2.trans.215 },
+            { who: thane, death: me2.trans.218 },
+            { who: zaeed, death: me2.trans.223 },
+            { who: grunt, death: me2.trans.221 },
           ]
         id: '{who}_falls'
         when: 'me2.sm.defending.{who}'
         effects: ['me2.squad.{who}.dead = true']
+        transitions: ['{death}']
     notes: >-
       Approximation: each defender scores a base value (Garrus/Grunt/Zaeed 3; Jacob, Legion,
       Miranda, Samara, Thane 1; others 0) plus 1 if loyal. Casualties follow the average score
@@ -379,6 +390,7 @@ storylets:
           id: shepard_dies,
           when: 'me2.sm.survivors < 2',
           effects: ['story.me2.shepard_dead = true', 'me2.progress.game_done = true'],
+          transitions: [me2.trans.1324],
         }
 
   - id: me2.sm.final_decision

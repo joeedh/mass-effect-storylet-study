@@ -272,6 +272,56 @@ A transition id names one event in each game. LE1 keeps transitions in two maps,
 `StateTransitionMap` and `ConsequenceMap`, but no id is in both (checked 2026-11-18), so
 the ref needs no map.
 
+### Finding and adding bindings
+
+`pnpm meplot suggest` lists, for each node with observed effects not yet bound, the
+transitions that make each effect's exact write (same target, operator and value).
+
+- Substate parents and siblings count as writes, and a conversation caller's argument
+  fills in a `useParam` element, as in the check.
+- **cover:** the fewest transitions found, greedily, that make every effect with a
+  candidate.
+- **uncalled:** a candidate that no exported Kismet node or conversation runs. The game
+  may make that write some other way, so an uncalled transition is never bound.
+- `--only` keeps the nodes one called transition makes, with no other candidate. Those are
+  the safe ones to bind without reading the scene.
+
+`pnpm meplot bind NODE=me3.trans.2125` prints a node's `transitions:` and `effects:` for
+pasting into its YAML.
+
+- The node's effects that the transition writes are replaced by the game's write, so the
+  simulation never writes a target twice.
+- The transition's other writes are listed as left out; `--all` adds them, with a note for
+  each ref no content var binds yet.
+- Writes from a caller's argument that can't be resolved are left out, with the reason.
+
+A template binds its expansions through a field of each binding. In the suicide mission,
+each squadmate's death transition is in the `roster`:
+
+```yaml
+roster: &roster
+    - {
+          who: miranda,
+          tech: false,
+          leader: true,
+          biotic: false,
+          htl: 1,
+          death: me2.trans.212,
+      }
+...
+- foreach: *roster
+  id: "{who}_shot_in_vents"
+  effects: ["me2.squad.{who}.dead = true"]
+  transitions: ["{death}"]
+```
+
+On 2026-11-18, 139 nodes are bound and all 139 are the same as the game's writes. They are
+every node `--only` listed, after the first binding by hand: 53 written out and 86
+generated from suicide mission templates. The transitions make 310 writes the nodes don't
+model, mostly journal entries and substate siblings. Three single-candidate nodes are left
+unbound because their transition is uncalled: `me1.citadel.saren_final/persuade`,
+`me2.genesis.shepard/female` and `me3.cronos`.
+
 ## Change sets
 
 A change set names lifted conditions to compile into a mod, with new code for the ones it

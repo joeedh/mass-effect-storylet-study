@@ -95,6 +95,7 @@ storylets:
     summary: A garbled transmission from a salarian STG team leads the Normandy to Virmire.
     requires: 'me1.world.time_for_virmire_open'
     effects: ['me1.world.virmire_open = true']
+    transitions: [me1.trans.2302]
 
   - id: me1.virmire.landing
     title: "Virmire: Kirrahe's camp"
@@ -189,6 +190,7 @@ storylets:
           label: "He's been indoctrinated",
           requires: 'me1.player.persuasive',
           effects: ['me1.saren.virmire_convinced = true'],
+          transitions: [me1.trans.2468],
         }
       - { id: fight, label: 'Fight him' }
     evidence: ['me1:Global_Plots.Saren_convinced']
@@ -227,6 +229,7 @@ storylets:
       relay instead and locks the Normandy down. Anderson offers to help Shepard steal the ship.
     requires: 'me1.citadel.time_for_council_meeting'
     effects: ['me1.citadel.grounded = true']
+    transitions: [me1.trans.2585]
     evidence: ['me1:CH1_Star_Citadel.Normandy_Grounded']
 
   - id: me1.citadel.escape
@@ -255,6 +258,7 @@ storylets:
     trigger: auto
     requires: 'me1.citadel.escape_over && me1.world.time_for_ilos_open'
     effects: ['me1.world.ilos_open = true']
+    transitions: [me1.trans.2301]
 
   - id: me1.ilos.vigil
     title: 'Ilos: Vigil'
@@ -266,6 +270,7 @@ storylets:
       Conduit is a reverse relay that leads into the Citadel.
     requires: 'me1.world.ilos_open && !me1.ilos.enter_archives'
     effects: ['me1.ilos.enter_archives = true']
+    transitions: [me1.trans.3559]
     evidence: ['me1:CH3_Ilos.Ilos_Critical_Path', 'me1:CH3_Ilos.Vigil_dialog']
 
   - id: me1.ilos.conduit

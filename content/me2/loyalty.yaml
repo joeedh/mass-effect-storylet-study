@@ -94,8 +94,18 @@ storylets:
         'me2.squad.mordin.loyal = true',
       ]
     choices:
-      - { id: keep_data, label: Save Maelon's data, effects: ['me2.mordin.saved_data = true'] }
-      - { id: destroy_data, label: Destroy it, effects: ['me2.mordin.destroyed_data = true'] }
+      - {
+          id: keep_data,
+          label: Save Maelon's data,
+          effects: ['me2.mordin.saved_data = true'],
+          transitions: [me2.trans.2708],
+        }
+      - {
+          id: destroy_data,
+          label: Destroy it,
+          effects: ['me2.mordin.destroyed_data = true'],
+          transitions: [me2.trans.2707],
+        }
     tags: [cross-game]
 
   - id: me2.loyalty.garrus
@@ -155,11 +165,13 @@ storylets:
           id: rewrite,
           label: Rewrite the heretics,
           effects: ['me2.legion.heretics_rewritten = true'],
+          transitions: [me2.trans.792],
         }
       - {
           id: destroy,
           label: Destroy the station,
           effects: ['me2.legion.heretics_destroyed = true'],
+          transitions: [me2.trans.793],
         }
     tags: [cross-game]
 
@@ -182,18 +194,21 @@ storylets:
           id: evidence,
           label: Present the evidence,
           effects: ['me2.tali.trial_gave_evidence = true'],
+          transitions: [me2.trans.3004],
         }
       - {
           id: charm,
           label: Rally the fleet,
           requires: "me2.player.persuasive && story.shepard.style != 'renegade'",
           effects: ['me2.tali.trial_innocent_charmed = true'],
+          transitions: [me2.trans.3006],
         }
       - {
           id: intimidate,
           label: Shame the Admirals,
           requires: "me2.player.persuasive && story.shepard.style != 'paragon'",
           effects: ['me2.tali.trial_innocent_intimidated = true'],
+          transitions: [me2.trans.3007],
         }
     notes: ME3's Check_Tali_Admiral reads exactly these three outcomes. Exile-without-loyalty variants are not modeled.
     tags: [cross-game]
@@ -212,7 +227,12 @@ storylets:
         'me2.squad.samara.loyal = true',
       ]
     choices:
-      - { id: samara, label: Help Samara, effects: ['me2.samara.chose_samara = true'] }
+      - {
+          id: samara,
+          label: Help Samara,
+          effects: ['me2.samara.chose_samara = true'],
+          transitions: [me2.trans.4756],
+        }
       - {
           id: morinth,
           label: Side with Morinth,

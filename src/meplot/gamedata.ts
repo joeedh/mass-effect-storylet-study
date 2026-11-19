@@ -237,6 +237,12 @@ export class GameData {
     return this.#transitions.get(id) ?? [];
   }
 
+  /** Every transition id the export defines, ascending. */
+  transitionIds(): number[] {
+    this.#transitions ??= loadTransitions(path.join(this.#dir, 'transitions.json'));
+    return [...this.#transitions.keys()].sort((a, b) => a - b);
+  }
+
   /** The transition definition the game uses, if the export has one. */
   transition(id: number): TransitionDef | undefined {
     return this.transitionDefinitions(id).find((t) => t.wins);

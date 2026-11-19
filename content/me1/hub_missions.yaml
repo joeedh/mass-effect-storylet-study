@@ -72,6 +72,7 @@ storylets:
       learns that ExoGeni's research site in the skyway holds the answer.
     requires: 'me1.citadel.player_is_spectre && !me1.feros.begin'
     effects: ['me1.feros.begin = true']
+    transitions: [me1.trans.3548]
     evidence: ['me1:CH2_Feros.Feros_Critical_Path', "me1:CH2_Feros.Zhou's_Hope"]
 
   - id: me1.feros.thrall_colonists
@@ -174,6 +175,7 @@ storylets:
       fights Shepard; dying, she breaks free long enough to hand over the Mu relay coordinates.
     requires: 'me1.noveria.begin && !me1.noveria.met_matriarch'
     effects: ['me1.noveria.met_matriarch = true']
+    transitions: [me1.trans.3489]
     evidence: ['me1:CH2_Noveria.Tracking_the_Matriarch', 'me1:CH2_Noveria.Peak_15_Restoration']
 
   - id: me1.noveria.rachni_queen
@@ -217,5 +219,6 @@ storylets:
     summary: Shepard recovers the ancestral armor of Wrex's clan, earning his trust before Virmire.
     requires: 'me1.squad.wrex && me1.citadel.player_is_spectre && !me1.world.virmire_done'
     effects: ['me1.wrex.got_armor = true']
+    transitions: [me1.trans.3674]
     tags: [side]
     evidence: ['me1:Global_Plots.Henchman_WREX']

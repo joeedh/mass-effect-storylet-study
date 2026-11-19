@@ -20,11 +20,13 @@ storylets:
           id: miranda,
           requires: '!me2.player.female && me2.squad.miranda.loyalty_done',
           effects: ['me2.romance.miranda = true'],
+          transitions: [me2.trans.5130],
         }
       - {
           id: jack,
           requires: '!me2.player.female && me2.squad.jack.loyalty_done',
           effects: ['me2.romance.jack = true'],
+          transitions: [me2.trans.5129],
         }
       - {
           id: tali,
@@ -35,16 +37,19 @@ storylets:
           id: jacob,
           requires: 'me2.player.female && me2.squad.jacob.loyalty_done',
           effects: ['me2.romance.jacob = true'],
+          transitions: [me2.trans.4077],
         }
       - {
           id: garrus,
           requires: 'me2.player.female && me2.squad.garrus.loyalty_done',
           effects: ['me2.romance.garrus = true'],
+          transitions: [me2.trans.5127],
         }
       - {
           id: thane,
           requires: 'me2.player.female && me2.squad.thane.loyalty_done',
           effects: ['me2.romance.thane = true'],
+          transitions: [me2.trans.5126],
         }
     tags: [romance, cross-game]
     notes: Real romances are multi-stage conversation chains (Henchmen.*.Relationship); collapsed to the final state.
@@ -70,7 +75,12 @@ storylets:
               'me2.romance.liara = true',
             ],
         }
-      - { id: friends, label: Stay friends, effects: ['me2.lotsb.completed = true'] }
+      - {
+          id: friends,
+          label: Stay friends,
+          effects: ['me2.lotsb.completed = true'],
+          transitions: [me2.trans.6410],
+        }
     tags: [dlc, cross-game]
     evidence: ['me2:DLC_EXP_Part01']
 
@@ -83,5 +93,6 @@ storylets:
       killing the batarian colony. Shepard returns to Earth to face the consequences.
     requires: 'me2.progress.game_done && !story.me2.shepard_dead && !me2.arrival.complete'
     effects: ['me2.arrival.complete = true']
+    transitions: [me2.trans.7009]
     tags: [dlc, cross-game]
     evidence: ['me2:DLC_EXP_Part02']

@@ -290,9 +290,26 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
       `docs/schema-evolution.md` has the entry.
     - The binding check is `src/storylet/compile/effects.ts`, reported by `meplot lifted`
       after the conditions. Invented-id tests cover consequences, substates, `useParam`
-      from conversation and Kismet callers, and `-=`. The real-data test binds 2125
-      (LE3), 2302 (LE1) and 3568 (LE2): all three are "same".
+      from conversation and Kismet callers, and `-=`. The real-data test binds 2125 (LE3),
+      2302 (LE1) and 3568 (LE2): all three are "same".
     - LE1's two maps share no id, so a ref needs no map; the "map travels with the ref"
       decision is dropped.
     - The first content binding: `me3.citadel.wrex_confrontation` to `me3.trans.2125`,
       same.
+- 2026-11-18: **step 6 done.**
+    - `meplot suggest` lists the transitions that make each node's observed effects, with
+      a greedy cover, and marks candidates nothing calls. `meplot bind NODE=meN.trans.ID`
+      prints the node's `transitions:` and its effects in the game's form (`--all` adds
+      the writes the node doesn't model).
+    - Before binding: 273 nodes with observed constant effects not yet bound; 153 made by
+      one transition, 141 of them with no other candidate (the survey's count); 67 made by
+      several, 32 partly, 21 by none.
+    - 138 of the 141 bound, each checked against its transition's name and callers. 52
+      written out, and 86 suicide mission outcomes through a `death` field in each
+      template binding (the shared `roster` carries it for its 12 squadmates). The other
+      three are left unbound because nothing calls their transition.
+    - Result: 139 bound nodes, all same; 310 writes the game also makes. Loaded content,
+      `storylet validate` and seeded `simulate` runs are identical before and after apart
+      from the new key.
+    - After binding: 135 nodes left; 15 made by one transition, none of them a safe single
+      candidate; 67 by several, 32 partly, 21 by none.

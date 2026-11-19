@@ -8,6 +8,8 @@
  *     meplot resolve 'me1:CH2_Virmire.The_Choice.Rescued_Kaidan'
  *     meplot outline 'me1:CH2_Virmire.The_Choice'
  *     meplot bind NAME=SPEC ...        print storylet `vars:`/`conditions:` YAML for plot elements
+ *     meplot bind NODE=me3.trans.2125 [--all]  a node's `transitions:` and lifted effects (needs exports)
+ *     meplot suggest [NODE...] [--only]  transitions that make each node's observed effects
  *                                      (SPEC is a ref or a path; conditionals are lifted with their code)
  *     meplot gamecode me3.cond.1043    the game's own code for a conditional (needs an export,
  *                                      see docs/gamedata.md)
@@ -39,8 +41,18 @@ import {
   liftedFails,
   liftedReport,
 } from '../storylet/compile/lifted.ts';
-import { bindingsFail, bindingsReport, checkBindings } from '../storylet/compile/effects.ts';
+import {
+  bindingsFail,
+  bindingsReport,
+  checkBindings,
+  liftTransition,
+  liftedYaml,
+  onlyCandidate,
+  suggestTransitions,
+  suggestionsReport,
+} from '../storylet/compile/effects.ts';
 import { loadContent } from '../storylet/loader.ts';
+import type { Content } from '../storylet/model.ts';
 import * as py from '../storylet/pycompat.ts';
 import { loadCatalog, parseRef } from './catalog.ts';
 import type { Catalog, Element } from './catalog.ts';
@@ -87,6 +99,15 @@ function dictRepr(d: Readonly<Record<string, number>>): string {
   return `{${Object.entries(d)
     .map(([k, v]) => `${py.repr(k)}: ${v}`)
     .join(', ')}}`;
+}
+
+/** The game data exports in build/gamedata, by game. */
+function loadExports(): Map<Game, GameData> {
+  const exports = new Map<Game, GameData>();
+  for (const g of GAMES) {
+    if (haveGameData(GAMEDATA, g)) exports.set(g, loadGameData(GAMEDATA, g));
+  }
+  return exports;
 }
 
 function lookup(cat: Catalog, spec: string): Element[] {
@@ -193,15 +214,44 @@ function build() {
 
   cli
     .command('bind')
-    .argument('<pairs...>', 'NAME=SPEC')
-    .action(async (pairs: string[]) => {
+    .argument('<pairs...>', 'NAME=SPEC; NODE=meN.trans.ID binds a storylet, choice or outcome')
+    .option('--all', "with a transition, also lift the writes the node doesn't model")
+    .action(async (pairs: string[], o: { all?: boolean }) => {
       const cat = await getCatalog();
       const varsOut: string[] = [];
       const condsOut: string[] = [];
+      const nodesOut: string[] = [];
       let rc = 0;
+      let content: Content | null = null;
+      let exports: Map<Game, GameData> | null = null;
       for (const pair of pairs) {
         const i = pair.indexOf('=');
         const [name, spec] = i < 0 ? [pair, ''] : [pair.slice(0, i), pair.slice(i + 1)];
+        if (cat.get(spec)?.kind === 'trans') {
+          content ??= loadContent(CONTENT);
+          exports ??= loadExports();
+          const data = exports.get(`le${spec.slice(2, 3)}` as Game);
+          if (data === undefined) {
+            console.error(`# ${name}: no le${spec.slice(2, 3)} export in build/gamedata`);
+            rc = 1;
+            continue;
+          }
+          try {
+            const lifted = liftTransition(
+              content,
+              (r) => cat.canonical(r),
+              data,
+              name,
+              spec,
+              o.all === true,
+            );
+            nodesOut.push(liftedYaml(lifted));
+          } catch (e) {
+            console.error(`# ${name}: ${e instanceof Error ? e.message : String(e)}`);
+            rc = 1;
+          }
+          continue;
+        }
         const hits = lookup(cat, spec);
         if (hits.length !== 1) {
           console.error(`# ${name}: ${spec} -> ${hits.length} matches`);
@@ -223,6 +273,7 @@ function build() {
       }
       if (condsOut.length) console.log('conditions:\n' + condsOut.join('\n'));
       if (varsOut.length) console.log('vars:\n' + varsOut.join('\n'));
+      if (nodesOut.length) console.log(nodesOut.join('\n\n'));
       process.exitCode = rc;
     });
 
@@ -318,10 +369,7 @@ function build() {
           console.log(`wrote ${list.length} conditions to ${file}`);
         }
       }
-      const exports = new Map<Game, GameData>();
-      for (const g of GAMES) {
-        if (haveGameData(GAMEDATA, g)) exports.set(g, loadGameData(GAMEDATA, g));
-      }
+      const exports = loadExports();
       if (exports.size === 0) {
         console.log(
           'no game data exports in build/gamedata; nothing compared (see docs/gamedata.md)',
@@ -333,6 +381,25 @@ function build() {
       const bound = checkBindings(content, (r) => cat.canonical(r), exports);
       console.log(bindingsReport(bound));
       if (liftedFails(rows) || bindingsFail(bound)) process.exitCode = 1;
+    });
+
+  cli
+    .command('suggest')
+    .description('transitions that make the observed effects of each storylet, choice and outcome')
+    .argument('[nodes...]', 'only these nodes (storylet, storylet/choice, storylet/outcome)')
+    .option('--only', 'only nodes one transition makes, with no other candidate')
+    .option('--limit <n>', 'nodes listed', '40')
+    .action(async (nodes: string[], o: { only?: boolean; limit: string }) => {
+      const cat = await getCatalog();
+      const exports = loadExports();
+      if (exports.size === 0) {
+        console.log('no game data exports in build/gamedata (see docs/gamedata.md)');
+        return;
+      }
+      let rows = suggestTransitions(loadContent(CONTENT), (r) => cat.canonical(r), exports);
+      if (nodes.length) rows = rows.filter((r) => nodes.includes(r.node));
+      if (o.only === true) rows = rows.filter(onlyCandidate);
+      console.log(suggestionsReport(rows, Number(o.limit)));
     });
 
   const plot = cli

@@ -56,7 +56,9 @@ pnpm meplot plot log plot-log.jsonl --writes           # a PlotHarness log, by n
 pnpm meplot gamecode me3.cond.1043                     # the game's own code (needs an export)
 pnpm meplot uses me1.bool.3021                         # every place each game checks or sets it
 pnpm meplot effects me1.trans.2302                     # what a transition does, from the game
-pnpm meplot lifted                                     # lifted conditions vs. the game's code
+pnpm meplot lifted                                     # lifted conditions and bound transitions vs. the game
+pnpm meplot suggest --only                             # transitions that make a node's effects
+pnpm meplot bind me3.citadel.wrex_confrontation=me3.trans.2125   # a node's transitions: and effects
 pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sources, in build/mod
 ```
 
@@ -70,8 +72,9 @@ pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sour
 
 Across the trilogy: 145 storylets bound to 314 plot variables, 52 conditionals lifted
 verbatim from the plot databases (mission gating, crew survival, cross-game fates, the
-Tuchanka bomb timer, the Illusive Man persuasion formula), and 48 documented `story.*`
-variables for state the plot tables don't hold or that hasn't been located yet.
+Tuchanka bomb timer, the Illusive Man persuasion formula), 139 storylets, choices and
+outcomes bound to the game transitions that make their effects, and 48 documented
+`story.*` variables for state the plot tables don't hold or that hasn't been located yet.
 
 ## Docs
 

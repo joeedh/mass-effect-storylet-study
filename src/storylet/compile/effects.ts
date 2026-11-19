@@ -318,3 +318,263 @@ export function bindingsReport(reports: readonly NodeReport[]): string {
   }
   return lines.join('\n');
 }
+
+// --- suggestions ------------------------------------------------------------------------
+
+/** An observed effect of a node, and the transitions that make the same write. */
+export interface EffectCandidates {
+  readonly effect: string;
+  readonly ref: string;
+  readonly candidates: readonly string[];
+  /** Candidates with no exported caller, which the game may never run. */
+  readonly uncalled: readonly string[];
+}
+
+export interface NodeSuggestion {
+  readonly node: string;
+  readonly game: Game;
+  /** The node's own observed, constant effects that no bound transition writes yet. */
+  readonly effects: readonly EffectCandidates[];
+  /** A small set of transitions that together make every effect that has a candidate. */
+  readonly cover: readonly string[];
+}
+
+const writeKey = (ref: string, op: string, value: boolean | number): string =>
+  `${ref} ${op} ${Number(value)}`;
+
+/** Transitions by the write they make, with caller arguments resolved where possible. */
+function writeIndex(
+  data: GameData,
+  canonical: (ref: string) => string,
+): { index: Map<string, string[]>; uncalled: Set<string> } {
+  const index = new Map<string, string[]>();
+  const uncalled = new Set<string>();
+  const prefix = prefixOf(data.game);
+  for (const id of data.transitionIds()) {
+    if (data.transition(id)?.used !== true) continue;
+    const writes = gameWrites(data, id, canonical) ?? [];
+    let argument: number | null | undefined;
+    const keys = new Set<string>();
+    for (const w of writes) {
+      if (w.ref === null) continue;
+      let value = w.value;
+      if (value === null) {
+        argument ??= callerArgument(data, id);
+        if (argument === null) continue;
+        value = w.ref.includes('.bool.') ? argument !== 0 : argument;
+      }
+      keys.add(writeKey(w.ref, w.op, value));
+    }
+    const callers = data.usages('transition', id).filter((u) => u.used && u.how === 'executed');
+    if (keys.size > 0 && callers.length === 0) uncalled.add(`${prefix}.trans.${id}`);
+    for (const k of keys) {
+      const list = index.get(k);
+      if (list === undefined) index.set(k, [`${prefix}.trans.${id}`]);
+      else list.push(`${prefix}.trans.${id}`);
+    }
+  }
+  return { index, uncalled };
+}
+
+/** Greedy: the transition making the most uncovered effects, until none is left. */
+function cover(effects: readonly EffectCandidates[]): string[] {
+  const left = new Set(effects.filter((e) => e.candidates.length > 0).map((e) => e.effect));
+  const out: string[] = [];
+  while (left.size > 0) {
+    const counts = new Map<string, number>();
+    for (const e of effects) {
+      if (!left.has(e.effect)) continue;
+      for (const t of e.candidates) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    const [best] = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    out.push(best![0]);
+    for (const e of effects) if (e.candidates.includes(best![0])) left.delete(e.effect);
+  }
+  return out;
+}
+
+/** For each node with observed effects not yet bound, the transitions that make them. */
+export function suggestTransitions(
+  content: Content,
+  canonical: (ref: string) => string,
+  exports: ReadonlyMap<Game, GameData>,
+): NodeSuggestion[] {
+  const indexes = new Map([...exports].map(([g, d]) => [g, writeIndex(d, canonical)]));
+  const refOf = (e: Effect): string => canonical(content.vars.get(e.target)?.ref ?? e.target);
+  const out: NodeSuggestion[] = [];
+  for (const st of content.storylets.values()) {
+    const game = `le${st.game.slice(2)}` as Game;
+    const found = indexes.get(game);
+    if (found === undefined) continue;
+    const { index, uncalled } = found;
+    const data = exports.get(game)!;
+    for (const n of nodesOf(st)) {
+      const written = new Set<string>();
+      for (const t of n.transitions) {
+        for (const w of gameWrites(data, Number(t.split('.')[2]), canonical) ?? []) {
+          if (w.ref !== null) written.add(w.ref);
+        }
+      }
+      const effects: EffectCandidates[] = [];
+      for (const e of n.effects) {
+        const ref = refOf(e);
+        if (ref.startsWith('story.') || written.has(ref)) continue;
+        const w = effectWrite(e);
+        if (w.value === null) continue;
+        const candidates = index.get(writeKey(ref, w.op, w.value)) ?? [];
+        effects.push({
+          effect: e.src,
+          ref,
+          candidates,
+          uncalled: candidates.filter((t) => uncalled.has(t)),
+        });
+      }
+      if (effects.length > 0) out.push({ node: n.node, game, effects, cover: cover(effects) });
+    }
+  }
+  return out;
+}
+
+/** Whether one transition makes every one of the node's effects. */
+export const madeByOne = (n: NodeSuggestion): boolean =>
+  n.cover.length === 1 && n.effects.every((e) => e.candidates.length > 0);
+
+/** ... no other transition makes any of them, and something calls it. */
+export const onlyCandidate = (n: NodeSuggestion): boolean =>
+  madeByOne(n) && n.effects.every((e) => e.candidates.length === 1 && e.uncalled.length === 0);
+
+export function suggestionsReport(nodes: readonly NodeSuggestion[], listed: number): string {
+  const all = (n: NodeSuggestion): boolean => n.effects.every((e) => e.candidates.length > 0);
+  const one = nodes.filter(madeByOne).length;
+  const single = nodes.filter(onlyCandidate).length;
+  const several = nodes.filter((n) => n.cover.length > 1 && all(n)).length;
+  const none = nodes.filter((n) => n.cover.length === 0).length;
+  const partly = nodes.length - one - several - none;
+  const lines = [
+    `${nodes.length} nodes with observed effects not yet bound:`,
+    `  ${one} made by one transition (${single} with no other candidate, and called)`,
+    `  ${several} made by several, ${partly} partly, ${none} by none`,
+  ];
+  for (const n of nodes.slice(0, listed)) {
+    lines.push(`  ${n.node}${n.cover.length === 0 ? '' : `  cover: ${n.cover.join(' ')}`}`);
+    for (const e of n.effects) {
+      const mark = (t: string): string => (e.uncalled.includes(t) ? `${t} (uncalled)` : t);
+      const shown = e.candidates.slice(0, 6).map(mark).join(' ');
+      const more = e.candidates.length > 6 ? ` and ${e.candidates.length - 6} more` : '';
+      lines.push(`    ${e.effect}  <- ${e.candidates.length === 0 ? 'none' : shown + more}`);
+    }
+  }
+  if (nodes.length > listed) lines.push(`  ... and ${nodes.length - listed} more nodes`);
+  return lines.join('\n');
+}
+
+// --- lifting ----------------------------------------------------------------------------
+
+export interface Lifted {
+  readonly node: string;
+  readonly source: string;
+  readonly transitions: readonly string[];
+  /** The node's own effects, with each one the transition writes in the game's form. */
+  readonly effects: readonly string[];
+  /** Refs the lifted effects write that no content var binds (need `vars:` entries). */
+  readonly needVars: readonly string[];
+  /** Writes left out, and why. */
+  readonly skipped: readonly string[];
+}
+
+function formatWrite(name: string, op: '=' | '+=', value: boolean | number): string {
+  if (op === '+=' && typeof value === 'number' && value < 0) return `${name} -= ${-value}`;
+  return `${name} ${op} ${String(value)}`;
+}
+
+/**
+ * The YAML for binding a node to a transition. The node's effects that the transition
+ * writes are replaced by the game's write, never duplicated; with `all`, the transition's
+ * other writes are appended too.
+ */
+export function liftTransition(
+  content: Content,
+  canonical: (ref: string) => string,
+  data: GameData,
+  nodeId: string,
+  transition: string,
+  all: boolean,
+): Lifted {
+  const sid = nodeId.split('/')[0]!;
+  const st = content.storylets.get(sid);
+  if (st === undefined) throw new Error(`no storylet ${sid}`);
+  const n = nodesOf(st).find((x) => x.node === nodeId);
+  if (n === undefined) {
+    throw new Error(`${sid} has no choice or outcome ${nodeId.slice(sid.length + 1)}`);
+  }
+  if (`le${st.game.slice(2)}` !== data.game) {
+    throw new Error(`${transition} isn't a ${st.game} transition`);
+  }
+  const id = Number(transition.split('.')[2]);
+  const writes = gameWrites(data, id, canonical);
+  if (writes === null) throw new Error(`${data.game} has no transition ${id}`);
+
+  const nameOf = new Map<string, string>();
+  for (const [name, v] of content.vars) {
+    if (v.ref !== null && !nameOf.has(canonical(v.ref))) nameOf.set(canonical(v.ref), name);
+  }
+  const argument = callerArgument(data, id);
+  const skipped: string[] = [];
+  // The game's last write to each ref is the one that stands.
+  const last = new Map<string, { op: '=' | '+='; value: boolean | number }>();
+  for (const w of writes) {
+    if (w.ref === null) {
+      skipped.push(`${w.from} element: not modelled`);
+      continue;
+    }
+    let value = w.value;
+    if (value === null) {
+      if (argument === null) {
+        skipped.push(`${w.ref}: written from the caller's argument, which isn't known`);
+        continue;
+      }
+      value = w.ref.includes('.bool.') ? argument !== 0 : argument;
+    }
+    last.set(w.ref, { op: w.op, value });
+  }
+  const refOf = (e: Effect): string => canonical(content.vars.get(e.target)?.ref ?? e.target);
+  const effects: string[] = [];
+  const used = new Set<string>();
+  for (const e of n.effects) {
+    const ref = refOf(e);
+    const w = last.get(ref);
+    if (w === undefined) {
+      effects.push(e.src);
+      continue;
+    }
+    if (!used.has(ref)) effects.push(formatWrite(e.target, w.op, w.value));
+    used.add(ref);
+  }
+  const needVars: string[] = [];
+  for (const [ref, w] of last) {
+    if (used.has(ref)) continue;
+    if (!all) {
+      skipped.push(`${formatWrite(ref, w.op, w.value)}: not modelled by the node (--all adds it)`);
+      continue;
+    }
+    const name = nameOf.get(ref);
+    if (name === undefined) needVars.push(ref);
+    effects.push(formatWrite(name ?? ref, w.op, w.value));
+  }
+  const transitions = n.transitions.includes(transition)
+    ? n.transitions
+    : [...n.transitions, transition];
+  return { node: nodeId, source: st.source, transitions, effects, needVars, skipped };
+}
+
+export function liftedYaml(l: Lifted): string {
+  const quote = (s: string): string => `'${s.replaceAll("'", "''")}'`;
+  const lines = [
+    `# ${l.node} (${l.source})`,
+    `transitions: [${l.transitions.join(', ')}]`,
+    `effects: [${l.effects.map(quote).join(', ')}]`,
+  ];
+  for (const r of l.needVars) lines.push(`# needs a var for ${r} (meplot bind NAME=${r})`);
+  for (const s of l.skipped) lines.push(`# left out: ${s}`);
+  return lines.join('\n');
+}

@@ -112,24 +112,28 @@ storylets:
           label: Free the rachni queen,
           requires: 'me1.noveria.queen_released',
           effects: ['me3.rachni.queen_ally = true', 'story.me3.asset.rachni = 100'],
+          transitions: [me3.trans.315],
         }
       - {
           id: kill_queen,
           label: Leave the queen to die,
           requires: 'me1.noveria.queen_released',
           effects: ['me3.rachni.queen_killed = true'],
+          transitions: [me3.trans.316],
         }
       - {
           id: free_breeder,
           label: Free the breeder,
           requires: '!me1.noveria.queen_released',
           effects: ['me3.rachni.breeder_saved = true'],
+          transitions: [me3.trans.1195],
         }
       - {
           id: kill_breeder,
           label: Kill the breeder,
           requires: '!me1.noveria.queen_released',
           effects: ['me3.rachni.breeder_killed = true'],
+          transitions: [me3.trans.317],
         }
     tags: [cross-game]
     evidence: ['me3:Genophage.KroGru']
@@ -172,6 +176,7 @@ storylets:
           - 'me3.genophage.cure_real = true'
           - 'story.me3.asset.krogan = me3.genophage.wreav_leads ? 250 : 350'
           - 'story.me3.asset.salarian = 100'
+        transitions: [me3.trans.1283]
       - id: sabotage
         label: Sabotage the cure
         effects:
@@ -179,6 +184,7 @@ storylets:
           - 'me3.genophage.shot_mordin = !me2.squad.mordin.dead'
           - 'story.me3.asset.krogan = 250'
           - 'story.me3.asset.salarian = 300'
+        transitions: [me3.trans.1284]
       - id: sabotage_persuade
         label: Talk Mordin out of it
         requires: '!me2.squad.mordin.dead && me3.genophage.wreav_leads && !me2.mordin.saved_data'
@@ -211,11 +217,13 @@ storylets:
           id: thane_saves_councilor,
           when: '!me3.fate.thane_dead && me2.squad.thane.recruited',
           effects: ['me3.coup.thane_dead = true'],
+          transitions: [me3.trans.1072],
         }
       - {
           id: kirrahe_saves_councilor,
           when: '!me3.coup.thane_dead && !me3.fate.kirrahe_dead',
           effects: ['me3.coup.kirrahe_saved_councilor = true'],
+          transitions: [me3.trans.1513],
         }
     resolve: first
     evidence: ['me3:Catalyst.Cat003']
@@ -314,13 +322,16 @@ storylets:
             'story.me3.asset.geth = 400',
             'story.me3.asset.quarian += 550',
           ]
+        transitions: [me3.trans.193]
       - id: side_with_geth
         label: Upload the code; let the geth win
         requires: '!me3.rannoch.legion_is_hologram || me3.fate.tali_dead'
         effects: ['me3.rannoch.quarians_dead = true', 'story.me3.asset.geth = 450']
+        transitions: [me3.trans.192]
       - id: side_with_quarians
         label: Stop the upload; let the quarians win
         effects: ['me3.rannoch.geth_destroyed = true', 'story.me3.asset.quarian += 600']
+        transitions: [me3.trans.191]
     notes: >-
       LE3's Legion_is_Dead and Tali_is_Dead conditions encode the consequences: an ME2 Legion dies
       completing Rannoch whatever the outcome, and Tali dies if the quarians are destroyed. Peace
@@ -344,6 +355,7 @@ storylets:
           label: Argue the Illusive Man is indoctrinated,
           requires: 'me3.player.persuasive',
           effects: ['me3.tim.how_persuaded += 1'],
+          transitions: [me3.trans.3988],
         }
       - { id: threaten_tim, label: Threaten him }
     evidence: ['me3:Catalyst.Cat002']
@@ -362,11 +374,13 @@ storylets:
           id: miranda_warned,
           requires: 'me2.sm.alive.miranda && me2.squad.miranda.loyal',
           effects: ['me3.horizon.miranda_survives = true'],
+          transitions: [me3.trans.2887],
         }
       - {
           id: miranda_unwarned,
           requires: 'me2.sm.alive.miranda',
           effects: ['me3.horizon.miranda_killed = true'],
+          transitions: [me3.trans.2517],
         }
       - { id: no_miranda, requires: '!me2.sm.alive.miranda' }
     notes: In-game the warning is a chain of earlier conversations; ME2 loyalty stands in for it here.
@@ -406,7 +420,12 @@ storylets:
     effects: ['story.me3.asset.monastery = 50']
     choices:
       - { id: stop_samara, label: Stop her, requires: 'me3.player.persuasive' }
-      - { id: too_late, label: Too late, effects: ['me3.monastery.samara_dies = true'] }
+      - {
+          id: too_late,
+          label: Too late,
+          effects: ['me3.monastery.samara_dies = true'],
+          transitions: [me3.trans.1632],
+        }
     tags: [side, cross-game]
     evidence: ['me3:Citadel.CitSam']
 
@@ -444,12 +463,14 @@ storylets:
       his wounds.
     requires: 'me3.order.End001 > 0 && me3.order.End002 == 0'
     effects: ['me3.end.anderson_dead = true']
+    transitions: [me3.trans.4669]
     choices:
       - {
           id: persuade,
           label: Persuade him,
           requires: 'me3.end.im_final_persuade(1)',
           effects: ['me3.end.tim_suicide = true'],
+          transitions: [me3.trans.4668],
         }
       - { id: shoot, label: Shoot him }
     tags: [cross-game]
@@ -523,6 +544,7 @@ storylets:
           id: shepard_dies,
           when: 'me3.end.made_final_decision && !me3.end.shepard_alive',
           effects: ['me3.end.shepard_dead = true'],
+          transitions: [me3.trans.4672],
         }
     notes: >-
       Earth-state bands use LE3's Rating_Level_Low boundary (2350) plus the community-documented

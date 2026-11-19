@@ -45,5 +45,6 @@ storylets:
       me1.citadel.escape_over && !me1.ilos.enter_archives && !me1.romance.consummated &&
       ((me1.romance.ashley && me1.squad.ashley) || (me1.romance.kaidan && me1.squad.kaidan) || me1.romance.liara)
     effects: ['me1.romance.consummated = true']
+    transitions: [me1.trans.5108]
     tags: [romance]
     evidence: ['me1:Global_Plots.Romance_State']
