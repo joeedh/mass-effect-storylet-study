@@ -215,3 +215,26 @@ findings, and how each was resolved:
 ## Status
 
 - 2026-11-19: plan written and reviewed; findings applied.
+- 2026-11-19: steps 1 and 2 done (tool, copies built and read back, docs).
+- 2026-11-19: **LE2 run done.** The log after the four commands:
+    - `106`: 82 and marker 3876. The copy in the base folder loads.
+    - `107`: 83 only. The mod's map doesn't override a base id; the base definition wins,
+      as in LE3.
+    - `108`: 84 only. A DLC copy of `Startup_INT.pcc` is ignored, unlike LE3.
+    - `90100`: marker 3878. New ids in a DLC map run, which also shows the mod mounted.
+    - **Route for LE2: replace the base `Startup_INT.pcc`** (a basegame job or merge mod
+      when shipping). New scenes use new ids in the mod's own map.
+- LE2 run notes:
+    - Copy A is 37 bytes smaller than vanilla, so the base `PCConsoleTOC.bin` entry was
+      set to its size by hand (old size checked first). A shipped mod gets this from Mod
+      Manager's AutoTOC.
+    - Loading the save rewrote the autosave and two profile files, before the markers were
+      cleared. They were restored from the backup; all 42 save files match.
+    - Mod Manager rewrites `PlotManager.pcc` on every install and uninstall; it matches
+      Mod Manager's own vanilla copy.
+    - The game's generated `BIOEngine.ini` and `BIOGame.ini` kept the mod's
+      startup-package and conditionals lines after the uninstall. They were removed, and
+      the files are back to their recorded sizes. A `SeekFreePCPaths` line naming the mod
+      remains. The sizes say it took the place of a line of the same length, probably the
+      stale line an earlier test left (the file wasn't backed up, so this can't be
+      checked). It is left, since it names a folder that no longer exists.
