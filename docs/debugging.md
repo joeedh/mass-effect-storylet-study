@@ -330,6 +330,21 @@ means file order is deciding.
   already hold the transition's value to something else. Don't keep the save. Step 7's LE3
   test did this for 19769, 22014 and 17700 (the plan review caught it beforehand).
 
+### `format:check` failed on files an earlier commit had checked
+
+- **Symptom:** `pnpm format:check` flagged `src/meplot/gameuses.ts` and two fixtures, then
+  later `tests/transition-changes.test.ts`, all committed after the check had passed. The
+  wanted change was only alignment (`id: 10` to `id       : 10`).
+- **Found by:** running the formatter on a long one-line object in a scratch file. One
+  pass broke it onto several lines unaligned; a second pass aligned it. A run without
+  `--cache` flagged the committed file, while the cached check passed.
+- **Cause:** `@pathtx/prettier`'s `alignPropertyValues` isn't idempotent: it aligns an
+  object's values only once the object is already multi-line. The scripts used `--cache`,
+  which recorded the first pass's output as formatted, so the check skipped those files
+  until the cache was cleared.
+- **Fix:** `pnpm format` runs prettier twice, and neither script uses `--cache` (it saved
+  nothing: about 2 s either way). The fork's non-idempotence is still there.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

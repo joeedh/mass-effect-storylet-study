@@ -197,10 +197,10 @@ describe('compiling transition changes', () => {
     ]);
     const [u] = compile(changeOf('me3.trans.9103', ['me3.int.10 += argument']));
     assert.deepEqual(u!.input[0], {
-      type: 'int',
-      id: 10,
-      value: 0,
-      useParam: true,
+      type     : 'int',
+      id       : 10,
+      value    : 0,
+      useParam : true,
       increment: true,
     });
   });
@@ -292,7 +292,7 @@ describe('compiling transition changes', () => {
       JSON.parse(fs.readFileSync(path.join(dir, 'transitions-input.json'), 'utf8')),
       [
         {
-          id: 9102,
+          id      : 9102,
           elements: [{ keep: 0 }, { type: 'bool', id: 30, value: true, useParam: false }],
         },
       ],

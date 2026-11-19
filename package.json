@@ -13,8 +13,8 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc -p .",
     "lint": "lintrix --engine native src tests",
-    "format": "prettier --cache --write .",
-    "format:check": "prettier --cache --check .",
+    "format": "prettier --write . && prettier --write .",
+    "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm storylet validate"
   },
   "dependencies": {

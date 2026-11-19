@@ -53,6 +53,9 @@ pnpm storylet validate          # must report 0 errors
 - Prettier moves a long one-line `if (x) return y;` onto two lines, and lint's
   `curly: multi-line` then wants braces. Run `pnpm format`, then
   `pnpm exec lintrix --engine native --fix src tests`, then `pnpm format` again.
+- The fork needs two passes to align an object it has just broken onto several lines, so
+  `pnpm format` runs it twice. Neither script uses `--cache`: a cache records the first
+  pass's output as formatted, and `format:check` then passes until the cache is cleared.
 
 ### Temporary comments
 
