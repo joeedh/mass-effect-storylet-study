@@ -11,7 +11,7 @@
  *                                      (SPEC is a ref or a path; conditionals are lifted with their code)
  *     meplot gamecode me3.cond.1043    the game's own code for a conditional (needs an export,
  *                                      see docs/gamedata.md)
- *     meplot lifted [--emit DIR]       each lifted condition against the game's code (needs exports)
+ *     meplot lifted [--emit DIR]       lifted conditions and bound transitions against the game (needs exports)
  *     meplot uses me1.bool.3021 [--all]  where each game touches a plot id (needs exports)
  *     meplot effects me1.trans.2302    what a transition does, from the game's state event maps
  *     meplot plot show STATE.json [--bound] [--grep RE]   a plot state file, by name
@@ -39,6 +39,7 @@ import {
   liftedFails,
   liftedReport,
 } from '../storylet/compile/lifted.ts';
+import { bindingsFail, bindingsReport, checkBindings } from '../storylet/compile/effects.ts';
 import { loadContent } from '../storylet/loader.ts';
 import * as py from '../storylet/pycompat.ts';
 import { loadCatalog, parseRef } from './catalog.ts';
@@ -301,7 +302,7 @@ function build() {
 
   cli
     .command('lifted')
-    .description("each lifted condition's code against the code the game runs")
+    .description("each lifted condition's code, and each bound transition, against the game's")
     .option(
       '--emit <dir>',
       'also write compile-input-<game>.json: the content code, for GameDataExport compile',
@@ -326,9 +327,12 @@ function build() {
           'no game data exports in build/gamedata; nothing compared (see docs/gamedata.md)',
         );
       }
-      const rows = checkLifted(loadContent(CONTENT), cat, exports);
+      const content = loadContent(CONTENT);
+      const rows = checkLifted(content, cat, exports);
       console.log(liftedReport(rows));
-      if (liftedFails(rows)) process.exitCode = 1;
+      const bound = checkBindings(content, (r) => cat.canonical(r), exports);
+      console.log(bindingsReport(bound));
+      if (liftedFails(rows) || bindingsFail(bound)) process.exitCode = 1;
     });
 
   const plot = cli

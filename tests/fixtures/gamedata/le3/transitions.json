@@ -25,8 +25,34 @@
           "value": true,
           "useParam": false,
           "parent": 5,
-          "parentOr": false,
+          "parentOr": true,
           "siblings": [6, 7]
+        }
+      ],
+      "wins": true
+    },
+    {
+      "id": 9102,
+      "file": "CookedPCConsole/SFXGameInfoSP_SF.pcc",
+      "used": true,
+      "node": "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
+      "elements": [{ "type": "bool", "id": 9, "value": false, "useParam": true }],
+      "wins": true
+    },
+    {
+      "id": 9103,
+      "file": "CookedPCConsole/SFXGameInfoSP_SF.pcc",
+      "used": true,
+      "node": "SFXGameInfoSP_SF.PlotManagerAuto.StateTransitionMap",
+      "elements": [
+        { "type": "int", "id": 10, "value": 0, "useParam": true, "increment": false },
+        {
+          "type": "localInt",
+          "tag": "Door",
+          "function": "SetState",
+          "objectType": 0,
+          "value": 1,
+          "useParam": false
         }
       ],
       "wins": true

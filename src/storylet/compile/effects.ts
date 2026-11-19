@@ -1,0 +1,320 @@
+/**
+ * Bound transitions: a storylet, choice or outcome names the game transitions its effects
+ * mirror (`transitions: [me3.trans.2125]`), and this checks each one against the game's
+ * state event map, from a game data export (docs/gamedata.md).
+ *
+ * Each element of the transition, with substates and consequences expanded into the writes
+ * they make, is compared with the node's own effects (trait effects excluded):
+ *
+ * - same: an effect writes the target with the same operator and value;
+ * - different: an effect writes it otherwise. An error unless listed in KNOWN_DIFFERENCES;
+ * - game also does: no effect writes it. Listed, because storylets compress scenes;
+ * - depends on the caller: a `useParam` element, whose value is the caller's argument.
+ *   Resolved when every conversation caller passes the same argument and no Kismet node
+ *   calls it (Kismet arguments aren't exported);
+ * - not comparable: the effect's value is an expression, not a constant;
+ * - not modelled: `function` and `local*` elements.
+ *
+ * The node's observed effects that no bound transition writes are reported as unbound.
+ */
+import type { GameData, TransitionElement } from '../../meplot/gamedata.ts';
+import type { Game } from '../../meplot/plotstate.ts';
+import type { Effect, Node } from '../expr.ts';
+import type { Content, Storylet } from '../model.ts';
+import { ownEffects } from '../model.ts';
+
+/** Bound transitions known to differ from the content, with the reason. */
+export const KNOWN_DIFFERENCES: ReadonlyMap<string, string> = new Map();
+
+export type ElementVerdict =
+  | 'same'
+  | 'different'
+  | 'game also does'
+  | 'depends on the caller'
+  | 'not comparable'
+  | 'not modelled';
+
+/** One write a transition makes, after expanding substates and consequences. */
+export interface GameWrite {
+  /** The canonical ref written, or null for elements that write no plot variable. */
+  readonly ref: string | null;
+  readonly op: '=' | '+=';
+  /** The constant written, or null when the caller's argument is used. */
+  readonly value: boolean | number | null;
+  /** How the write arises: `bool`, `substate`, `substate sibling`, `substate parent`, ... */
+  readonly from: string;
+  /** For elements that aren't writes, the element. */
+  readonly element?: TransitionElement;
+}
+
+export interface ElementRow {
+  readonly write: GameWrite;
+  readonly verdict: ElementVerdict;
+  readonly effect: string | null;
+  readonly detail: string;
+}
+
+export interface BindingRow {
+  /** `storylet`, `storylet/choice` or `storylet/outcome`. */
+  readonly node: string;
+  readonly transition: string;
+  readonly game: Game;
+  /** Null when there is no export, or the transition isn't in it. */
+  readonly elements: readonly ElementRow[] | null;
+  readonly problem: string | null;
+  readonly known: boolean;
+}
+
+export interface NodeReport {
+  readonly node: string;
+  readonly bindings: readonly BindingRow[];
+  /** The node's observed effects that no bound transition writes. */
+  readonly unbound: readonly string[];
+}
+
+const gameOf = (ref: string): Game => `le${ref.slice(2, 3)}` as Game;
+const prefixOf = (game: Game): string => `me${game.slice(2)}`;
+
+/** The writes a transition makes, following consequences into the transitions they run. */
+export function gameWrites(
+  data: GameData,
+  id: number,
+  canonical: (ref: string) => string,
+  seen: ReadonlySet<number> = new Set(),
+): GameWrite[] | null {
+  const def = data.transition(id);
+  if (def === undefined) return null;
+  const prefix = prefixOf(data.game);
+  const ref = (type: string, n: unknown): string => canonical(`${prefix}.${type}.${String(n)}`);
+  const out: GameWrite[] = [];
+  for (const e of def.elements) {
+    const useParam = e.useParam === true;
+    const constant = (v: unknown): boolean | number | null =>
+      useParam ? null : typeof v === 'boolean' || typeof v === 'number' ? v : null;
+    switch (e.type) {
+      case 'bool':
+        out.push({ ref: ref('bool', e.id), op: '=', value: constant(e.value), from: 'bool' });
+        break;
+      case 'int':
+      case 'float':
+        out.push({
+          ref  : ref(e.type, e.id),
+          op   : e.increment === true ? '+=' : '=',
+          value: constant(e.value),
+          from : e.type,
+        });
+        break;
+      case 'substate': {
+        const value = constant(e.value);
+        out.push({ ref: ref('bool', e.id), op: '=', value, from: 'substate' });
+        // Setting a substate clears its siblings, and sets an OR parent.
+        if (value === true) {
+          for (const s of Array.isArray(e.siblings) ? e.siblings : []) {
+            out.push({ ref: ref('bool', s), op: '=', value: false, from: 'substate sibling' });
+          }
+          if (e.parentOr === true && typeof e.parent === 'number' && e.parent >= 0) {
+            out.push({ ref: ref('bool', e.parent), op: '=', value: true, from: 'substate parent' });
+          }
+        }
+        break;
+      }
+      case 'consequence': {
+        const next = typeof e.id === 'number' ? e.id : -1;
+        if (seen.has(next) || next === id) break;
+        const inner = gameWrites(data, next, canonical, new Set([...seen, id]));
+        if (inner !== null) {
+          out.push(...inner.map((w) => ({ ...w, from: `${w.from} via ${next}` })));
+        }
+        break;
+      }
+      default:
+        out.push({ ref: null, op: '=', value: null, from: e.type, element: e });
+    }
+  }
+  return out;
+}
+
+/** The constant an effect writes, if its value is one. */
+function constantOf(n: Node): boolean | number | null {
+  if (n.op === 'lit') {
+    return typeof n.value === 'boolean' || typeof n.value === 'number' ? n.value : null;
+  }
+  if (n.op === 'neg' && n.arg.op === 'lit' && typeof n.arg.value === 'number') return -n.arg.value;
+  return null;
+}
+
+/** An effect as the game would write it: `-= n` is `+= -n`. */
+function effectWrite(e: Effect): { op: '=' | '+='; value: boolean | number | null } {
+  const v = constantOf(e.expr);
+  if (e.op === '-=') return { op: '+=', value: typeof v === 'number' ? -v : null };
+  return { op: e.op, value: v };
+}
+
+/** The conversation callers' argument, when they all agree and nothing else calls it. */
+function callerArgument(data: GameData, id: number): number | null {
+  const callers = data.usages('transition', id).filter((u) => u.used && u.how === 'executed');
+  if (callers.length === 0 || callers.some((u) => u.context !== 'conversation')) return null;
+  const args = new Set(callers.map((u) => u.argument));
+  const [only] = [...args];
+  return args.size === 1 && typeof only === 'number' && only !== -1 ? only : null;
+}
+
+function compareWrite(
+  w: GameWrite,
+  effects: readonly { e: Effect; ref: string }[],
+  argument: number | null,
+): ElementRow {
+  if (w.ref === null) return { write: w, verdict: 'not modelled', effect: null, detail: w.from };
+  const matches = effects.filter((x) => x.ref === w.ref);
+  if (matches.length === 0) {
+    return { write: w, verdict: 'game also does', effect: null, detail: '' };
+  }
+  const m = matches[0]!;
+  const mine = effectWrite(m.e);
+  if (mine.value === null) {
+    return {
+      write  : w,
+      verdict: 'not comparable',
+      effect : m.e.src,
+      detail : 'the effect writes an expression',
+    };
+  }
+  let value = w.value;
+  if (value === null) {
+    if (argument === null) {
+      return {
+        write  : w,
+        verdict: 'depends on the caller',
+        effect : m.e.src,
+        detail : 'uses the caller’s argument',
+      };
+    }
+    value = w.ref.includes('.bool.') ? argument !== 0 : argument;
+  }
+  const same = mine.op === w.op && Number(mine.value) === Number(value);
+  return {
+    write  : w,
+    verdict: same ? 'same' : 'different',
+    effect : m.e.src,
+    detail : same ? '' : `the game writes ${w.op} ${String(value)}`,
+  };
+}
+
+/** The nodes of a storylet that can carry transitions, with their own effects. */
+function nodesOf(
+  st: Storylet,
+): { node: string; effects: readonly Effect[]; transitions: readonly string[] }[] {
+  return [
+    { node: st.id, effects: ownEffects(st), transitions: st.transitions },
+    ...st.choices.map((c) => ({
+      node       : `${st.id}/${c.id}`,
+      effects    : c.effects,
+      transitions: c.transitions,
+    })),
+    ...st.outcomes.map((o) => ({
+      node       : `${st.id}/${o.id}`,
+      effects    : o.effects,
+      transitions: o.transitions,
+    })),
+  ];
+}
+
+/** Every node with bound transitions, checked against the exports it has. */
+export function checkBindings(
+  content: Content,
+  canonical: (ref: string) => string,
+  exports: ReadonlyMap<Game, GameData>,
+): NodeReport[] {
+  const refOf = (e: Effect): string => canonical(content.vars.get(e.target)?.ref ?? e.target);
+  const out: NodeReport[] = [];
+  for (const st of content.storylets.values()) {
+    for (const n of nodesOf(st)) {
+      if (n.transitions.length === 0) continue;
+      const effects = n.effects.map((e) => ({ e, ref: refOf(e) }));
+      const written = new Set<string>();
+      const bindings: BindingRow[] = n.transitions.map((t) => {
+        const game = gameOf(t);
+        const known = KNOWN_DIFFERENCES.has(`${n.node} ${t}`);
+        const row = (elements: ElementRow[] | null, problem: string | null): BindingRow => ({
+          node      : n.node,
+          transition: t,
+          game,
+          elements,
+          problem,
+          known,
+        });
+        const data = exports.get(game);
+        if (data === undefined) return row(null, `no ${game} export; not compared`);
+        const id = Number(t.split('.')[2]);
+        const writes = gameWrites(data, id, canonical);
+        if (writes === null) return row(null, `${game} has no transition ${id}`);
+        for (const w of writes) if (w.ref !== null) written.add(w.ref);
+        const argument = callerArgument(data, id);
+        return row(
+          writes.map((w) => compareWrite(w, effects, argument)),
+          null,
+        );
+      });
+      // Unbound: observed effects (a real plot variable) that no bound transition writes.
+      // Without an export nothing is known to be written, so nothing is reported.
+      const compared = bindings.every((b) => b.elements !== null);
+      const unbound = compared
+        ? effects
+            .filter((x) => !x.ref.startsWith('story.') && !written.has(x.ref))
+            .map((x) => x.e.src)
+        : [];
+      out.push({ node: n.node, bindings, unbound });
+    }
+  }
+  return out;
+}
+
+/** Whether the reports hold a difference, or a missing transition, not listed as known. */
+export function bindingsFail(reports: readonly NodeReport[]): boolean {
+  return reports.some((r) =>
+    r.bindings.some(
+      (b) =>
+        !b.known &&
+        ((b.problem !== null && !b.problem.startsWith('no ')) ||
+          (b.elements ?? []).some((e) => e.verdict === 'different')),
+    ),
+  );
+}
+
+export function bindingsReport(reports: readonly NodeReport[]): string {
+  const lines: string[] = [];
+  const counts = new Map<string, number>();
+  for (const r of reports) {
+    for (const b of r.bindings) {
+      for (const e of b.elements ?? []) counts.set(e.verdict, (counts.get(e.verdict) ?? 0) + 1);
+    }
+  }
+  const n = reports.reduce((k, r) => k + r.bindings.length, 0);
+  lines.push(
+    `${n} bound transition${n === 1 ? '' : 's'} on ${reports.length} node${reports.length === 1 ? '' : 's'}` +
+      (counts.size === 0 ? '' : `: ${[...counts].map(([v, c]) => `${c} ${v}`).join(', ')}`),
+  );
+  for (const r of reports) {
+    for (const b of r.bindings) {
+      lines.push(
+        `  ${b.node}  ${b.transition}${b.known ? `  (known: ${KNOWN_DIFFERENCES.get(`${b.node} ${b.transition}`)!})` : ''}`,
+      );
+      if (b.problem !== null) lines.push(`    ${b.problem}`);
+      for (const e of b.elements ?? []) {
+        const what =
+          e.write.ref === null
+            ? e.detail
+            : `${e.write.ref} ${e.write.op} ${e.write.value === null ? 'argument' : String(e.write.value)}`;
+        const from =
+          e.write.from === 'bool' || e.write.from === 'int' || e.write.from === 'float'
+            ? ''
+            : ` [${e.write.from}]`;
+        const mine = e.effect === null ? '' : `  <- ${e.effect}`;
+        const why = e.detail === '' || e.write.ref === null ? '' : `  (${e.detail})`;
+        lines.push(`    ${e.verdict.padEnd(21)} ${what}${from}${mine}${why}`);
+      }
+    }
+    for (const u of r.unbound) lines.push(`    unbound               ${u}`);
+  }
+  return lines.join('\n');
+}

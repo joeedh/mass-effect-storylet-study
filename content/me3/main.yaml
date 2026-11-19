@@ -252,6 +252,7 @@ storylets:
       friend from ME1, and the krogan withdraw.
     requires: 'me3.citadel.time_for_wrex_confrontation'
     effects: ['me3.citadel.wrex_confronted = true', 'story.me3.asset.krogan = 100']
+    transitions: [me3.trans.2125]
     notes: LE3's Time_For_Contront fires after Priority Rannoch if the cure was sabotaged and ME1's Wrex lived.
     tags: [cross-game, death]
 

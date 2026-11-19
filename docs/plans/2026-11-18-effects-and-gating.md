@@ -284,3 +284,15 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
       replaces the base map export in `SFXGameInfoSP_SF.pcc`; or bindings and checks only,
       with delivery left to later steps. Steps 4 to 6 (schema, check, bindings) don't
       depend on the choice and go ahead.
+- 2026-11-18: **steps 4 and 5 done**, while the delivery question waits for the user.
+    - `transitions:` on storylets, choices and outcomes; the loader requires refs of the
+      storylet's game, and `storylet validate` requires them in the plot database.
+      `docs/schema-evolution.md` has the entry.
+    - The binding check is `src/storylet/compile/effects.ts`, reported by `meplot lifted`
+      after the conditions. Invented-id tests cover consequences, substates, `useParam`
+      from conversation and Kismet callers, and `-=`. The real-data test binds 2125
+      (LE3), 2302 (LE1) and 3568 (LE2): all three are "same".
+    - LE1's two maps share no id, so a ref needs no map; the "map travels with the ref"
+      decision is dropped.
+    - The first content binding: `me3.citadel.wrex_confrontation` to `me3.trans.2125`,
+      same.

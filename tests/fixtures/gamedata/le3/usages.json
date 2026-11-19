@@ -63,6 +63,28 @@
       "line": "reply",
       "index": 1,
       "strRef": 1235
+    },
+    {
+      "kind": "transition",
+      "id": 9102,
+      "how": "executed",
+      "context": "conversation",
+      "file": "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+      "used": true,
+      "node": "BioD_Example_LOC_INT.example_d.example_dlg",
+      "argument": 1,
+      "line": "reply",
+      "index": 2,
+      "strRef": 1236
+    },
+    {
+      "kind": "transition",
+      "id": 9103,
+      "how": "executed",
+      "context": "kismet",
+      "file": "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
+      "used": true,
+      "node": "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMExecuteTransition_0"
     }
   ]
 }

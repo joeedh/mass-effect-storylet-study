@@ -232,6 +232,46 @@ differ only in term order: the plot databases list terms in a different order fr
 compiled game code. That is why an unchanged condition in a change set is emitted from the
 game's own code, not the content's.
 
+## Checking bound transitions against the game
+
+A storylet, choice or outcome can name the game transitions its effects mirror:
+
+```yaml
+- id: me3.citadel.wrex_confrontation
+  effects: ["me3.citadel.wrex_confronted = true", "story.me3.asset.krogan = 100"]
+  transitions: [me3.trans.2125]
+```
+
+The loader requires transition refs of the storylet's own game, and `storylet validate`
+requires them to be in the plot database. `meplot lifted` then lists each bound transition
+below the lifted conditions, one row per write the transition makes
+(`src/storylet/compile/effects.ts`).
+
+- **Writes are expanded first.** A consequence element contributes the writes of the
+  transition it runs. Setting a substate also clears its siblings and, under `parentOr`,
+  sets its parent; each of those is a row.
+- **Only the node's own effects are compared,** not those its traits add.
+- **same:** an effect writes the target with the same operator and value. `x -= 1` matches
+  the game's `+= -1`.
+- **different:** an effect writes it otherwise, including `=` against an increment. The
+  command fails unless the binding is in `KNOWN_DIFFERENCES`, with a reason.
+- **game also does:** no effect writes the target. Never an error, because a storylet
+  compresses a scene.
+- **depends on the caller:** the element writes the argument its caller passes. When every
+  caller is a conversation and they all pass the same argument, that argument is used and
+  the row becomes same or different. Kismet's arguments aren't exported, so a Kismet
+  caller leaves the row undecided.
+- **not comparable:** the effect's value is an expression, not a constant.
+- **not modelled:** `function` and `local*` elements.
+- **unbound:** a node effect on a real plot variable that no bound transition writes.
+  Information only: binding is done a node at a time.
+- A ref missing from the export fails the command. A game with no export is listed as not
+  compared and passes.
+
+A transition id names one event in each game. LE1 keeps transitions in two maps,
+`StateTransitionMap` and `ConsequenceMap`, but no id is in both (checked 2026-11-18), so
+the ref needs no map.
+
 ## Change sets
 
 A change set names lifted conditions to compile into a mod, with new code for the ones it

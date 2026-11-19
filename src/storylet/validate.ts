@@ -305,6 +305,18 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
       }
     }
     for (const st of content.storylets.values()) {
+      const nodes = [
+        { where: st.id, refs: st.transitions },
+        ...st.choices.map((c) => ({ where: `${st.id}/${c.id}`, refs: c.transitions })),
+        ...st.outcomes.map((o) => ({ where: `${st.id}/${o.id}`, refs: o.transitions })),
+      ];
+      for (const n of nodes) {
+        for (const ref of n.refs) {
+          if (catalog.get(ref)?.kind !== 'trans') {
+            r.errors.push(`${st.source}:${n.where}: ${ref} is not a plot-database transition`);
+          }
+        }
+      }
       for (const ev of st.evidence) {
         const ok = ev.includes(':')
           ? catalog.resolvePath(ev).length > 0

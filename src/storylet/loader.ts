@@ -61,6 +61,7 @@ const STORYLET_KEYS = new Set([
   'repeatable',
   'priority',
   'effects',
+  'transitions',
   'choices',
   'outcomes',
   'resolve',
@@ -71,8 +72,8 @@ const STORYLET_KEYS = new Set([
   'evidence',
   'notes',
 ]);
-const CHOICE_KEYS = new Set(['id', 'label', 'requires', 'effects', 'summary']);
-const OUTCOME_KEYS = new Set(['id', 'when', 'effects', 'summary']);
+const CHOICE_KEYS = new Set(['id', 'label', 'requires', 'effects', 'transitions', 'summary']);
+const OUTCOME_KEYS = new Set(['id', 'when', 'effects', 'transitions', 'summary']);
 const TRAIT_KEYS = new Set(['requires', 'effects', 'tags', 'doc', 'params']);
 const PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
@@ -148,6 +149,22 @@ function requiresNode(v: unknown, where: string, errors: string[]): Node {
     errors.push(`${where}: ${e.message}`);
     return parse(false);
   }
+}
+
+const TRANSITION_REF = /^(me[123])\.trans\.\d+$/;
+
+/** A node's `transitions:` (refs like `me3.trans.2125`), which must be its storylet's game's. */
+function transitionList(v: unknown, where: string, game: string, errors: string[]): string[] {
+  const out: string[] = [];
+  for (const ref of strList(v, `${where}: transitions`, errors)) {
+    const m = TRANSITION_REF.exec(ref);
+    if (m === null) {
+      errors.push(`${where}: transitions: ${py.repr(ref)} is not a ref like me3.trans.2125`);
+    } else if (m[1] !== game) {
+      errors.push(`${where}: transitions: ${ref} is not a ${game} transition`);
+    } else out.push(ref);
+  }
+  return out;
 }
 
 function effectList(v: unknown, where: string, errors: string[]): Effect[] {
@@ -449,6 +466,7 @@ function loadStorylets(
       tags.push(...newTags);
     }
 
+    const sgame = str(raw, 'game', game);
     const choices: Choice[] = [];
     for (const c of expand(get(raw, 'choices'), `${where}: choices`, errors)) {
       if (!isMap(c)) {
@@ -464,11 +482,12 @@ function loadStorylets(
         continue;
       }
       choices.push({
-        id      : cid,
-        label   : str(c, 'label', ''),
-        summary : str(c, 'summary', ''),
-        requires: requiresNode(get(c, 'requires'), cw, errors),
-        effects : effectList(get(c, 'effects'), cw, errors),
+        id         : cid,
+        label      : str(c, 'label', ''),
+        summary    : str(c, 'summary', ''),
+        requires   : requiresNode(get(c, 'requires'), cw, errors),
+        effects    : effectList(get(c, 'effects'), cw, errors),
+        transitions: transitionList(get(c, 'transitions'), cw, sgame, errors),
       });
     }
     const outcomes: Outcome[] = [];
@@ -486,10 +505,11 @@ function loadStorylets(
         continue;
       }
       outcomes.push({
-        id     : oid,
-        when   : requiresNode(get(o, 'when'), ow, errors),
-        effects: effectList(get(o, 'effects'), ow, errors),
-        summary: str(o, 'summary', ''),
+        id         : oid,
+        when       : requiresNode(get(o, 'when'), ow, errors),
+        effects    : effectList(get(o, 'effects'), ow, errors),
+        transitions: transitionList(get(o, 'transitions'), ow, sgame, errors),
+        summary    : str(o, 'summary', ''),
       });
     }
     const ids = [...choices.map((c) => c.id), ...outcomes.map((o) => o.id)];
@@ -532,19 +552,20 @@ function loadStorylets(
     }
 
     const st: Storylet = {
-      id        : sid,
-      title     : str(raw, 'title', sid),
-      game      : str(raw, 'game', game),
-      area      : str(raw, 'area', area),
-      summary   : py.squash(text(get(raw, 'summary', ''))),
-      requires  : requiresNode(requires.length ? requires : null, where, errors),
-      trigger   : trigger === 'auto' || trigger === 'idle' ? trigger : 'player',
-      kind      : kind === 'bridge' ? 'bridge' : 'beat',
+      id         : sid,
+      title      : str(raw, 'title', sid),
+      game       : sgame,
+      area       : str(raw, 'area', area),
+      summary    : py.squash(text(get(raw, 'summary', ''))),
+      requires   : requiresNode(requires.length ? requires : null, where, errors),
+      trigger    : trigger === 'auto' || trigger === 'idle' ? trigger : 'player',
+      kind       : kind === 'bridge' ? 'bridge' : 'beat',
       repeatable: py.truthy(
         isScalar(get(raw, 'repeatable')) ? (get(raw, 'repeatable') as Value) : false,
       ),
-      priority  : prio,
-      effects   : effectList(effectsSrc, where, errors),
+      priority   : prio,
+      effects    : effectList(effectsSrc, where, errors),
+      transitions: transitionList(get(raw, 'transitions'), where, sgame, errors),
       choices,
       outcomes,
       limit,

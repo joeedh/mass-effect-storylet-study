@@ -76,6 +76,8 @@ export interface Choice {
   readonly label: string;
   readonly requires: Node;
   readonly effects: readonly Effect[];
+  /** Transitions whose writes these effects mirror (`me3.trans.2125`); see `meplot lifted`. */
+  readonly transitions: readonly string[];
   readonly summary: string;
 }
 
@@ -84,6 +86,8 @@ export interface Outcome {
   readonly id: string;
   readonly when: Node;
   readonly effects: readonly Effect[];
+  /** Transitions whose writes these effects mirror (`me3.trans.2125`); see `meplot lifted`. */
+  readonly transitions: readonly string[];
   readonly summary: string;
 }
 
@@ -105,6 +109,8 @@ export interface Storylet {
   readonly repeatable: boolean;
   readonly priority: number;
   readonly effects: readonly Effect[];
+  /** Transitions whose writes these effects mirror (`me3.trans.2125`); see `meplot lifted`. */
+  readonly transitions: readonly string[];
   readonly choices: readonly Choice[];
   readonly outcomes: readonly Outcome[];
   /** Outcomes stop after this many have applied (null: all matches). `resolve: first` (v2)

@@ -167,6 +167,23 @@ The same review replaced the derived `story.me3.wreav_leads` with LE3's lifted
 `Wrex_is_present` (`me3.me1.wrex_present`). It is another instance of the v3 lesson: the
 later game's conditional is the authority.
 
+## Post-v3: `transitions` on storylets, choices and outcomes
+
+Step 6 of the in-game plan binds effects to the game transitions that make them, as
+conditions were bound to conditionals. `transitions: [me3.trans.2125]` on a storylet,
+choice or outcome names the transitions its effects mirror.
+
+- The key carries no behaviour: the engine ignores it, and simulation still runs the
+  effects. It exists so `meplot lifted` can compare the effects with the game's writes,
+  and so a change set can later name a transition to change.
+- It sits on all three node kinds because transitions run from all three places in the
+  games: a scene's Kismet, a conversation reply, and a system-resolved branch.
+- A storylet compresses a scene, so a node's effects needn't cover a transition's writes,
+  nor the other way round. Both gaps are reported, never errors; only a write that
+  contradicts an effect is one.
+- Traits get no `transitions:` yet. Their effects model writes the game makes on level
+  load or exit, which no single transition runs.
+
 ## Post-v3: `limit` on outcomes
 
 Hold the line kills "the first N defenders in this priority list" (disloyal first), with N
