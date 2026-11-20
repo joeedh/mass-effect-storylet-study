@@ -88,7 +88,8 @@
           "class" : "Sequence",
           "parent": 0,
           "out"   : [{ "name": "Done", "links": [[9, 0]] }],
-          "in"    : ["In"]
+          "in"    : ["In"],
+          "vars"  : [{ "name": "Count", "refs": [19] }]
         },
         {
           "name"  : "SeqEvent_SequenceActivated_0",
@@ -104,7 +105,7 @@
           "props" : { "m_nIndex": 12 },
           "out": [
             { "name": "True", "links": [] },
-            { "name": "False", "links": [[8, 0]] }
+            { "name": "False", "links": [[16, 0]] }
           ],
           "in"    : ["In"]
         },
@@ -163,6 +164,34 @@
           "class" : "BioSeqVar_StoryManagerBool",
           "parent": 0,
           "props" : { "m_nIndex": 2 }
+        },
+        {
+          "name"  : "SeqCond_CompareInt_0",
+          "class" : "SeqCond_CompareInt",
+          "parent": 5,
+          "out": [
+            { "name": "A < B", "links": [[8, 0]] },
+            { "name": "A == B", "links": [] },
+            { "name": "A > B", "links": [] }
+          ],
+          "in"    : ["In"],
+          "vars": [
+            { "name": "A", "refs": [17] },
+            { "name": "B", "refs": [18] }
+          ]
+        },
+        {
+          "name"  : "SeqVar_External_0",
+          "class" : "SeqVar_External",
+          "parent": 5,
+          "props" : { "VariableLabel": "Count" }
+        },
+        { "name": "SeqVar_Int_0", "class": "SeqVar_Int", "parent": 5, "props": { "IntValue": 2 } },
+        {
+          "name"  : "BioSeqVar_StoryManagerInt_0",
+          "class" : "BioSeqVar_StoryManagerInt",
+          "parent": 0,
+          "props" : { "m_nIndex": 3 }
         }
       ]
     },

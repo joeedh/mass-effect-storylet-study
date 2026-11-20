@@ -19,14 +19,21 @@
  * - Other events stop the walk and are named: remote events, level loads, triggers, use.
  *   Only loaded copies count, and `SEQ_DEBUG` sequences are skipped.
  *
- * Paths are capped per object; a capped result says so. A cycle is cut where it closes.
+ * - A Kismet compare reads its variables through external links (to the parent sequence's
+ *   link of that name) and named variables (the package's variables of that name). A bool
+ *   compare on one plot bool is that bool's check; a compare on other plot variables is a
+ *   `compare`; one on nothing plot-related is an opaque `branch`.
+ *
+ * Paths are tidied at every object (`tidy`): repeated checks merged, contradictory paths
+ * dropped, a path whose checks include another's dropped, and at most MAX_PATHS kept, the
+ * rest named by a `limit` stop. A cycle is cut where it closes.
  */
 import { parseGameText } from '../storylet/compile/lifted.ts';
 import { usesArgument } from '../storylet/compile/tree.ts';
 import type { IdMap, PlotType, Tree } from '../storylet/compile/tree.ts';
 import type { GameData } from './gamedata.ts';
 import { graphsOf } from './graphs.ts';
-import type { Conversation, ConvLine, Graphs, KismetObject, KismetPackage } from './graphs.ts';
+import type { Conversation, ConvLine, Graphs, KismetObject, KismetPackage, Ref } from './graphs.ts';
 
 export interface Site {
   readonly file: string;
@@ -141,15 +148,72 @@ function merge(a: Path, b: Path): Path {
 
 const EMPTY: Path = { checks: [], stops: [], runs: [] };
 
-function cap(paths: Path[]): Path[] {
-  if (paths.length <= MAX_PATHS) return paths;
-  const kept = paths.slice(0, MAX_PATHS - 1);
-  kept.push({
+/** What a check tests, wherever it sits: two checks with one meaning are one condition. */
+export function meaning(c: Check): string {
+  switch (c.k) {
+    case 'conditional':
+      return `cond ${c.id}(${c.argument ?? ''})=${c.holds}`;
+    case 'bool':
+      return `bool ${c.id}=${c.holds}`;
+    case 'compare':
+      return `compare ${c.class}(${c.vars.join(',')})=${c.output}`;
+    case 'branch':
+      return `branch ${c.class}=${c.output}@${c.site.file}|${c.site.node}`;
+  }
+}
+
+/** The opposite of a conditional or bool check's meaning, for spotting contradictions. */
+function opposite(c: Check): string | null {
+  if (c.k === 'conditional') return `cond ${c.id}(${c.argument ?? ''})=${!c.holds}`;
+  if (c.k === 'bool') return `bool ${c.id}=${!c.holds}`;
+  return null;
+}
+
+/**
+ * Tidy a set of paths: one copy of each check per path, contradictory paths dropped,
+ * paths with the same checks and runs merged, a path whose checks include another's
+ * dropped (it adds nothing to the OR), and at most MAX_PATHS kept.
+ */
+export function tidy(paths: readonly Path[]): Path[] {
+  const seen = new Set<string>();
+  const tidy: { path: Path; keys: Set<string>; runs: string }[] = [];
+  for (const p of paths) {
+    const keys = new Set<string>();
+    const checks: Check[] = [];
+    let impossible = false;
+    for (const c of p.checks) {
+      const k = meaning(c);
+      if (keys.has(k)) continue;
+      const o = opposite(c);
+      if (o !== null && keys.has(o)) impossible = true;
+      keys.add(k);
+      checks.push(c);
+    }
+    if (impossible) continue;
+    const runs = p.runs.map((r) => `${r.id}(${r.argument ?? ''})`).join(',');
+    const key = `${[...keys].sort().join('&')}|${runs}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tidy.push({ path: { ...p, checks }, keys, runs });
+  }
+  tidy.sort((a, b) => a.keys.size - b.keys.size);
+  const kept: typeof tidy = [];
+  for (const t of tidy) {
+    const absorbed = kept.some(
+      (k) =>
+        k.runs === t.runs && k.keys.size <= t.keys.size && [...k.keys].every((x) => t.keys.has(x)),
+    );
+    if (!absorbed) kept.push(t);
+  }
+  const out = kept.map((t) => t.path);
+  if (out.length <= MAX_PATHS) return out;
+  const head = out.slice(0, MAX_PATHS - 1);
+  head.push({
     checks: [],
-    stops : [{ k: 'limit', what: `${paths.length - kept.length} more paths` }],
+    stops : [{ k: 'limit', what: `${out.length - head.length} more paths` }],
     runs  : [],
   });
-  return kept;
+  return head;
 }
 
 /** Raw plot ids as refs (`me1.int.36`), so game code parses without the catalog. */
@@ -352,7 +416,7 @@ export class GateFinder {
     if (isEvent(o)) paths = this.#origin(pkg, i, o);
     else paths = pkg.incoming(i).flatMap((l) => this.#via(pkg, l.from, l.out));
     this.#active.delete(key);
-    const out = cap(paths);
+    const out = tidy(paths);
     this.#kismetMemo.set(key, out);
     return out;
   }
@@ -400,26 +464,78 @@ export class GateFinder {
       return { ...EMPTY, runs: [{ id: index, argument: this.#param(pkg, o) }] };
     }
     if (/^(Bio|SFX)?SeqCond_|Switch/.test(o.class) && (o.out?.length ?? 0) > 1) {
-      const vars = (o.vars ?? []).flatMap((v) =>
-        v.refs.flatMap((r) => {
-          const x = typeof r === 'number' ? pkg.objects[r] : undefined;
-          const id = x?.props?.m_nIndex;
-          const kind = x?.class.match(/^BioSeqVar_StoryManager(Bool|Int|Float|StateId)$/)?.[1];
-          return x !== undefined && kind !== undefined && typeof id === 'number'
-            ? [`${kind === 'StateId' ? 'bool' : kind.toLowerCase()}.${id}`]
-            : [];
-        }),
-      );
+      const links = (o.vars ?? []).map((v) => v.refs.flatMap((r) => this.#resolve(pkg, r, 0)));
+      const vars = links.flat();
+      const plot = vars.filter((v) => /^(bool|int|float)\./.test(v));
+      // A bool compare on one plot bool is that bool's check.
+      if (
+        o.class === 'SeqCond_CompareBool' &&
+        vars.length === 1 &&
+        plot.length === 1 &&
+        holds !== null
+      ) {
+        return {
+          ...EMPTY,
+          checks: [{ k: 'bool', id: Number(plot[0]!.split('.')[1]), holds, site }],
+        };
+      }
       return {
         ...EMPTY,
         checks: [
-          vars.length > 0
+          plot.length > 0
             ? { k: 'compare', class: o.class, vars, output: out, site }
             : { k: 'branch', class: o.class, output: out, site },
         ],
       };
     }
     return EMPTY;
+  }
+
+  /**
+   * What a variable link holds: plot variables as `bool.12`, literals as their value, and
+   * `?` for anything else. External variables are followed to the parent sequence's link,
+   * and named ones to the variables of that name in the package.
+   */
+  #resolve(pkg: KismetPackage, r: Ref, depth: number): string[] {
+    if (typeof r !== 'number' || depth > 8) return ['?'];
+    const x = pkg.objects[r];
+    if (x === undefined) return ['?'];
+    const kind = x.class.match(/^BioSeqVar_StoryManager(Bool|Int|Float|StateId)$/)?.[1];
+    const id = x.props?.m_nIndex;
+    if (kind !== undefined && typeof id === 'number') {
+      return [`${kind === 'StateId' ? 'bool' : kind.toLowerCase()}.${id}`];
+    }
+    if (x.class === 'SeqVar_Int' || x.class === 'SeqVar_Float') {
+      return [String(x.props?.IntValue ?? x.props?.FloatValue ?? 0)];
+    }
+    if (x.class === 'SeqVar_Bool') {
+      return [String(x.props?.bValue === 1 || x.props?.bValue === true)];
+    }
+    if (x.class === 'SeqVar_Name') return [`'${String(x.props?.NameValue ?? '')}'`];
+    if (x.class === 'SeqVar_External' && x.parent !== undefined) {
+      const label = x.props?.VariableLabel;
+      const users = [x.parent, ...this.#referencesTo(pkg, x.parent)];
+      const found = users.flatMap((u) =>
+        (pkg.objects[u]!.vars ?? [])
+          .filter((v) => v.name === label)
+          .flatMap((v) => v.refs.flatMap((y) => this.#resolve(pkg, y, depth + 1))),
+      );
+      return found.length > 0 ? [...new Set(found)] : ['?'];
+    }
+    if (x.class === 'SeqVar_Named' || x.class === 'SeqVar_ScopedNamed') {
+      const name = x.props?.FindVarName;
+      const found = pkg.objects.flatMap((y, j) =>
+        j !== r &&
+        typeof name === 'string' &&
+        y.props?.VarName === name &&
+        !y.class.startsWith('SeqVar_Named') &&
+        y.class !== 'SeqVar_ScopedNamed'
+          ? this.#resolve(pkg, j, depth + 1)
+          : [],
+      );
+      return found.length > 0 ? [...new Set(found)] : ['?'];
+    }
+    return ['?'];
   }
 
   /**
@@ -437,6 +553,13 @@ export class GateFinder {
     return typeof p === 'number' ? p : 0;
   }
 
+  /** The sequence references that run sequence `seq`. */
+  #referencesTo(pkg: KismetPackage, seq: number): number[] {
+    return pkg.objects.flatMap((x, j) =>
+      x.class === 'SequenceReference' && x.props?.oSequenceReference === seq ? [j] : [],
+    );
+  }
+
   /** The paths that make an event fire. */
   #origin(pkg: KismetPackage, i: number, o: KismetObject): Path[] {
     const site: Site = { file: pkg.file, node: pkg.node(i) };
@@ -445,12 +568,7 @@ export class GateFinder {
       const label = o.props?.InputLabel;
       const s = pkg.objects[seq]!;
       const input = (s.in ?? []).findIndex((n) => n === label);
-      const users = [
-        seq,
-        ...pkg.objects.flatMap((x, j) =>
-          x.class === 'SequenceReference' && x.props?.oSequenceReference === seq ? [j] : [],
-        ),
-      ];
+      const users = [seq, ...this.#referencesTo(pkg, seq)];
       const paths = users.flatMap((u) =>
         pkg
           .incoming(u)
@@ -558,7 +676,7 @@ export class GateFinder {
       });
     }
     this.#active.delete(key);
-    paths = cap(paths);
+    paths = tidy(paths);
     this.#lineMemo.set(key, paths);
     return paths;
   }
@@ -668,12 +786,17 @@ function isEvent(o: KismetObject): boolean {
 /** The checks on every path. */
 export function necessary(paths: readonly Path[]): Check[] {
   if (paths.length === 0) return [];
-  let common = new Map(paths[0]!.checks.map((c) => [checkKey(c), c]));
+  let common = new Map(paths[0]!.checks.map((c) => [meaning(c), c]));
   for (const p of paths.slice(1)) {
-    const keys = new Set(p.checks.map(checkKey));
+    const keys = new Set(p.checks.map(meaning));
     common = new Map([...common].filter(([k]) => keys.has(k)));
   }
   return [...common.values()];
+}
+
+/** Whether a set of paths was cut at MAX_PATHS. */
+export function capped(paths: readonly Path[]): boolean {
+  return paths.some((p) => p.stops.some((s) => s.k === 'limit'));
 }
 
 /** A check in one line: `conditional 9001(1) true`, `bool 12 false`. */
@@ -716,7 +839,8 @@ function showGate(gate: TransitionGate, indent: string, maxPaths: number): strin
   const lines: string[] = [];
   for (const { sites, gate: c } of groups(gate.callers)) {
     lines.push(`${indent}${c.context}: ${sites.map(showSite).join('; ')}`);
-    lines.push(`${indent}  every path: ${c.necessary.map(showCheck).join(' & ') || '(nothing)'}`);
+    const label = capped(c.paths) ? 'every listed path (more were cut)' : 'every path';
+    lines.push(`${indent}  ${label}: ${c.necessary.map(showCheck).join(' & ') || '(nothing)'}`);
     for (const p of c.paths.slice(0, maxPaths)) {
       const stops = p.stops.length === 0 ? '' : `  [${p.stops.map(showStop).join('; ')}]`;
       lines.push(`${indent}  - ${p.checks.map(showCheck).join(' & ') || '(no checks)'}${stops}`);

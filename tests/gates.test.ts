@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { haveGameData, loadGameData } from '../src/meplot/gamedata.ts';
-import { GateFinder, gatesReport, showCheck, showStop } from '../src/meplot/gates.ts';
-import type { Path } from '../src/meplot/gates.ts';
+import { GateFinder, gatesReport, showCheck, showStop, tidy } from '../src/meplot/gates.ts';
+import type { Check, Path } from '../src/meplot/gates.ts';
 import { graphsOf, haveGraphs } from '../src/meplot/graphs.ts';
 import { ROOT } from './helpers.ts';
 
 // The LE3 fixture's graphs (tests/fixtures/gamedata/le3, kismet.json and conversations.json):
 // - BioP_Example's used (DLC) copy: on level load, conditional 9001; true runs 9103 with
 //   Param 1 (int 10 = 1) and starts example_dlg; false enters the sequence Sub, which checks
-//   bool 12 and finishes by Done when false, then a Delay and 9105. A remote event, through
-//   a compare on bool 2, also starts example_dlg. A SEQ_DEBUG sequence runs 9105 too.
+//   bool 12 and, when false, compares plot int 3 (reached through the sequence's external
+//   variable Count) with 2, finishing by Done when it is less; then a Delay and 9105. A
+//   remote event, through a bool compare on plot bool 2, also starts example_dlg. A
+//   SEQ_DEBUG sequence runs 9105 too.
 // - Its shadowed base copy runs 9105 after 9001 fails, and doesn't count.
 // - example_dlg starts at entry 0 (conditional 9003: int 10 == argument, here 1) or else
 //   entry 3. Both lead to reply 0, entry 1, then replies 1 (runs 9100) and 2 (bool 9 must
@@ -28,8 +30,8 @@ const show = (paths: readonly Path[]): string[] =>
 // the remote event's start, at entry 0 or, 9003 failing, entry 3.
 const REPLY_1 = [
   'cond 9001 & event: SeqEvent_LevelLoaded',
-  'SeqCond_CompareBool(bool.2) -> True & cond 9003(1) & remote event: re_Example',
-  'SeqCond_CompareBool(bool.2) -> True & !cond 9003(1) [earlier entry] & remote event: re_Example',
+  'bool 2 & cond 9003(1) & remote event: re_Example',
+  'bool 2 & !cond 9003(1) [earlier entry] & remote event: re_Example',
 ];
 
 describe('gate finder, on the fixture graphs', () => {
@@ -43,7 +45,7 @@ describe('gate finder, on the fixture graphs', () => {
     }
   });
 
-  test('Kismet: polarity, a child sequence in and out, pass-through; debug and shadowed copies skipped', () => {
+  test('Kismet: polarity, a child sequence in and out, compares through external variables, pass-through; debug and shadowed copies skipped', () => {
     const gate = finder.transition(9105);
     assert.deepEqual(
       gate.callers.map((c) => c.site.node),
@@ -51,9 +53,13 @@ describe('gate finder, on the fixture graphs', () => {
     );
     assert.equal(gate.callers[0]!.site.file, 'DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc');
     assert.deepEqual(show(gate.callers[0]!.paths), [
-      '!cond 9001 & !bool 12 & event: SeqEvent_LevelLoaded',
+      '!cond 9001 & !bool 12 & SeqCond_CompareInt(int.3, 2) -> A < B & event: SeqEvent_LevelLoaded',
     ]);
-    assert.deepEqual(gate.callers[0]!.necessary.map(showCheck), ['!cond 9001', '!bool 12']);
+    assert.deepEqual(gate.callers[0]!.necessary.map(showCheck), [
+      '!cond 9001',
+      '!bool 12',
+      'SeqCond_CompareInt(int.3, 2) -> A < B',
+    ]);
   });
 
   test('conversations: start checks decided from the starting path, earlier entries negated', () => {
@@ -85,6 +91,25 @@ describe('gate finder, on the fixture graphs', () => {
       [['!cond 9001', 'bool.2', 9100]],
     );
     assert.deepEqual(show(hops[0]!.gate.callers[0]!.paths), REPLY_1);
+  });
+
+  test('paths: repeats merged, contradictions dropped, a path that includes another dropped', () => {
+    const site = { file: 'f', node: 'n' };
+    const c = (id: number, holds: boolean): Check => ({
+      k: 'conditional',
+      id,
+      argument: null,
+      holds,
+      site,
+    });
+    const p = (...checks: Check[]): Path => ({ checks, stops: [], runs: [] });
+    const out = tidy([
+      p(c(1, true), c(2, true)),
+      p(c(1, true), c(1, true)),
+      p(c(3, true), c(3, false)),
+      p(c(1, true)),
+    ]);
+    assert.deepEqual(show(out), ['cond 1']);
   });
 
   test('the report', () => {
