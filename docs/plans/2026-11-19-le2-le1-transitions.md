@@ -238,3 +238,22 @@ findings, and how each was resolved:
       remains. The sizes say it took the place of a line of the same length, probably the
       stale line an earlier test left (the file wasn't backed up, so this can't be
       checked). It is left, since it names a folder that no longer exists.
+- 2026-11-20: **LE1 run done.** The older `LE1AutoloadEnabler.asi` was moved out first (to
+  `C:\dev\backups\le1-asi-2026-11-19\`), with the user's agreement. The mount sign:
+  `Logs\AutoloadEnabler.log` names the mod's `AutoLoad.ini` as found and mounted. The log
+  after the four commands:
+    - `208`: 2033 only. The copy in the base folder doesn't load.
+    - `209`: 2032 only. The mod's map doesn't override a base id, as in LE2 and LE3.
+    - `217`: 2064 and marker 3912. The DLC copy of `BIOC_Materials.pcc` loads.
+    - `90100`: marker 3905. New ids in a DLC map run.
+    - **Route for LE1: a DLC copy of `BIOC_Materials.pcc`,** as in LE3. Nothing in the
+      base game changes.
+- LE1 run notes:
+    - Mod Manager's AutoTOC, on install, rebuilt LE1's single TOC with the DLC's
+      `BIOC_Materials.pcc` and no entry for the base one. It seems to keep only the
+      highest-mounted copy of each name, which fits the result. No TOC edit was needed.
+    - No late save was available. An earlier one did: its bool array reached id 7808.
+    - The user played between the record and the run, making new saves. Those, the
+      autosave and the two profile files were left as they are. The package, the TOC, the
+      Coalesced and `BIOG_2DA_*_X` files match the record by hash; `PlotManager.pcc`
+      matches Mod Manager's vanilla copy; the generated config has no mod lines.
