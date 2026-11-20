@@ -120,6 +120,18 @@ export interface Hop {
   readonly more: number;
 }
 
+const FINDERS = new WeakMap<GameData, GateFinder>();
+
+/** One finder per export, so its memo is shared between callers. */
+export function gateFinderOf(data: GameData): GateFinder {
+  let f = FINDERS.get(data);
+  if (f === undefined) {
+    f = new GateFinder(data);
+    FINDERS.set(data, f);
+  }
+  return f;
+}
+
 /** Paths kept per object; beyond this, a path ending in a `limit` stop says so. */
 const MAX_PATHS = 48;
 

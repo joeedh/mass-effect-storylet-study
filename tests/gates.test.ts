@@ -2,10 +2,24 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { haveGameData, loadGameData } from '../src/meplot/gamedata.ts';
-import { GateFinder, gatesReport, showCheck, showStop, tidy } from '../src/meplot/gates.ts';
+import {
+  GateFinder,
+  gateFinderOf,
+  gatesReport,
+  showCheck,
+  showStop,
+  tidy,
+} from '../src/meplot/gates.ts';
 import type { Check, Path } from '../src/meplot/gates.ts';
 import { graphsOf, haveGraphs } from '../src/meplot/graphs.ts';
-import { ROOT } from './helpers.ts';
+import { loadCatalog } from '../src/meplot/catalog.ts';
+import type { Catalog } from '../src/meplot/catalog.ts';
+import { haveDatabases } from '../src/meplot/fetch.ts';
+import type { Game } from '../src/meplot/plotstate.ts';
+import { loadContent } from '../src/storylet/loader.ts';
+import { liftingCommand, nodeGates, nodeGatesReport } from '../src/storylet/compile/gating.ts';
+import type { GateRow } from '../src/storylet/compile/gating.ts';
+import { ROOT, contentFrom } from './helpers.ts';
 
 // The LE3 fixture's graphs (tests/fixtures/gamedata/le3, kismet.json and conversations.json):
 // - BioP_Example's used (DLC) copy: on level load, conditional 9001; true runs 9103 with
@@ -120,6 +134,80 @@ describe('gate finder, on the fixture graphs', () => {
   });
 });
 
+// The plot database entries the node report reads, standing in for the catalog.
+const CATALOG = {
+  get: (ref: string) =>
+    ({
+      'me3.cond.9001': { db: 'me3', path: 'Example.Bool_2_is_clear' },
+      'me3.cond.9003': { db: 'me3', path: 'Example.In_party' },
+    })[ref],
+  conditionCode: (el: { path: string }) =>
+    el.path.endsWith('In_party') ? 'Speaker.InParty == true' : 'me3.bool.2 == false',
+  canonical    : (ref: string) => ref,
+} as unknown as Catalog;
+
+const nodeYaml = (conditions: string): string => `
+  game: me3
+  vars:
+    me3.flag12: {ref: me3.bool.12}
+  ${conditions}
+  storylets:
+    - id: me3.scene
+      requires: 'true'
+      transitions: [me3.trans.9105]
+      choices:
+        - {id: reply, transitions: [me3.trans.9100]}
+`;
+
+describe('the node report, on the fixture graphs', () => {
+  test('each check by status; a lifting command for the unlifted conditionals on every path', () => {
+    const g = nodeGates(contentFrom(nodeYaml('')), CATALOG, () => finder, 'me3.scene')!;
+    assert.deepEqual(
+      g.rows.map((r) => [showCheck(r.check), r.status, r.everywhere, r.name]),
+      [
+        ['!cond 9001', 'not lifted', true, null],
+        ['!bool 12', 'bool', true, 'me3.flag12'],
+        ['SeqCond_CompareInt(int.3, 2) -> A < B', 'compare', true, null],
+      ],
+    );
+    assert.equal(liftingCommand(g), 'pnpm meplot bind me3.bool_2_is_clear=me3.cond.9001');
+    assert.match(
+      nodeGatesReport(g),
+      /every path {2}!cond 9001 +not lifted: me3:Example\.Bool_2_is_clear := me3\.bool\.2 == false/,
+    );
+  });
+
+  test('a lifted condition is named, and marked when the node uses it', () => {
+    const conds =
+      "conditions:\n    me3.bool2_clear: {ref: me3.cond.9001, code: 'me3.bool.2 == false'}";
+    const c = contentFrom(
+      nodeYaml(conds).replace("requires: 'true'", "requires: 'me3.bool2_clear'"),
+    );
+    const g = nodeGates(c, CATALOG, () => finder, 'me3.scene')!;
+    assert.deepEqual(g.rows[0], {
+      ...g.rows[0],
+      status  : 'lifted',
+      name    : 'me3.bool2_clear',
+      usedHere: true,
+    });
+    assert.equal(liftingCommand(g), null);
+  });
+
+  test("checks on some paths only; a scene-only conditional isn't offered for lifting", () => {
+    const g = nodeGates(contentFrom(nodeYaml('')), CATALOG, () => finder, 'me3.scene.reply')!;
+    assert.deepEqual(
+      g.rows.map((r) => [showCheck(r.check), r.status, r.everywhere]),
+      [
+        ['cond 9001', 'not lifted', false],
+        ['bool 2', 'bool', false],
+        ['cond 9003(1)', 'no plot state', false],
+        ['!cond 9003(1) [earlier entry]', 'entry order', false],
+      ],
+    );
+    assert.equal(liftingCommand(g), null);
+  });
+});
+
 const GAMEDATA = path.join(ROOT, 'build', 'gamedata');
 const haveAll = (['le1', 'le2', 'le3'] as const).every(
   (g) => haveGameData(GAMEDATA, g) && haveGraphs(loadGameData(GAMEDATA, g)),
@@ -156,6 +244,52 @@ describe(
       assert.deepEqual(conv?.necessary.map(showCheck), ['cond 194']);
       const all = gate.callers.flatMap((c) => c.paths.flatMap((p) => p.checks.map(showCheck)));
       assert.ok(!all.some((c) => c.includes('1043')));
+    });
+  },
+);
+
+const PLOTDB = path.join(ROOT, 'build', 'plotdb');
+
+describe(
+  'the node report, on the content and the games',
+  {
+    skip:
+      haveAll && haveDatabases(PLOTDB) ? false : 'needs the plot databases and schema 3 exports',
+  },
+  () => {
+    const content = loadContent(path.join(ROOT, 'content'));
+    const catalog = haveDatabases(PLOTDB) ? loadCatalog(PLOTDB) : null;
+    const finderFor = (prefix: string): GateFinder =>
+      gateFinderOf(loadGameData(GAMEDATA, `le${prefix.slice(2)}` as Game));
+    const rows = (id: string): GateRow[] => [...nodeGates(content, catalog!, finderFor, id)!.rows];
+    const status = (id: string, ref: string): string[] =>
+      rows(id)
+        .filter((r) => r.check.k === 'conditional' && r.check.order !== true)
+        .filter((r) => `${r.game}.cond.${r.check.k === 'conditional' ? r.check.id : ''}` === ref)
+        .map((r) => r.status);
+
+    // The seven conversation lines that check a conditional and run a bound transition
+    // (the plan's known facts), each reached by its node's report.
+    const LINE_CHECKED: [string, string][] = [
+      ['me2.loyalty.tali.charm', 'me2.cond.401'],
+      ['me2.loyalty.tali.charm', 'me2.cond.853'],
+      ['me2.loyalty.tali.intimidate', 'me2.cond.407'],
+      ['me2.recruit.legion.give_to_cerberus', 'me2.cond.50'],
+      ['me3.rannoch.reaper_base.side_with_quarians', 'me3.cond.164'],
+      ['me3.thessia.challenge_tim', 'me3.cond.127'],
+      ['me3.thessia.challenge_tim', 'me3.cond.121'],
+    ];
+    for (const [node, ref] of LINE_CHECKED) {
+      test(`${node}: ${ref} is found and not lifted`, () => {
+        assert.deepEqual(status(node, ref), ['not lifted']);
+      });
+    }
+
+    test("Wrex's confrontation: 194 is lifted", () => {
+      assert.deepEqual(
+        [...new Set(status('me3.citadel.wrex_confrontation', 'me3.cond.194'))],
+        ['lifted'],
+      );
     });
   },
 );
