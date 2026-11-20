@@ -378,12 +378,14 @@ export class GateFinder {
    * One hop back through plot state: for each variable the gate's checks read, the
    * transitions that set it, with their own gates. Earlier-entry checks are left out (they
    * read selector variables that many transitions set), and so is the transition itself.
+   * `only` narrows the checks hopped from.
    */
-  hop(gate: TransitionGate, maxSetters = 6): Hop[] {
+  hop(gate: TransitionGate, maxSetters = 6, only?: (c: Check) => boolean): Hop[] {
     const seen = new Set<string>();
     const out: Hop[] = [];
     for (const c of gate.callers.flatMap((x) => x.paths.flatMap((p) => p.checks))) {
       if ((c.k !== 'conditional' && c.k !== 'bool') || c.order === true) continue;
+      if (only !== undefined && !only(c)) continue;
       for (const v of this.reads(c)) {
         const key = `${c.k}.${c.id}|${v}`;
         if (seen.has(key)) continue;

@@ -33,6 +33,8 @@ import {
 import type { Catalog } from '../meplot/catalog.ts';
 import { getCatalog } from '../meplot/cli.ts';
 import { haveGameData, loadGameData } from '../meplot/gamedata.ts';
+import { gateFinderOf } from '../meplot/gates.ts';
+import { haveGraphs } from '../meplot/graphs.ts';
 import { GAMES, entries, formatPlotState, formatTextPatch } from '../meplot/plotstate.ts';
 import type { Game } from '../meplot/plotstate.ts';
 import { buildAtlas } from './atlas.ts';
@@ -44,7 +46,9 @@ import {
   writeModSources,
 } from './compile/changes.ts';
 import { bindingsReport } from './compile/effects.ts';
+import { conditionReach, reachReport } from './compile/gating.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
+import { checkLifted } from './compile/lifted.ts';
 import { BASE_MAP, compileTransitions } from './compile/transitions.ts';
 import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
@@ -449,8 +453,23 @@ function build(): Command {
           transitions,
           data?.manifest.vanillaHashes[BASE_MAP[changes.game].package] ?? null,
         );
+        const changed = compiled.filter((c) => c.changed);
+        const copies =
+          data === null || changed.length === 0
+            ? []
+            : checkLifted(content, catalog, new Map([[changes.game, data]]));
+        const finder = data !== null && haveGraphs(data) ? gateFinderOf(data) : null;
+        const prefix = `me${changes.game.slice(2)}`;
         for (const c of compiled) {
           console.log(`${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`);
+          if (!c.changed) continue;
+          if (data === null) {
+            console.log(`  reach unknown: no ${changes.game} export in build/gamedata`);
+            continue;
+          }
+          const reach = conditionReach(content, catalog, data, finder, c.id);
+          const repeats = copies.find((r) => r.name === c.name)?.copies ?? [];
+          console.log(reachReport(reach, prefix, repeats, new Set(changed.map((x) => x.id))));
         }
         for (const t of transitions) {
           const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');

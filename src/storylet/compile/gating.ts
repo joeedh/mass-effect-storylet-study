@@ -21,6 +21,7 @@
  * from several levels and paths.
  */
 import type { Catalog } from '../../meplot/catalog.ts';
+import type { GameData } from '../../meplot/gamedata.ts';
 import { capped, meaning, showCheck, showStop } from '../../meplot/gates.ts';
 import type { Check, GateFinder } from '../../meplot/gates.ts';
 import { names } from '../expr.ts';
@@ -253,4 +254,170 @@ export function liftingCommand(g: NodeGates): string | null {
     return [`${name}=${r.game}.cond.${r.check.id}`];
   });
   return pairs.length === 0 ? null : `pnpm meplot bind ${[...new Set(pairs)].join(' ')}`;
+}
+
+/** Where a changed conditional takes effect, for `storylet compile` (plan step 7). */
+export interface Reach {
+  /** Loaded, non-debug places the game checks it. */
+  readonly lines: number;
+  readonly conversations: number;
+  readonly kismet: number;
+  readonly packages: readonly string[];
+  /** Bound nodes whose gate checks it, or null when the export has no graphs. */
+  readonly gates: readonly ReachGate[] | null;
+  /** Hops not followed because their setter is general-purpose (see SETTER_CALLERS). */
+  readonly general: number;
+}
+
+/**
+ * A hop's setter with more callers than this is general-purpose (LE1's 3649 records every
+ * dialogue choice, from 147 places), so its gate says nothing about one node.
+ */
+const SETTER_CALLERS = 20;
+
+export interface ReachGate {
+  readonly node: string;
+  /** The check passes when the conditional is true, or when it is false. */
+  readonly holds: boolean;
+  readonly everywhere: boolean;
+  /** An earlier conversation entry's check, which must fail. */
+  readonly order: boolean;
+  readonly usedHere: boolean;
+  /**
+   * Null when the node's own gate checks it. Otherwise the one hop through which it does:
+   * the node's gate reads a variable that a transition gated on this conditional sets.
+   */
+  readonly via: string | null;
+}
+
+/**
+ * Where conditional `id` of the export's game is checked, and the bound nodes whose gate
+ * checks it. `finder` is null when the export has no graphs.
+ */
+export function conditionReach(
+  content: Content,
+  cat: Catalog,
+  data: GameData,
+  finder: GateFinder | null,
+  id: number,
+): Reach {
+  const sites = data
+    .usages('conditional', id)
+    .filter((u) => u.how === 'checked' && u.used && !/seq_debug/i.test(u.node ?? ''));
+  const conv = sites.filter((u) => u.context === 'conversation');
+  const prefix = `me${data.game.slice(2)}`;
+  let gates: ReachGate[] | null = null;
+  const general = new Set<number>();
+  if (finder !== null) {
+    gates = [];
+    const mine = boundNodes(content).filter((n) =>
+      findNode(content, n)!.transitions.every((t) => t.startsWith(`${prefix}.`)),
+    );
+    const isIt = (c: Check): boolean => c.k === 'conditional' && c.id === id;
+    for (const n of mine) {
+      let direct = false;
+      const rows = nodeGates(content, cat, () => finder, n)!.rows;
+      // Hop only from checks on every path: one on some paths can't be said to gate the
+      // node, and hopping from all of them costs minutes on the suicide mission.
+      const every = new Set(rows.filter((r) => r.everywhere).map((r) => meaning(r.check)));
+      for (const r of rows) {
+        if (r.check.k !== 'conditional' || !isIt(r.check)) continue;
+        direct = true;
+        gates.push({
+          node      : n,
+          holds     : r.check.holds,
+          everywhere: r.everywhere,
+          order     : r.check.order === true,
+          usedHere  : r.usedHere,
+          via       : null,
+        });
+      }
+      if (direct) continue;
+      const seen = new Set<string>();
+      for (const t of findNode(content, n)!.transitions) {
+        const gate = finder.transition(Number(t.split('.')[2]));
+        for (const h of finder.hop(gate, 6, (c) => every.has(meaning(c)))) {
+          if (h.gate.callers.length > SETTER_CALLERS) {
+            general.add(h.setter);
+            continue;
+          }
+          const paths = h.gate.callers.flatMap((c) => c.paths);
+          const hit = paths.flatMap((p) => p.checks).find(isIt);
+          if (hit === undefined || hit.k !== 'conditional') continue;
+          const via = `${showCheck(h.check)} reads ${h.reads}, set by ${prefix}.trans.${h.setter}`;
+          if (seen.has(via)) continue;
+          seen.add(via);
+          gates.push({
+            node      : n,
+            holds     : hit.holds,
+            everywhere: paths.every((p) => p.checks.some((c) => meaning(c) === meaning(hit))),
+            order     : hit.order === true,
+            usedHere  : false,
+            via,
+          });
+        }
+      }
+    }
+  }
+  return {
+    lines        : conv.length,
+    conversations: new Set(conv.map((u) => `${u.file}|${u.node ?? ''}`)).size,
+    kismet       : sites.filter((u) => u.context === 'kismet').length,
+    packages     : [...new Set(sites.map((u) => u.file.split('/').pop()!))].sort(),
+    gates,
+    general: general.size,
+  };
+}
+
+const plural = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
+
+/**
+ * A changed conditional's reach, indented under its `changed` line. `repeats` are the
+ * game's conditionals that repeat its terms inline; those in `changing` are changed by the
+ * same change set.
+ */
+export function reachReport(
+  r: Reach,
+  prefix: string,
+  repeats: readonly number[],
+  changing: ReadonlySet<number>,
+): string {
+  const parts = [
+    ...(r.lines > 0
+      ? [`${plural(r.lines, 'conversation line')} (${plural(r.conversations, 'conversation')})`]
+      : []),
+    ...(r.kismet > 0 ? [plural(r.kismet, 'Kismet node')] : []),
+  ];
+  const lines = [
+    r.lines + r.kismet === 0
+      ? '  checked nowhere in the loaded game'
+      : `  checked at ${plural(r.lines + r.kismet, 'place')} in ${plural(r.packages.length, 'package')}: ${parts.join(', ')}`,
+  ];
+  if (r.packages.length > 0) lines.push(`    ${r.packages.join(', ')}`);
+  if (r.gates === null) lines.push('  gates of bound nodes: unknown (the export has no graphs)');
+  else if (r.gates.length === 0) lines.push('  gates no bound node');
+  else {
+    lines.push('  gates these bound nodes:');
+    for (const g of r.gates) {
+      const how = g.order ? 'an earlier entry, must fail' : g.holds ? 'must hold' : 'must fail';
+      lines.push(
+        `    ${g.node}: ${how}, ${g.everywhere ? 'every path' : 'some paths'}${g.usedHere ? ', named in its requires' : ''}${g.via === null ? '' : `, one hop back (${g.via})`}`,
+      );
+    }
+  }
+  if (r.general > 0) {
+    lines.push(
+      `  not followed: hops through ${plural(r.general, 'general-purpose setter')} (more than ${SETTER_CALLERS} callers each)`,
+    );
+  }
+  const show = (ids: readonly number[]): string => ids.map((c) => `${prefix}.cond.${c}`).join(', ');
+  const also = repeats.filter((c) => changing.has(c));
+  const left = repeats.filter((c) => !changing.has(c));
+  if (left.length > 0) {
+    lines.push(`  repeated inline in: ${show(left)}, which this mod leaves unchanged`);
+  }
+  if (also.length > 0) {
+    lines.push(`  repeated inline in: ${show(also)}, which this mod changes too`);
+  }
+  return lines.join('\n');
 }

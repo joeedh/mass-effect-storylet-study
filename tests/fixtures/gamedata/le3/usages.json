@@ -52,6 +52,18 @@
       "strRef"  : 1234
     },
     {
+      "kind"    : "conditional",
+      "id"      : 9003,
+      "how"     : "checked",
+      "context" : "conversation",
+      "file"    : "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+      "used"    : true,
+      "node"    : "BioD_Example_LOC_INT.example_d.example_dlg",
+      "argument": 1,
+      "line"    : "entry",
+      "index"   : 0
+    },
+    {
       "kind"    : "transition",
       "id"      : 9100,
       "how"     : "executed",

@@ -17,7 +17,13 @@ import type { Catalog } from '../src/meplot/catalog.ts';
 import { haveDatabases } from '../src/meplot/fetch.ts';
 import type { Game } from '../src/meplot/plotstate.ts';
 import { loadContent } from '../src/storylet/loader.ts';
-import { liftingCommand, nodeGates, nodeGatesReport } from '../src/storylet/compile/gating.ts';
+import {
+  conditionReach,
+  liftingCommand,
+  nodeGates,
+  nodeGatesReport,
+  reachReport,
+} from '../src/storylet/compile/gating.ts';
 import type { GateRow } from '../src/storylet/compile/gating.ts';
 import { ROOT, contentFrom } from './helpers.ts';
 
@@ -205,6 +211,50 @@ describe('the node report, on the fixture graphs', () => {
       ],
     );
     assert.equal(liftingCommand(g), null);
+  });
+});
+
+describe("a changed conditional's reach, on the fixture graphs", () => {
+  const content = contentFrom(nodeYaml(''));
+
+  test('check sites in loaded copies, and the nodes whose gate checks it', () => {
+    const r = conditionReach(content, CATALOG, LE3, finder, 9001);
+    assert.deepEqual([r.lines, r.conversations, r.kismet], [1, 1, 1]);
+    assert.deepEqual(r.packages, ['BioD_Example_LOC_INT.pcc', 'BioP_Example.pcc']);
+    assert.deepEqual(
+      r.gates!.map((g) => [g.node, g.holds, g.everywhere, g.via]),
+      [
+        ['me3.scene', false, true, null],
+        ['me3.scene.reply', true, false, null],
+      ],
+    );
+  });
+
+  test('one hop back: a node whose gate reads what a transition gated on it sets', () => {
+    // me3.scene's gate is !cond 9001, which reads bool 2. 9100 sets bool 2, and its gate
+    // checks 9003 on some paths.
+    const r = conditionReach(content, CATALOG, LE3, finder, 9003);
+    assert.deepEqual(r.lines + r.kismet, 1);
+    assert.deepEqual(
+      r.gates!.map((g) => [g.node, g.holds, g.order, g.via]),
+      [
+        ['me3.scene', true, false, '!cond 9001 reads bool.2, set by me3.trans.9100'],
+        ['me3.scene.reply', true, false, null],
+        ['me3.scene.reply', false, true, null],
+      ],
+    );
+  });
+
+  test('the report: no graphs, and repeats this change set changes or leaves', () => {
+    const r = { ...conditionReach(content, CATALOG, LE3, null, 9001), general: 0 };
+    const text = reachReport(r, 'me3', [9002, 9003], new Set([9003]));
+    assert.match(
+      text,
+      /checked at 2 places in 2 packages: 1 conversation line \(1 conversation\), 1 Kismet node/,
+    );
+    assert.match(text, /unknown \(the export has no graphs\)/);
+    assert.match(text, /repeated inline in: me3\.cond\.9002, which this mod leaves unchanged/);
+    assert.match(text, /repeated inline in: me3\.cond\.9003, which this mod changes too/);
   });
 });
 
