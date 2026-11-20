@@ -1,4 +1,4 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "files"        : [{ "path": "CookedPCConsole/PlotManager.pcc", "size": 100, "used": true }]
 }

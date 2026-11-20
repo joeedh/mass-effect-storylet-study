@@ -11,7 +11,7 @@ import path from 'node:path';
 import { isGame } from './plotstate.ts';
 import type { Game } from './plotstate.ts';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export class GameDataError extends Error {}
 

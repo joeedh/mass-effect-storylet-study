@@ -80,7 +80,7 @@ describe('gamedata fixture', () => {
     const dir = fixtureWith('le3', 'conditionals.json', (o) => {
       o.schemaVersion = 1;
     });
-    assert.throws(() => loadGameData(dir, 'le3'), /schema version 1, expected 2/);
+    assert.throws(() => loadGameData(dir, 'le3'), /schema version 1, expected 3/);
   });
 
   test('usages come used copies first, and nodes match without case', () => {

@@ -25,22 +25,25 @@ GameDataExport export le3 "<library>\Mass Effect Legendary Edition\Game\ME3" bui
   that file in place, so an export taken with a mod installed would record the mod's
   conditionals as BioWare's. `--allow-modded` overrides this, and the manifest says so.
 - **Only INT files are read.** The other languages carry the same plot data.
-- **An export takes seconds:** about 13 for LE2, 10 for LE3 and 6 for LE1.
+- **An export takes under a minute:** about 40 seconds for LE2 and LE3 and 20 for LE1,
+  most of it the Kismet graphs.
 
 Nothing in this repo needs an export. `meplot gamecode` says when one is missing, and the
 tests that read real exports skip without them.
 
 ## Format
 
-Every file is a JSON object with `"schemaVersion": 2`. The loader rejects any other
-version; version 1 exports lack `transitions.json` and `usages.json`, so re-export. Paths
-are relative to the game's `BioGame` folder, with forward slashes.
+Every file is a JSON object with `"schemaVersion": 3`. The loader rejects any other
+version, so re-export after an upgrade. Version 2 added `transitions.json` and
+`usages.json`; version 3 added `conversations.json` and `kismet.json`, a bool check's
+polarity and Kismet arguments. Paths are relative to the game's `BioGame` folder, with
+forward slashes.
 
 ### manifest.json
 
 ```json
 {
-    "schemaVersion"    : 2,
+    "schemaVersion"    : 3,
     "game"             : "le3",
     "language"         : "INT",
     "tool"             : "me-gamedata-export 0.1.0",
@@ -81,7 +84,7 @@ are relative to the game's `BioGame` folder, with forward slashes.
 
 ```json
 {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "files": [
         { "path": "CookedPCConsole/BioP_Example.pcc", "size": 1000, "used": false },
         {
@@ -107,7 +110,7 @@ are relative to the game's `BioGame` folder, with forward slashes.
 
 ```json
 {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "conditionals": [
         {
             "id"   : 9001,
@@ -154,7 +157,7 @@ per line:
 
 ```json
 {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "transitions": [
         {
             "id"      : 9100,
@@ -206,7 +209,7 @@ Every place the game touches a plot id, one record per line, sorted by kind and 
 
 ```json
 {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "usages": [
         {
             "kind"   : "conditional",
@@ -245,13 +248,15 @@ Every place the game touches a plot id, one record per line, sorted by kind and 
       it isn't decided here.
 - **`context`,** and what the record adds:
     - `kismet`: the plot nodes `BioSeqAct_PMCheckConditional`, `PMCheckState`,
-      `PMExecuteTransition`, `PMExecuteConsequence`, and the StoryManager variables. A
-      Kismet check's argument arrives through a variable link, so it isn't recorded;
+      `PMExecuteTransition`, `PMExecuteConsequence`, and the StoryManager variables.
+      `argument` is the op's `Param` property, when it has one (626 LE1 transition ops,
+      673 LE3). An argument that arrives through a variable link is in `kismet.json`;
       PlotHarness logs it at run time.
     - `conversation`: a `BioConversation` entry or reply. `line` is `entry` or `reply`,
       `index` its position in that list, `strRef` its line's string id, and `argument` the
       node's parameter (-1, the default, means none). A node with `bFireConditional` false
-      checks a plot bool, not a conditional.
+      checks a plot bool, not a conditional, and its `argument` is the value the bool must
+      have (1 true, 0 false). Id 0 is a real id; -1 means none.
     - `shop`: `SFXSceneShopNodePlotCheck`.
     - `worldInfo`: a level's `BioWorldInfo` conditional.
     - `quest`, `taskEval`, `codex`: the quest and codex maps; `owner` is the quest, task
@@ -272,6 +277,107 @@ Every place the game touches a plot id, one record per line, sorted by kind and 
 - **Size:** about 12 MB for LE1, 30 MB for LE2 and 33 MB for LE3, so the loader reads
   `transitions.json` and `usages.json` only when asked.
 
+### conversations.json
+
+One record per line: every conversation, with identical copies merged.
+
+```json
+{
+    "path"    : "example_d.example_dlg",
+    "copies": [
+        {
+            "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+            "used"   : true,
+            "package": "BioD_Example_LOC_INT"
+        }
+    ],
+    "sequence": "example_d.Node_Data_Sequence",
+    "starts"  : [0, 1],
+    "entries": [
+        {
+            "index"   : 0,
+            "exportId": 12,
+            "strRef"  : 1234,
+            "check"   : { "kind": "conditional", "id": 9001, "argument": 1 },
+            "next"    : [0, 1],
+            "speaker" : 0
+        }
+    ],
+    "replies": [
+        {
+            "index"     : 0,
+            "strRef"    : 1235,
+            "check"     : { "kind": "bool", "id": 12, "value": true },
+            "transition": { "id": 9100, "argument": -1 },
+            "next"      : [],
+            "type"      : "REPLY_STANDARD"
+        }
+    ]
+}
+```
+
+- **`path`** is the conversation's instanced path without its package. A Kismet
+  conversation start names it as an object reference: LE1 `<LOC package>.<path>`, LE2 and
+  LE3 `<path>`, whose first part is a package object inside the LOC file.
+- **`copies`:** every package holding an identical copy, in mount order. A conversation
+  whose copies differ is one record per version. All three games have one version per
+  path.
+- **`starts`:** `m_StartingList`, the entries a conversation can begin with, in order.
+- **`next`:** an entry's `ReplyListNew` indices (replies offered) or a reply's `EntryList`
+  (entries that can follow), in order. An index can repeat.
+- **`check`:** a conditional and its argument, or a bool and the value it must have.
+- **`sequence`:** the conversation's Kismet (`MatineeSequence` in LE2 and LE3,
+  `m_pEvtSystemSeq` in LE1), whose `BioSeqEvt_ConvNode` events run after a line, keyed by
+  the line's `exportId`.
+- **Counts:** 490 conversations in LE1 (805 copies), 1,224 in LE2 and 2,239 in LE3.
+
+### kismet.json
+
+One record per line: the whole Kismet of each package that has a plot node, a conversation
+start (`BioSeqAct_StartConversation`, `SFXSeqAct_StartConversation`) or a conversation
+event (`BioSeqEvt_ConvNode`).
+
+```json
+{
+    "file"   : "CookedPCConsole/BioP_Example.pcc",
+    "used"   : true,
+    "package": "BioP_Example",
+    "objects": [
+        {
+            "name" : "Main_Sequence",
+            "path" : "TheWorld.PersistentLevel.Main_Sequence",
+            "class": "Sequence"
+        },
+        {
+            "name"  : "BioSeqAct_PMCheckConditional_0",
+            "class" : "BioSeqAct_PMCheckConditional",
+            "parent": 0,
+            "props" : { "m_nIndex": 9001 },
+            "out": [
+                { "name": "True", "links": [[2, 0]] },
+                { "name": "False", "links": [] }
+            ],
+            "in"    : ["In"]
+        }
+    ]
+}
+```
+
+- **Objects refer to each other by index** in `objects`: `parent`, the first element of
+  each link pair, and object-valued properties. A reference outside the package (an
+  import, such as a conversation start's `Conv`) is the import's instanced path, a string.
+- **`name` and `path`:** an object's instanced path is its parent's path, a dot and its
+  name; `path` is given only for an object with no parent in the list. With the package
+  name in front, the path is the node name in `usages.json`. Every Kismet node in
+  `usages.json` is in `kismet.json`.
+- **`props`:** every top-level scalar property, except the editor's layout and bookkeeping
+  (positions, sizes, comments, `ObjInstanceVersion`, `ParentSequence`).
+- **`out`:** output links in order, each with its name, `disabled: true` if so, and
+  `[op, input index]` pairs. **`in`:** input link names. **`vars`**, **`events`:**
+  variable and event links, each with its name and the objects linked.
+- **Size:** 103 MB for LE1 (576 thousand objects), 153 MB for LE2 and 215 MB for LE3 (1.2
+  million). Loading LE3's takes about 2 seconds and 800 MB.
+
 ## Compiling
 
 `GameDataExport compile <game> <game dir> <in.json> <out.json>` compiles conditionals the
@@ -285,7 +391,7 @@ text into game bytes.
       the package that holds the game's definition, as Mod Manager's Plot Manager Sync
       does.
 - **Output:**
-  `{ "schemaVersion": 2, "game": "le2", "results": [{ "id", "bytes", "matchesGame", "gameFile", "error" }] }`.
+  `{ "schemaVersion": 3, "game": "le2", "results": [{ "id", "bytes", "matchesGame", "gameFile", "error" }] }`.
 - **`--write-cnd <file.cnd>`** (LE3 only) also writes the compiled entries as a `.cnd`
   file, for a DLC mod to ship. It refuses if any entry failed to compile.
 
