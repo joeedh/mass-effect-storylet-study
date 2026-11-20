@@ -341,3 +341,6 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
     - No story-level change was made in LE2 or LE1; the plan left that to the user.
     - Step 10's records are done for every step: `docs/compiling.md`, `docs/modding.md`,
       `docs/gamedata.md` and `docs/debugging.md`.
+- 2026-11-20: 6b started, with its own plan and review: `2026-11-20-gating.md`. The review
+  corrected step 3's LE1 and LE2 gates: 1065 gates 2302 only through a second level and
+  bool 5331, and LE2's deciding 738 check is in `BioD_Nor_104aCommIM`, not `BioP_Nor`.
