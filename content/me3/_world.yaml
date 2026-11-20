@@ -27,6 +27,27 @@ traits:
     tags: [mission]
 
 conditions:
+  # Gates the game checks before a bound transition runs, lifted where the content's own
+  # requires meant the same thing (docs/plans/2026-11-20-gating.md, step 6).
+  me3.me1.rachni_queen_saved:
+    ref: me3.cond.673
+    path: 'me3:Global.ME1.Rachi_queen_saved'
+    code: 'me1.bool.2587 == true'
+    doc: ME1's Shepard released the rachni queen on Noveria. Attican Traverse's choices check it.
+  me3.me1.kirrahe_alive:
+    ref: me3.cond.195
+    path: 'me3:Global.ME1.Kirrahe_is_alive'
+    code: 'me1.bool.4464 == true && me1.bool.4459 == true'
+    doc: >-
+      Kirrahe survived Virmire: the geth flyers were disabled and reported. Exactly the
+      negation of me3.fate.kirrahe_dead.
+  me3.me2.samara_present:
+    ref: me3.cond.181
+    path: 'me3:Utility.Henchmen.ME2.Samara_is_present'
+    code: 'me2.bool.43 == true && me2.bool.1664 == false'
+    doc: >-
+      Samara, not Morinth, was recruited in ME2. Unlike me2.sm.alive.samara it doesn't ask
+      whether she survived the suicide mission.
   me3.fate.wrex_dead:
     ref: me3.cond.1630
     path: 'me3:Global.Henchmen.Other.Wrex.Wrex_is_dead'

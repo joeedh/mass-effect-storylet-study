@@ -10,6 +10,13 @@ conditions:
     path: 'me1:Global_Plots.World_Progress.Time_For_Virmire_Open'
     code: 'me1.bool.4104 == false && ( (me1.bool.2506 == true && me1.bool.2507 == true) || (me1.bool.2506 == true && me1.bool.2508 == true ) || (me1.bool.2507 == true && me1.bool.2508 == true ) )'
     doc: Virmire unlocks once any two of Therum, Feros and Noveria are complete.
+  me1.feros.spectre_not_mentioned:
+    ref: me1.cond.671
+    path: 'me1:CH1_Star_Citadel.Find_the_Quarian.Is_Spectre_Not_Mentioned'
+    code: 'me1.bool.3916 == true && me1.bool.3948 == false'
+    doc: >-
+      Shepard is a Spectre and the ambassador hasn't yet mentioned it (bool 3948,
+      Ambassador_mentioned_Spectre). The only line that starts Zhu's Hope checks it.
   me1.world.time_for_ilos_open:
     ref: me1.cond.898
     path: 'me1:Global_Plots.World_Progress.Time_For_Ilos_Open'

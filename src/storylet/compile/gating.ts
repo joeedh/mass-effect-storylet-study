@@ -9,8 +9,9 @@
  *   `when` names it.
  * - `not lifted`: the plot database's path and code, and the `meplot bind` command that
  *   lifts it.
- * - `no plot state`: a conditional whose code reads only the scene (`Speaker.InParty`),
- *   with nothing for the content to model. Not lifted, and not offered for lifting.
+ * - `scene state`: a conditional whose code reads the scene or the player's skills
+ *   (`Speaker.InParty`, `Player.CharmCheck`), or no plot variable at all. The content's
+ *   expressions can't say that, so it isn't offered for lifting.
  * - `bool`: a direct bool check, bound to a content var or not. Not compilable: changing
  *   it means editing the conversation or Kismet package.
  * - `entry order`: an earlier conversation entry's check that must fail. Not compilable.
@@ -26,7 +27,7 @@ import { names } from '../expr.ts';
 import type { Content } from '../model.ts';
 
 export type GateStatus =
-  'lifted' | 'not lifted' | 'no plot state' | 'bool' | 'entry order' | 'compare' | 'branch';
+  'lifted' | 'not lifted' | 'scene state' | 'bool' | 'entry order' | 'compare' | 'branch';
 
 export interface GateRow {
   /** The game prefix of the transition whose gate this is (`me3`). */
@@ -57,6 +58,11 @@ export interface NodeGates {
 interface BoundNode {
   readonly transitions: readonly string[];
   readonly expr: Parameters<typeof names>[0];
+}
+
+/** Whether conditional code reads the scene (`Speaker.`, `Player.`) or no plot variable. */
+function readsScene(code: string): boolean {
+  return /(^|[^\w.])[A-Z]\w*\./.test(code) || !/\bme[123]\./.test(code);
 }
 
 /** A storylet, choice (`storylet.choice`) or outcome by id, or null. */
@@ -157,7 +163,7 @@ export function nodeGates(
       const code = el === undefined ? null : cat.conditionCode(el);
       return {
         ...base,
-        status: code !== null && !/\bme[123]\./.test(code) ? 'no plot state' : 'not lifted',
+        status: code !== null && readsScene(code) ? 'scene state' : 'not lifted',
         name  : null,
         path  : el === undefined ? null : `${el.db}:${el.path}`,
         code,
@@ -174,7 +180,7 @@ export function nodeGates(
     'not lifted',
     'bool',
     'compare',
-    'no plot state',
+    'scene state',
     'entry order',
     'branch',
   ];
@@ -211,8 +217,8 @@ export function nodeGatesReport(g: NodeGates): string {
       case 'not lifted':
         detail = `not lifted: ${r.path ?? '?'} := ${r.code ?? '?'}`;
         break;
-      case 'no plot state':
-        detail = `reads no plot state: ${r.code ?? '?'}`;
+      case 'scene state':
+        detail = `reads the scene: ${r.code ?? '?'}`;
         break;
       case 'bool':
         detail = `bool check${r.name === null ? '' : ` of ${r.name}`}, not compilable`;

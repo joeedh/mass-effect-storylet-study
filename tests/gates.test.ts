@@ -200,7 +200,7 @@ describe('the node report, on the fixture graphs', () => {
       [
         ['cond 9001', 'not lifted', false],
         ['bool 2', 'bool', false],
-        ['cond 9003(1)', 'no plot state', false],
+        ['cond 9003(1)', 'scene state', false],
         ['!cond 9003(1) [earlier entry]', 'entry order', false],
       ],
     );
@@ -269,19 +269,43 @@ describe(
         .map((r) => r.status);
 
     // The seven conversation lines that check a conditional and run a bound transition
-    // (the plan's known facts), each reached by its node's report.
-    const LINE_CHECKED: [string, string][] = [
-      ['me2.loyalty.tali.charm', 'me2.cond.401'],
-      ['me2.loyalty.tali.charm', 'me2.cond.853'],
-      ['me2.loyalty.tali.intimidate', 'me2.cond.407'],
-      ['me2.recruit.legion.give_to_cerberus', 'me2.cond.50'],
-      ['me3.rannoch.reaper_base.side_with_quarians', 'me3.cond.164'],
-      ['me3.thessia.challenge_tim', 'me3.cond.127'],
-      ['me3.thessia.challenge_tim', 'me3.cond.121'],
+    // (the plan's known facts), each reached by its node's report. Tali's charm and
+    // intimidate checks read the player's skill, which the content can't express.
+    const LINE_CHECKED: [string, string, string][] = [
+      ['me2.loyalty.tali.charm', 'me2.cond.401', 'scene state'],
+      ['me2.loyalty.tali.charm', 'me2.cond.853', 'not lifted'],
+      ['me2.loyalty.tali.intimidate', 'me2.cond.407', 'scene state'],
+      ['me2.recruit.legion.give_to_cerberus', 'me2.cond.50', 'not lifted'],
+      ['me3.rannoch.reaper_base.side_with_quarians', 'me3.cond.164', 'not lifted'],
+      ['me3.thessia.challenge_tim', 'me3.cond.127', 'not lifted'],
+      ['me3.thessia.challenge_tim', 'me3.cond.121', 'not lifted'],
     ];
-    for (const [node, ref] of LINE_CHECKED) {
-      test(`${node}: ${ref} is found and not lifted`, () => {
-        assert.deepEqual(status(node, ref), ['not lifted']);
+    for (const [node, ref, want] of LINE_CHECKED) {
+      test(`${node}: ${ref} is found, ${want}`, () => {
+        assert.deepEqual(status(node, ref), [want]);
+      });
+    }
+
+    // Step 6's lifts: each is the node's gate on every path, and the node's own requires
+    // or when names it.
+    const LIFTED: [string, string][] = [
+      ['me1.feros.zhus_hope', 'me1.cond.671'],
+      ['me3.attican.krogan_team.free_queen', 'me3.cond.673'],
+      ['me3.attican.krogan_team.kill_queen', 'me3.cond.673'],
+      ['me3.attican.krogan_team.free_breeder', 'me3.cond.673'],
+      ['me3.attican.krogan_team.kill_breeder', 'me3.cond.673'],
+      ['me3.citadel.coup.kirrahe_saves_councilor', 'me3.cond.195'],
+      ['me3.monastery.too_late', 'me3.cond.181'],
+    ];
+    for (const [node, ref] of LIFTED) {
+      test(`${node}: ${ref} is lifted, on every path, and used`, () => {
+        const hit = rows(node).filter(
+          (r) => r.check.k === 'conditional' && `${r.game}.cond.${r.check.id}` === ref,
+        );
+        assert.deepEqual(
+          hit.map((r) => [r.status, r.everywhere, r.usedHere]),
+          [['lifted', true, true]],
+        );
       });
     }
 

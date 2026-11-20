@@ -70,9 +70,13 @@ storylets:
     summary: >-
       Shepard drives the geth from the colony of Zhu's Hope, whose colonists act strangely, and
       learns that ExoGeni's research site in the skyway holds the answer.
-    requires: 'me1.citadel.player_is_spectre && !me1.feros.begin'
+    requires: 'me1.feros.spectre_not_mentioned && !me1.feros.begin'
     effects: ['me1.feros.begin = true']
     transitions: [me1.trans.3548]
+    notes: >-
+      The game's gate is me1.feros.spectre_not_mentioned, which adds "the ambassador hasn't
+      mentioned it" (bool 3948) to Spectre status. Nothing in the content sets bool 3948, so
+      the gate behaves as me1.citadel.player_is_spectre here.
     evidence: ['me1:CH2_Feros.Feros_Critical_Path', "me1:CH2_Feros.Zhou's_Hope"]
 
   - id: me1.feros.thrall_colonists

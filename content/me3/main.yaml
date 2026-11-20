@@ -110,28 +110,28 @@ storylets:
       - {
           id: free_queen,
           label: Free the rachni queen,
-          requires: 'me1.noveria.queen_released',
+          requires: 'me3.me1.rachni_queen_saved',
           effects: ['me3.rachni.queen_ally = true', 'story.me3.asset.rachni = 100'],
           transitions: [me3.trans.315],
         }
       - {
           id: kill_queen,
           label: Leave the queen to die,
-          requires: 'me1.noveria.queen_released',
+          requires: 'me3.me1.rachni_queen_saved',
           effects: ['me3.rachni.queen_killed = true'],
           transitions: [me3.trans.316],
         }
       - {
           id: free_breeder,
           label: Free the breeder,
-          requires: '!me1.noveria.queen_released',
+          requires: '!me3.me1.rachni_queen_saved',
           effects: ['me3.rachni.breeder_saved = true'],
           transitions: [me3.trans.1195],
         }
       - {
           id: kill_breeder,
           label: Kill the breeder,
-          requires: '!me1.noveria.queen_released',
+          requires: '!me3.me1.rachni_queen_saved',
           effects: ['me3.rachni.breeder_killed = true'],
           transitions: [me3.trans.317],
         }
@@ -221,7 +221,7 @@ storylets:
         }
       - {
           id: kirrahe_saves_councilor,
-          when: '!me3.coup.thane_dead && !me3.fate.kirrahe_dead',
+          when: '!me3.coup.thane_dead && me3.me1.kirrahe_alive',
           effects: ['me3.coup.kirrahe_saved_councilor = true'],
           transitions: [me3.trans.1513],
         }
@@ -423,6 +423,7 @@ storylets:
       - {
           id: too_late,
           label: Too late,
+          requires: 'me3.me2.samara_present',
           effects: ['me3.monastery.samara_dies = true'],
           transitions: [me3.trans.1632],
         }
