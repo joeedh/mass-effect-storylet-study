@@ -21,6 +21,13 @@
       "text" : "(plot.ints[3] > i0)",
       "bytes": "0f",
       "wins" : true
+    },
+    {
+      "id"   : 9003,
+      "file" : "CookedPCConsole/Conditionals.cnd",
+      "text" : "(plot.ints[10] == a-1)",
+      "bytes": "10",
+      "wins" : true
     }
   ]
 }

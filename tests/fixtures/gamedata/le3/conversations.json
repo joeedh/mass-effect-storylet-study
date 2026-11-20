@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 3,
+  "conversations": [
+    {
+      "path"    : "example_d.example_dlg",
+      "copies": [
+        {
+          "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+          "used"   : true,
+          "package": "BioD_Example_LOC_INT"
+        }
+      ],
+      "sequence": "example_d.Node_Data_Sequence",
+      "starts"  : [0, 3],
+      "entries": [
+        {
+          "index"   : 0,
+          "exportId": 10,
+          "check"   : { "kind": "conditional", "id": 9003, "argument": 1 },
+          "next"    : [0]
+        },
+        { "index": 1, "exportId": 11, "next": [1, 2] },
+        { "index": 2, "exportId": 12, "next": [] },
+        { "index": 3, "exportId": 13, "next": [0] },
+        {
+          "index"   : 4,
+          "exportId": 14,
+          "strRef"  : 1234,
+          "check"   : { "kind": "conditional", "id": 9001, "argument": -1 },
+          "next"    : []
+        }
+      ],
+      "replies": [
+        { "index": 0, "exportId": 100, "next": [1], "type": "REPLY_STANDARD" },
+        {
+          "index"     : 1,
+          "exportId"  : 101,
+          "strRef"    : 1235,
+          "transition": { "id": 9100, "argument": 2 },
+          "next"      : [],
+          "type"      : "REPLY_STANDARD"
+        },
+        {
+          "index"     : 2,
+          "exportId"  : 102,
+          "strRef"    : 1236,
+          "check"     : { "kind": "bool", "id": 9, "value": false },
+          "transition": { "id": 9102, "argument": 1 },
+          "next"      : [],
+          "type"      : "REPLY_STANDARD"
+        }
+      ]
+    }
+  ]
+}

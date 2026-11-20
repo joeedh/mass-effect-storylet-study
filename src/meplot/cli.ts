@@ -65,6 +65,7 @@ import {
   loadGameData,
 } from './gamedata.ts';
 import type { GameData } from './gamedata.ts';
+import { GateFinder, gatesReport } from './gates.ts';
 import { effectsReport, usesReport } from './gameuses.ts';
 import { graphJson } from './graph.ts';
 import { outline } from './outline.ts';
@@ -352,6 +353,57 @@ function build() {
     });
 
   cli
+    .command('gates')
+    .description(
+      'where the game checks before each caller of a transition runs it, from the conversation and Kismet graphs',
+    )
+    .argument(
+      '<ref>',
+      'a transition ref (me1.trans.2302), or a storylet, choice or outcome id bound to transitions',
+    )
+    .action((ref: string) => {
+      let refs: string[];
+      const parsed = parseRef(ref);
+      if (parsed !== null && parsed[1] === 'trans') refs = [ref];
+      else {
+        const node = boundNode(loadContent(CONTENT), ref);
+        if (node === null) {
+          console.error(`${ref} is neither a transition ref nor a storylet, choice or outcome id`);
+          process.exitCode = 1;
+          return;
+        }
+        refs = [...node];
+        if (refs.length === 0) {
+          console.error(
+            `${ref} has no transitions: bind its effects first (meplot suggest, meplot bind)`,
+          );
+          process.exitCode = 1;
+          return;
+        }
+      }
+      try {
+        const finders = new Map<Game, GateFinder>();
+        const out: string[] = [];
+        for (const r of refs) {
+          const [prefix, , id] = r.split('.');
+          const game = exportGame(prefix!);
+          if (game === null) throw new GameDataError(`${r}: not a game ref`);
+          let f = finders.get(game);
+          if (f === undefined) {
+            f = new GateFinder(loadGameData(GAMEDATA, game));
+            finders.set(game, f);
+          }
+          out.push(gatesReport(f, r, Number(id)));
+        }
+        console.log(out.join('\n\n'));
+      } catch (e) {
+        if (!(e instanceof GameDataError)) throw e;
+        console.error(e.message);
+        process.exitCode = 1;
+      }
+    });
+
+  cli
     .command('lifted')
     .description("each lifted condition's code, and each bound transition, against the game's")
     .option(
@@ -496,3 +548,15 @@ async function withPlot(body: () => Promise<void>): Promise<void> {
 }
 
 if (import.meta.main) await runCli(build(), process.argv.slice(2));
+
+/** The transitions bound to a storylet, choice (`storylet.choice`) or outcome, or null. */
+function boundNode(content: Content, id: string): readonly string[] | null {
+  const s = content.storylets.get(id);
+  if (s !== undefined) return s.transitions;
+  const at = id.lastIndexOf('.');
+  const parent = content.storylets.get(id.slice(0, at));
+  const leaf = id.slice(at + 1);
+  const c =
+    parent?.choices.find((x) => x.id === leaf) ?? parent?.outcomes.find((x) => x.id === leaf);
+  return c === undefined ? null : c.transitions;
+}

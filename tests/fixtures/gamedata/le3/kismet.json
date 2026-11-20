@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 3,
+  "packages": [
+    {
+      "file"   : "CookedPCConsole/BioP_Example.pcc",
+      "used"   : false,
+      "package": "BioP_Example",
+      "objects": [
+        {
+          "name" : "Main_Sequence",
+          "path" : "TheWorld.PersistentLevel.Main_Sequence",
+          "class": "Sequence"
+        },
+        {
+          "name"  : "SeqEvent_LevelLoaded_0",
+          "class" : "SeqEvent_LevelLoaded",
+          "parent": 0,
+          "out"   : [{ "name": "Loaded and Visible", "links": [[2, 0]] }]
+        },
+        {
+          "name"  : "BioSeqAct_PMCheckConditional_0",
+          "class" : "BioSeqAct_PMCheckConditional",
+          "parent": 0,
+          "props" : { "m_nIndex": 9001 },
+          "out": [
+            { "name": "True", "links": [] },
+            { "name": "False", "links": [[3, 0]] }
+          ],
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "BioSeqAct_PMExecuteTransition_1",
+          "class" : "BioSeqAct_PMExecuteTransition",
+          "parent": 0,
+          "props" : { "m_nIndex": 9105 },
+          "in"    : ["In"]
+        }
+      ]
+    },
+    {
+      "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
+      "used"   : true,
+      "package": "BioP_Example",
+      "objects": [
+        {
+          "name" : "Main_Sequence",
+          "path" : "TheWorld.PersistentLevel.Main_Sequence",
+          "class": "Sequence"
+        },
+        {
+          "name"  : "SeqEvent_LevelLoaded_0",
+          "class" : "SeqEvent_LevelLoaded",
+          "parent": 0,
+          "out"   : [{ "name": "Loaded and Visible", "links": [[2, 0]] }]
+        },
+        {
+          "name"  : "BioSeqAct_PMCheckConditional_0",
+          "class" : "BioSeqAct_PMCheckConditional",
+          "parent": 0,
+          "props" : { "m_nIndex": 9001 },
+          "out": [
+            { "name": "True", "links": [[3, 0]] },
+            { "name": "False", "links": [[5, 0]] }
+          ],
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "BioSeqAct_PMExecuteTransition_0",
+          "class" : "BioSeqAct_PMExecuteTransition",
+          "parent": 0,
+          "props" : { "m_nIndex": 9103, "Param": 1 },
+          "out"   : [{ "name": "Out", "links": [[4, 0]] }],
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "SFXSeqAct_StartConversation_0",
+          "class" : "SFXSeqAct_StartConversation",
+          "parent": 0,
+          "props" : { "Conv": "example_d.example_dlg" },
+          "out": [
+            { "name": "Finished", "links": [] },
+            { "name": "Failed", "links": [] }
+          ],
+          "in"    : ["Start", "PreLoad"]
+        },
+        {
+          "name"  : "Sub",
+          "class" : "Sequence",
+          "parent": 0,
+          "out"   : [{ "name": "Done", "links": [[9, 0]] }],
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "SeqEvent_SequenceActivated_0",
+          "class" : "SeqEvent_SequenceActivated",
+          "parent": 5,
+          "props" : { "InputLabel": "In" },
+          "out"   : [{ "name": "Out", "links": [[7, 0]] }]
+        },
+        {
+          "name"  : "BioSeqAct_PMCheckState_0",
+          "class" : "BioSeqAct_PMCheckState",
+          "parent": 5,
+          "props" : { "m_nIndex": 12 },
+          "out": [
+            { "name": "True", "links": [] },
+            { "name": "False", "links": [[8, 0]] }
+          ],
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "SeqAct_FinishSequence_0",
+          "class" : "SeqAct_FinishSequence",
+          "parent": 5,
+          "props" : { "OutputLabel": "Done" },
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "SeqAct_Delay_0",
+          "class" : "SeqAct_Delay",
+          "parent": 0,
+          "out": [
+            { "name": "Finished", "links": [[10, 0]] },
+            { "name": "Aborted", "links": [] }
+          ],
+          "in"    : ["Start", "Stop"]
+        },
+        {
+          "name"  : "BioSeqAct_PMExecuteTransition_1",
+          "class" : "BioSeqAct_PMExecuteTransition",
+          "parent": 0,
+          "props" : { "m_nIndex": 9105 },
+          "in"    : ["In"]
+        },
+        { "name": "SEQ_DEBUG_Test", "class": "Sequence", "parent": 0 },
+        {
+          "name"  : "BioSeqAct_PMExecuteTransition_2",
+          "class" : "BioSeqAct_PMExecuteTransition",
+          "parent": 11,
+          "props" : { "m_nIndex": 9105 },
+          "in"    : ["In"]
+        },
+        {
+          "name"  : "SeqEvent_RemoteEvent_0",
+          "class" : "SeqEvent_RemoteEvent",
+          "parent": 0,
+          "props" : { "EventName": "re_Example" },
+          "out"   : [{ "name": "Out", "links": [[14, 0]] }]
+        },
+        {
+          "name"  : "SeqCond_CompareBool_0",
+          "class" : "SeqCond_CompareBool",
+          "parent": 0,
+          "out": [
+            { "name": "True", "links": [[4, 0]] },
+            { "name": "False", "links": [] }
+          ],
+          "in"    : ["In"],
+          "vars"  : [{ "name": "Bool", "refs": [15] }]
+        },
+        {
+          "name"  : "BioSeqVar_StoryManagerBool_0",
+          "class" : "BioSeqVar_StoryManagerBool",
+          "parent": 0,
+          "props" : { "m_nIndex": 2 }
+        }
+      ]
+    },
+    {
+      "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+      "used"   : true,
+      "package": "BioD_Example_LOC_INT",
+      "objects": [
+        {
+          "name" : "Node_Data_Sequence",
+          "path" : "example_d.Node_Data_Sequence",
+          "class": "Sequence"
+        },
+        {
+          "name"  : "BioSeqEvt_ConvNode_0",
+          "class" : "BioSeqEvt_ConvNode",
+          "parent": 0,
+          "props" : { "m_nNodeID": 101 },
+          "out"   : [{ "name": "Out", "links": [[2, 0]] }]
+        },
+        {
+          "name"  : "BioSeqAct_PMExecuteTransition_0",
+          "class" : "BioSeqAct_PMExecuteTransition",
+          "parent": 0,
+          "props" : { "m_nIndex": 9104 },
+          "in"    : ["In"]
+        }
+      ]
+    }
+  ]
+}

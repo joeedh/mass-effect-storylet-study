@@ -4,7 +4,8 @@
  *
  * One directory per game, build/gamedata/<le1|le2|le3>/, holding manifest.json,
  * packages.json, conditionals.json, transitions.json and usages.json. The last two are read
- * on first use: usages.json runs to tens of megabytes.
+ * on first use: usages.json runs to tens of megabytes. conversations.json and kismet.json
+ * are read by graphs.ts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,9 +103,10 @@ export interface Manifest {
   readonly vanillaHashes: Readonly<Record<string, string>>;
 }
 
-type Obj = Record<string, unknown>;
+export type Obj = Record<string, unknown>;
 
-function readJson(file: string): Obj {
+/** Read one export file, checking it is a JSON object of this schema version. */
+export function readJson(file: string): Obj {
   let raw: unknown;
   try {
     raw = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -226,6 +228,11 @@ export class GameData {
 
   get game(): Game {
     return this.manifest.game;
+  }
+
+  /** The export's directory, for files read on demand elsewhere (graphs.ts). */
+  get dir(): string {
+    return this.#dir;
   }
 
   /** Every definition of a conditional, in mount order (the winner last for LE3). */

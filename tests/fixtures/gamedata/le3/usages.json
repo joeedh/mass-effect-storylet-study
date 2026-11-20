@@ -85,6 +85,42 @@
       "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
       "used"   : true,
       "node": "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMExecuteTransition_0"
+    },
+    {
+      "kind"   : "transition",
+      "id"     : 9104,
+      "how"    : "executed",
+      "context": "kismet",
+      "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioD_Example_LOC_INT.pcc",
+      "used"   : true,
+      "node"   : "BioD_Example_LOC_INT.example_d.Node_Data_Sequence.BioSeqAct_PMExecuteTransition_0"
+    },
+    {
+      "kind"   : "transition",
+      "id"     : 9105,
+      "how"    : "executed",
+      "context": "kismet",
+      "file"   : "CookedPCConsole/BioP_Example.pcc",
+      "used"   : false,
+      "node": "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMExecuteTransition_1"
+    },
+    {
+      "kind"   : "transition",
+      "id"     : 9105,
+      "how"    : "executed",
+      "context": "kismet",
+      "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
+      "used"   : true,
+      "node": "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.BioSeqAct_PMExecuteTransition_1"
+    },
+    {
+      "kind"   : "transition",
+      "id"     : 9105,
+      "how"    : "executed",
+      "context": "kismet",
+      "file"   : "DLC/DLC_EXAMPLE/CookedPCConsole/BioP_Example.pcc",
+      "used"   : true,
+      "node": "BioP_Example.TheWorld.PersistentLevel.Main_Sequence.SEQ_DEBUG_Test.BioSeqAct_PMExecuteTransition_2"
     }
   ]
 }
