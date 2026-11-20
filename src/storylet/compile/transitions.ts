@@ -14,8 +14,8 @@
  * - Refused: a target the game's transition writes twice, a target a substate of the
  *   transition implies (its parent or a sibling), an effect equal to the game's element,
  *   and two effects on one target.
- * - LE3 only, and only transitions defined in the base game's `SFXGameInfoSP_SF.pcc`: the
- *   mod ships a copy of that package (docs/modding.md).
+ * - Only transitions defined in the base game's map can be changed. The mod ships a copy of
+ *   the package that holds it (`BASE_MAP`, docs/modding.md).
  */
 import type { GameData, TransitionElement, Usage } from '../../meplot/gamedata.ts';
 import type { Game } from '../../meplot/plotstate.ts';
@@ -26,8 +26,18 @@ import type { NodeReport } from './effects.ts';
 import { CompileError } from './tree.ts';
 import type { PlotType } from './tree.ts';
 
-/** The package holding LE3's base transition map, which a mod ships a copy of. */
-export const BASE_MAP_PACKAGE = 'SFXGameInfoSP_SF.pcc';
+/**
+ * Each game's base transition map: the package that holds it, and where the changed copy
+ * goes, as tested in game.
+ * - `dlc`: in the DLC mod's own CookedPCConsole (LE3, tested 2026-11-19; LE1, through the
+ *   autoloader, 2026-11-20). A copy in the base folder isn't loaded in LE1.
+ * - `basegame`: over the base game's file (LE2, 2026-11-19). A DLC copy is ignored.
+ */
+export const BASE_MAP: Readonly<Record<Game, { package: string; route: 'dlc' | 'basegame' }>> = {
+  le1: { package: 'BIOC_Materials.pcc', route: 'dlc' },
+  le2: { package: 'Startup_INT.pcc', route: 'basegame' },
+  le3: { package: 'SFXGameInfoSP_SF.pcc', route: 'dlc' },
+};
 
 /** One effect of a transition change, in the game's terms. */
 export interface TransitionEffect {
@@ -205,11 +215,6 @@ export function compileTransitions(
   data: GameData | null,
 ): CompiledTransition[] {
   if (changes.length === 0) return [];
-  if (game !== 'le3') {
-    throw new CompileError(
-      `changing ${game} transitions isn't supported yet: only LE3 has a proven route (docs/modding.md)`,
-    );
-  }
   if (data === null) {
     throw new CompileError(`changing transitions needs the ${game} game export (docs/gamedata.md)`);
   }
@@ -229,9 +234,10 @@ export function compileTransitions(
     const at = c.ref;
     const def = data.transition(c.id);
     if (def === undefined) throw new CompileError(`${at}: ${game} has no transition ${c.id}`);
-    if (!def.file.endsWith(`/${BASE_MAP_PACKAGE}`)) {
+    const base = `CookedPCConsole/${BASE_MAP[game].package}`;
+    if (def.file !== base) {
       throw new CompileError(
-        `${at} is defined in ${def.file}, not the base game's ${BASE_MAP_PACKAGE}; only base-game transitions can be changed`,
+        `${at} is defined in ${def.file}, not the base game's ${base}; only base-game transitions can be changed`,
       );
     }
     if (!force) {

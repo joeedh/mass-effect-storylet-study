@@ -257,3 +257,11 @@ findings, and how each was resolved:
       autosave and the two profile files were left as they are. The package, the TOC, the
       Coalesced and `BIOG_2DA_*_X` files match the record by hash; `PlotManager.pcc`
       matches Mod Manager's vanilla copy; the generated config has no mod lines.
+- 2026-11-20: **steps 6 and 7 done; the plan is done.**
+    - `storylet compile` accepts LE1 and LE2 change sets (`BASE_MAP` in
+      `src/storylet/compile/transitions.ts`). The README says where each game's copy goes.
+    - Tests: LE1 and LE2 compiles on the fixture, the README for each route, and a replay
+      of the four control inputs against the real exports.
+    - Records: `docs/modding.md` (each game's route), `docs/gamedata.md`,
+      `docs/compiling.md` (the delivery table) and `docs/debugging.md` (TOC sizes, LE2's
+      leftover config lines).

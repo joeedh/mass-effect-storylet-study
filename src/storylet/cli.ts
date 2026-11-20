@@ -45,7 +45,7 @@ import {
 } from './compile/changes.ts';
 import { bindingsReport } from './compile/effects.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
-import { BASE_MAP_PACKAGE, compileTransitions } from './compile/transitions.ts';
+import { BASE_MAP, compileTransitions } from './compile/transitions.ts';
 import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
 import type { Policy } from './engine.ts';
@@ -447,7 +447,7 @@ function build(): Command {
           compiled,
           dir,
           transitions,
-          data?.manifest.vanillaHashes[BASE_MAP_PACKAGE] ?? null,
+          data?.manifest.vanillaHashes[BASE_MAP[changes.game].package] ?? null,
         );
         for (const c of compiled) {
           console.log(`${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`);

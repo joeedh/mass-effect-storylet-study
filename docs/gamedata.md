@@ -301,9 +301,9 @@ Two commands write state events (transitions) for a mod to ship. Both take a JSO
   changes base-game transitions in place, for every caller.
     - It copies the package holding the game's base map into `<out dir>` and replaces the
       named events in its `PlotManagerAuto.StateTransitionMap`. The packages are LE3
-      `SFXGameInfoSP_SF.pcc`, which a DLC mod ships under the same name, LE2
-      `Startup_INT.pcc` and LE1 `BIOC_Materials.pcc`. How the LE2 and LE1 copies reach the
-      game is being tested (`plans/2026-11-19-le2-le1-transitions.md`).
+      `SFXGameInfoSP_SF.pcc` and LE1 `BIOC_Materials.pcc`, which a DLC mod ships under the
+      same name, and LE2 `Startup_INT.pcc`, which replaces the base game's file
+      (`modding.md`).
     - The copy comes from the base folder, never a DLC, and must match `--vanilla-sha256`
       (the export manifest's hash), so a file a mod replaced is never copied.
     - An element `{ "keep": i }` copies element `i` of the game's event unchanged,

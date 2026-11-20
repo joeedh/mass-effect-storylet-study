@@ -345,6 +345,28 @@ means file order is deciding.
 - **Fix:** `pnpm format` runs prettier twice, and neither script uses `--cache` (it saved
   nothing: about 2 s either way). The fork's non-idempotence is still there.
 
+### A package copied over a base-game file has the wrong size in the TOC
+
+- **Symptom:** none seen, but a risk. A package the tool rewrites is a few bytes larger or
+  smaller than the game's (LE2 `Startup_INT.pcc` 37 smaller, LE1 `BIOC_Materials.pcc` 93
+  larger), and the base `PCConsoleTOC.bin` still lists the old size.
+- **Cause:** a hand copy skips Mod Manager's AutoTOC. Its entries are
+  `u16 entrySize, u16 flags, i32 size, 20-byte SHA-1, name`, and the name is the path from
+  the game folder (`BioGame\CookedPCConsole\Startup_INT.pcc`).
+- **Fix:** ship base-game files through Mod Manager. For a test, set the entry's size,
+  after checking the old one, and restore the backed-up TOC afterwards. In LE1, with a DLC
+  copy of the same name installed, AutoTOC drops the base file's entry altogether.
+
+### Deleting an LE2 mod left its lines in the generated config
+
+- **Symptom:** after a DLC mod is deleted, `BioGame\Config\BIOEngine.ini` still lists its
+  startup packages and `BIOGame.ini` its `ConditionalClasses`.
+- **Cause:** LE2 merges each mounted DLC's config into the generated files and doesn't
+  take it out again when the DLC goes.
+- **Fix:** remove the lines naming the deleted mod. After step 9's LE2 run, that brought
+  both files back to their recorded sizes. A `SeekFreePCPaths` line naming the mod stays
+  (`modding.md`).
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

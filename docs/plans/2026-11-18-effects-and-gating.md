@@ -328,3 +328,16 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
     - `wrex-confrontation-marked` compiles to the change tested in game.
     - Left: step 9 (the LE2 and LE1 controls) and step 10 (the records, partly done with
       each step).
+- 2026-11-20: **step 9 done** (`2026-11-19-le2-le1-transitions.md`).
+    - LE2: a vanilla transition changes only by replacing the base `Startup_INT.pcc`. A
+      DLC copy is ignored.
+    - LE1: a DLC copy of `BIOC_Materials.pcc` changes it, as in LE3. A copy over the base
+      file isn't loaded while the mod is installed.
+    - In all three games a mod's own map adds ids but can't override a base one, and new
+      ids in it run.
+    - `storylet compile` accepts LE1 and LE2 change sets, and each README names that
+      game's package and route. The four control changes compile to the inputs tested in
+      game.
+    - No story-level change was made in LE2 or LE1; the plan left that to the user.
+    - Step 10's records are done for every step: `docs/compiling.md`, `docs/modding.md`,
+      `docs/gamedata.md` and `docs/debugging.md`.

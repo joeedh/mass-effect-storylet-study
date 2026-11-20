@@ -398,21 +398,29 @@ transitions:
     - an effect equal to the game's element, which would claim a change it doesn't make;
     - a transition whose bound content differs from the game's (the check above), unless
       `force: true`;
-    - in LE3, a transition defined only in an official DLC's startup package. The route
-      changes the base game's map, in `SFXGameInfoSP_SF.pcc`.
-    - LE1 and LE2 change sets, until those games have a proven route.
+    - a transition defined anywhere but the base game's map: an official DLC's startup
+      package, or LE1's Bring Down the Sky map. The route changes only the base map.
 - **What `compile` prints:** every caller of each changed transition (Kismet or
   conversation, with its package and argument), and every node bound to it, checked
   against the changed definition. A change usually makes the content's verdicts change
   too: that is information, not an error.
-- **Delivery.** The mod ships a copy of `SFXGameInfoSP_SF.pcc` built by the tool, under
-  the same name (`docs/modding.md`). Each copy holds the whole base map, so only one
-  transition-changing mod can be installed at a time. Changes that belong together go in
-  one change set.
+- **Delivery.** The tool builds a copy of the package holding the game's base map. Each
+  game's route was tested in game (`docs/modding.md`); the README says which:
+
+    | Game | Package                | The copy goes                                 |
+    | ---- | ---------------------- | --------------------------------------------- |
+    | LE1  | `BIOC_Materials.pcc`   | in a DLC mod's `CookedPCConsole` (autoloader) |
+    | LE2  | `Startup_INT.pcc`      | over the base game's file, in a basegame job  |
+    | LE3  | `SFXGameInfoSP_SF.pcc` | in a DLC mod's `CookedPCConsole`              |
+    - LE2's copy is English only.
+    - Each copy holds the whole base map, so only one transition-changing mod can be
+      installed at a time. Changes that belong together go in one change set.
 
 `wrex-confrontation-marked` compiles to the input tested in game (2026-11-19), and the
 package built from it is byte-identical to the tested one.
-`tests/transition-changes.test.ts` checks the input when `build/proof` is present.
+`tests/transition-changes.test.ts` checks the input when `build/proof` is present. It also
+replays step 9's four LE1 and LE2 control changes (2026-11-19 and 20), and each compiles
+to the input tested in game.
 
 ### Step 3's changes, replayed
 

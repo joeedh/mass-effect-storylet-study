@@ -7,8 +7,9 @@ import { loadCatalog } from '../src/meplot/catalog.ts';
 import { haveDatabases } from '../src/meplot/fetch.ts';
 import { haveGameData, loadGameData } from '../src/meplot/gamedata.ts';
 import type { GameData } from '../src/meplot/gamedata.ts';
+import type { Game } from '../src/meplot/plotstate.ts';
 import { catalogPlotIds, loadChangeSet, writeModSources } from '../src/storylet/compile/changes.ts';
-import { compileTransitions } from '../src/storylet/compile/transitions.ts';
+import { BASE_MAP, compileTransitions } from '../src/storylet/compile/transitions.ts';
 import type { CompiledTransition } from '../src/storylet/compile/transitions.ts';
 import { loadContent } from '../src/storylet/loader.ts';
 import type { Content } from '../src/storylet/model.ts';
@@ -40,6 +41,27 @@ function content(effects: string[] = ['me3.a = true']): Content {
   return c;
 }
 const CONTENT = content();
+
+/** The LE3 fixture as another game's export, its base map in that game's package. */
+function fixtureAs(game: Game): GameData {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'transition-fixture-'));
+  fs.cpSync(path.join(FIXTURE, 'le3'), path.join(dir, game), { recursive: true });
+  const rewrite = (file: string, edit: (text: string) => string): void => {
+    const p = path.join(dir, game, file);
+    fs.writeFileSync(p, edit(fs.readFileSync(p, 'utf8')), 'utf8');
+  };
+  rewrite('manifest.json', (t) => t.replace(/"game" *: *"le3"/, `"game": "${game}"`));
+  rewrite('transitions.json', (t) =>
+    t.replaceAll(
+      'CookedPCConsole/SFXGameInfoSP_SF.pcc',
+      `CookedPCConsole/${BASE_MAP[game].package}`,
+    ),
+  );
+  return loadGameData(dir, game);
+}
+
+/** Content with no storylets, for a game other than the fixture's own. */
+const empty = (prefix: string): Content => contentFrom(`game: ${prefix}\nstorylets: []\n`);
 
 function changeFile(yaml: string, name = 'test-change'): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'transition-changes-'));
@@ -219,7 +241,7 @@ describe('compiling transition changes', () => {
     [
       'a transition only a DLC defines',
       changeOf('me3.trans.9104', ['me3.bool.11 = false']),
-      /not the base game's SFXGameInfoSP_SF\.pcc/,
+      /not the base game's CookedPCConsole\/SFXGameInfoSP_SF\.pcc/,
     ],
     [
       'an effect the game already makes',
@@ -238,11 +260,32 @@ describe('compiling transition changes', () => {
     });
   }
 
-  test('refuses other games, and a missing export', () => {
-    assert.throws(
-      () => compile(changeOf('me2.trans.1', ['me2.bool.1 = true'])),
-      /only LE3 has a proven route/,
-    );
+  for (const [game, prefix] of [
+    ['le1', 'me1'],
+    ['le2', 'me2'],
+  ] as const) {
+    test(`compiles ${game} changes against its base map`, () => {
+      const data = fixtureAs(game);
+      const [t] = compile(
+        changeOf(`${prefix}.trans.9100`, [`${prefix}.bool.20 = true`]),
+        empty(prefix),
+        data,
+      );
+      assert.deepEqual(t!.input.at(-1), { type: 'bool', id: 20, value: true, useParam: false });
+      assert.throws(
+        () =>
+          compile(
+            changeOf(`${prefix}.trans.9104`, [`${prefix}.bool.11 = false`]),
+            empty(prefix),
+            data,
+          ),
+        (e: Error) =>
+          e.message.includes(`not the base game's CookedPCConsole/${BASE_MAP[game].package}`),
+      );
+    });
+  }
+
+  test('refuses a missing export', () => {
     assert.throws(
       () => compile(changeOf('me3.trans.9100', ['me3.bool.20 = true']), CONTENT, null),
       /needs the le3 game export/,
@@ -302,8 +345,32 @@ describe('compiling transition changes', () => {
       readme,
       /conversation +DLC\/DLC_EXAMPLE\/CookedPCConsole\/BioD_Example_LOC_INT\.pcc {2}\(argument 1\)/,
     );
-    assert.match(readme, /override-transitions le3 .* --vanilla-sha256 abc123/);
-    assert.match(readme, /only one transition-changing mod at\na time/);
+    assert.match(readme, /override-transitions le3 <ME3 game dir> .* --vanilla-sha256 abc123/);
+    assert.match(readme, /CookedPCConsole folder of a starter-kit DLC/);
+    assert.match(readme, /install only one transition-changing\nmod at a time/);
+  });
+
+  test('tells LE2 to replace the base file, and LE1 to use the autoloader', () => {
+    const readmeFor = (game: 'le1' | 'le2', prefix: string): string => {
+      const c = empty(prefix);
+      const changes = loadChangeSet(
+        changeFile(changeOf(`${prefix}.trans.9100`, [`${prefix}.bool.20 = true`])),
+        c,
+      );
+      const data = fixtureAs(game);
+      const compiled = compileTransitions(changes.transitions, game, false, c, same, data);
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'transition-mod-'));
+      writeModSources(changes, [], dir, compiled, 'abc123');
+      return fs.readFileSync(path.join(dir, 'README.txt'), 'utf8');
+    };
+    const le2 = readmeFor('le2', 'me2');
+    assert.match(le2, /override-transitions le2 <ME2 game dir>/);
+    assert.match(le2, /basegame job, replacing\nBioGame\/CookedPCConsole\/Startup_INT\.pcc/);
+    assert.match(le2, /Only the English/);
+    assert.doesNotMatch(le2, /starter-kit DLC/);
+    const le1 = readmeFor('le1', 'me1');
+    assert.match(le1, /CookedPCConsole\/BIOC_Materials\.pcc in the CookedPCConsole folder/);
+    assert.match(le1, /autoloader/);
   });
 });
 
@@ -355,5 +422,59 @@ describe(
         ['same', 'game also does'],
       );
     });
+  },
+);
+
+const ROUTES = (game: Game): string => path.join(ROOT, 'build', 'proof', game, 'transition-routes');
+const CONTROLS = [
+  ['le2', 'me2', 'A', 106, 3876],
+  ['le2', 'me2', 'C', 108, 3879],
+  ['le1', 'me1', 'A', 208, 3903],
+  ['le1', 'me1', 'C', 217, 3912],
+] as const;
+
+describe(
+  "step 9's control inputs, replayed",
+  {
+    skip:
+      haveDatabases(PLOTDB) &&
+      (['le1', 'le2'] as const).every((g) => haveGameData(GAMEDATA, g) && fs.existsSync(ROUTES(g)))
+        ? false
+        : 'needs plot databases, the le1 and le2 exports and build/proof',
+  },
+  () => {
+    // Loaded in the tests, so a skipped suite reads nothing.
+    let loaded: { all: Content; canonical: (r: string) => string } | undefined;
+    const real = (): { all: Content; canonical: (r: string) => string } => {
+      if (loaded === undefined) {
+        const plot = catalogPlotIds(loadCatalog(PLOTDB));
+        loaded = {
+          all      : loadContent(path.join(ROOT, 'content')),
+          canonical: (r) => plot.canonical(r),
+        };
+      }
+      return loaded;
+    };
+    for (const [game, prefix, probe, id, marker] of CONTROLS) {
+      test(`${game} ${probe}: ${prefix}.trans.${id} compiles to the input tested in game`, () => {
+        const { all, canonical } = real();
+        const changes = loadChangeSet(
+          changeFile(changeOf(`${prefix}.trans.${id}`, [`${prefix}.bool.${marker} = true`])),
+          all,
+        );
+        const [t] = compileTransitions(
+          changes.transitions,
+          changes.game,
+          changes.force,
+          all,
+          canonical,
+          loadGameData(GAMEDATA, game),
+        );
+        const tested = JSON.parse(
+          fs.readFileSync(path.join(ROUTES(game), probe, 'input.json'), 'utf8'),
+        ) as unknown;
+        assert.deepEqual([{ id: t!.id, elements: t!.input }], tested);
+      });
+    }
   },
 );

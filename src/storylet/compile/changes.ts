@@ -31,7 +31,7 @@ import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
-import { BASE_MAP_PACKAGE, parseTransitionChanges } from './transitions.ts';
+import { BASE_MAP, parseTransitionChanges } from './transitions.ts';
 import type { CompiledTransition, TransitionChange } from './transitions.ts';
 import { parseGameText } from './lifted.ts';
 import { CompileError, catalogIdMap, fromExpr } from './tree.ts';
@@ -225,7 +225,10 @@ export function writeModSources(
   if (transitions.length > 0) {
     const input = transitions.map((t) => ({ id: t.id, elements: t.input }));
     write('transitions-input.json', JSON.stringify(input, null, 2) + '\n');
-    const hash = baseMapSha256 ?? '<the le3 export manifest has no hash for it: re-export first>';
+    const { package: pkg, route } = BASE_MAP[changes.game];
+    const hash =
+      baseMapSha256 ?? `<the ${changes.game} export manifest has no hash for it: re-export first>`;
+    const dirName = { le1: 'ME1', le2: 'ME2', le3: 'ME3' }[changes.game];
     lines.push(
       'Transitions changed, with every caller (each one runs the changed version):',
       ...transitions.flatMap((t) => [
@@ -236,13 +239,24 @@ export function writeModSources(
         ),
       ]),
       '',
-      `Build the copy of ${BASE_MAP_PACKAGE} with me-gamedata-export (docs/gamedata.md):`,
-      `  GameDataExport override-transitions le3 <ME3 game dir> transitions-input.json CookedPCConsole --vanilla-sha256 ${hash}`,
+      `Build the copy of ${pkg} with me-gamedata-export (docs/gamedata.md):`,
+      `  GameDataExport override-transitions ${changes.game} <${dirName} game dir> transitions-input.json CookedPCConsole --vanilla-sha256 ${hash}`,
       '',
-      `Then put CookedPCConsole/${BASE_MAP_PACKAGE} in the CookedPCConsole folder of a starter-kit DLC`,
-      `mod named ${folder} (mount priority above 4000) and install it with Mod Manager. The`,
-      'mod ships the whole base transition map, so install only one transition-changing mod at',
-      'a time: put changes that belong together in one change set.',
+      ...(route === 'dlc'
+        ? [
+            `Then put CookedPCConsole/${pkg} in the CookedPCConsole folder of a starter-kit DLC`,
+            `mod named ${folder}${changes.game === 'le3' ? ' (mount priority above 4000)' : ''} and install it with Mod Manager.`,
+            ...(changes.game === 'le1'
+              ? ["LE1 mounts DLC mods through Mod Manager's autoloader ASI."]
+              : []),
+          ]
+        : [
+            `Then ship CookedPCConsole/${pkg} in a Mod Manager mod's basegame job, replacing`,
+            `BioGame/CookedPCConsole/${pkg}. A copy in a DLC mod is ignored. Only the English`,
+            'startup file is changed: a game set to another language loads its own Startup_<lang>.pcc.',
+          ]),
+      'The copy holds the whole base transition map, so install only one transition-changing',
+      'mod at a time: put changes that belong together in one change set.',
       '',
     );
   }

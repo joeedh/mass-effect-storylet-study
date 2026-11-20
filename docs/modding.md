@@ -111,6 +111,22 @@ and the fix is to restore the game files and reinstall in order.
     - Mod Manager installs its own autoload ASI (`LE1AutoloadEnabler-v13.asi`) even when
       another build of the autoloader is already there, and creates `BioGame\DLC` with a
       `LoadOrder.Txt` that still lists a deleted mod.
+- **Transitions** are in `BIOC_Materials.pcc` (`PlotManagerAuto.StateTransitionMap`), and
+  Bring Down the Sky's in `PlotManagerAutoDLC_UNC.pcc`, registered in the base
+  `Autoload.ini`.
+- **A DLC mod changes a vanilla transition by shipping its own copy of
+  `BIOC_Materials.pcc`,** as in LE3 (proved in game, 2026-11-20;
+  `plans/2026-11-19-le2-le1-transitions.md`).
+    - The mount goes through the autoloader. Its log,
+      `Binaries\Win64\Logs\AutoloadEnabler.log`, names each mod's `AutoLoad.ini` it found
+      and mounted.
+    - A copy over the base game's own file isn't loaded while the mod is installed. On
+      install, Mod Manager's AutoTOC rebuilt LE1's single TOC with the DLC's copy and no
+      entry for the base one.
+    - A mod's own map (the starter kit's "Add PlotManager data", in
+      `PlotManagerAutoDLC_<name>.pcc`, registered in its `AutoLoad.ini`) can add ids but
+      not override a base one, as in LE3.
+    - `BioTransition <id> <argument>` works in LE1 too, including for a DLC map's new ids.
 - The LE1 Community Patch changes many shared files. Most LE1 mods have to stay compatible
   with it, and it publishes technical notes for mod authors.
 
@@ -144,7 +160,18 @@ and the fix is to restore the game files and reinstall in order.
 - Before Plot Manager Sync, new conditionals needed a hand-built Startup package with some
   hex editing. Legendary Explorer's script editor can now add them directly to the
   `BioAutoConditionals` class.
-- Transitions are in `Startup_INT.pcc` (original-ME2 file name; verify in LE2).
+- **Transitions** are in `Startup_INT.pcc` (`PlotManagerAuto.StateTransitionMap`), and in
+  each official DLC's `Startup_*_INT.pcc`. Each language has its own `Startup_<lang>.pcc`
+  with its own copy of the map.
+- **A vanilla transition changes only by replacing the base `Startup_INT.pcc`** (proved in
+  game, 2026-11-19; `plans/2026-11-19-le2-le1-transitions.md`).
+    - A copy of `Startup_INT.pcc` in a DLC mod is ignored, unlike LE3 and LE1. A mod's own
+      map can add ids but not override a base one.
+    - Shipping it means a Mod Manager basegame job (or a merge mod), which also updates
+      the base TOC. The test copied the file in by hand and set its size in
+      `BioGame\PCConsoleTOC.bin`.
+    - Only the English file was tested. A game set to another language loads its own
+      `Startup_<lang>.pcc`.
 
 ### LE3
 
