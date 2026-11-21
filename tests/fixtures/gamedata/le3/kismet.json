@@ -87,7 +87,7 @@
           "name"  : "Sub",
           "class" : "Sequence",
           "parent": 0,
-          "out"   : [{ "name": "Done", "links": [[9, 0]] }],
+          "out"   : [{ "name": "Out", "links": [[9, 0]] }],
           "in"    : ["In"],
           "vars"  : [{ "name": "Count", "refs": [19] }]
         },
@@ -95,7 +95,6 @@
           "name"  : "SeqEvent_SequenceActivated_0",
           "class" : "SeqEvent_SequenceActivated",
           "parent": 5,
-          "props" : { "InputLabel": "In" },
           "out"   : [{ "name": "Out", "links": [[7, 0]] }]
         },
         {
@@ -113,7 +112,6 @@
           "name"  : "SeqAct_FinishSequence_0",
           "class" : "SeqAct_FinishSequence",
           "parent": 5,
-          "props" : { "OutputLabel": "Done" },
           "in"    : ["In"]
         },
         {

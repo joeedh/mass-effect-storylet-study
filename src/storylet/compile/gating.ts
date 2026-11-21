@@ -207,6 +207,8 @@ export function nodeGatesReport(g: NodeGates): string {
     `${g.node}: ${g.transitions.join(', ') || 'no transitions'}; ${g.callers} caller${g.callers === 1 ? '' : 's'}${g.capped ? ' (some paths cut)' : ''}`,
   ];
   if (g.rows.length === 0) lines.push('  no checks found');
+  // Opaque branches at different sites read the same; one line each, with a count.
+  const shown = new Map<string, number>();
   for (const r of g.rows) {
     const where = r.everywhere ? 'every path' : 'some paths';
     const what = showCheck(r.check);
@@ -233,8 +235,10 @@ export function nodeGatesReport(g: NodeGates): string {
       default:
         detail = 'not a plot check, not compilable';
     }
-    lines.push(`  ${where.padEnd(10)}  ${what.padEnd(28)}  ${detail}`);
+    const line = `  ${where.padEnd(10)}  ${what.padEnd(28)}  ${detail}`;
+    shown.set(line, (shown.get(line) ?? 0) + 1);
   }
+  for (const [line, n] of shown) lines.push(n === 1 ? line : `${line} (${n} sites)`);
   if (g.stops.length > 0) lines.push(`  stops: ${g.stops.join('; ')}`);
   const lift = liftingCommand(g);
   if (lift !== null) lines.push(`  to lift the conditionals on every path: ${lift}`);

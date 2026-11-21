@@ -10,7 +10,7 @@ import {
   showStop,
   tidy,
 } from '../src/meplot/gates.ts';
-import type { Check, Path } from '../src/meplot/gates.ts';
+import type { Check, Path, Stop } from '../src/meplot/gates.ts';
 import { graphsOf, haveGraphs } from '../src/meplot/graphs.ts';
 import { loadCatalog } from '../src/meplot/catalog.ts';
 import type { Catalog } from '../src/meplot/catalog.ts';
@@ -130,6 +130,27 @@ describe('gate finder, on the fixture graphs', () => {
       p(c(1, true)),
     ]);
     assert.deepEqual(show(out), ['cond 1']);
+  });
+
+  test('paths: a repeat keeps its stop; past the cap, the rest keep the checks they share', () => {
+    const site = { file: 'f', node: 'n' };
+    const c = (id: number): Check => ({ k: 'conditional', id, argument: null, holds: true, site });
+    const at = (what: string): Stop => ({ k: 'event', what, site });
+    const repeats = tidy([
+      { checks: [c(1)], stops: [at('A')], runs: [] },
+      { checks: [c(1)], stops: [at('B')], runs: [] },
+      { checks: [c(1)], stops: [at('A')], runs: [] },
+    ]);
+    assert.deepEqual(show(repeats), ['cond 1 & event: A & event: B']);
+    const many = tidy(
+      Array.from({ length: 60 }, (_, i) => ({
+        checks: [c(1), c(100 + i)],
+        stops : [],
+        runs  : [],
+      })),
+    );
+    assert.equal(many.length, 48);
+    assert.deepEqual(show(many.slice(-1)), ['cond 1 & limit: 13 more paths']);
   });
 
   test('the report', () => {
@@ -278,6 +299,21 @@ describe(
       const hop = f.hop(gate).find((h) => h.reads === 'bool.5331');
       assert.equal(hop?.setter, 3667);
       assert.ok(hop.gate.callers.every((c) => c.necessary.map(showCheck).includes('cond 1065')));
+    });
+
+    // Step 8's run: on level load the docking bay checks 671 and starts Anderson's action
+    // station; the conversation starts when the station is interrupted, by a sequence that
+    // finishes by its default "Out" label, which isn't exported.
+    test("LE1 3548 (Zhu's Hope): 671 on every path, the docking bay's level load a start", () => {
+      const gate = new GateFinder(loadGameData(GAMEDATA, 'le1')).transition(3548);
+      for (const c of gate.callers) {
+        assert.deepEqual(c.necessary.map(showCheck), ['cond 671']);
+        const stops = c.paths.flatMap((p) => p.stops);
+        const bay = (s: Stop): boolean =>
+          s.what === 'SeqEvent_LevelLoaded' && /STA30_02A_DSG\.pcc$/.test(s.site?.file ?? '');
+        assert.ok(stops.some(bay));
+        assert.ok(stops.some((s) => s.what === 're_sta20_UdinaSpeaks'));
+      }
     });
 
     test('LE2 3568 (the Collector Ship message): not 737 and 738, after re_PreCritIM', () => {

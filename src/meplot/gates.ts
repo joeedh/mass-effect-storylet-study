@@ -26,7 +26,12 @@
  *
  * Paths are tidied at every object (`tidy`): repeated checks merged, contradictory paths
  * dropped, a path whose checks include another's dropped, and at most MAX_PATHS kept, the
- * rest named by a `limit` stop. A cycle is cut where it closes.
+ * rest standing as one path with a `limit` stop and the checks they share.
+ *
+ * A cycle is cut where it closes. A walk cut short that way is memoized only once the
+ * walk it closed on is done; until then it is reused inside that walk only, so a node's
+ * paths don't depend on which node was asked about first, but inside one walk a route
+ * through a cycle can still be missed.
  */
 import { parseGameText } from '../storylet/compile/lifted.ts';
 import { usesArgument } from '../storylet/compile/tree.ts';
@@ -184,10 +189,12 @@ function opposite(c: Check): string | null {
 /**
  * Tidy a set of paths: one copy of each check per path, contradictory paths dropped,
  * paths with the same checks and runs merged, a path whose checks include another's
- * dropped (it adds nothing to the OR), and at most MAX_PATHS kept.
+ * dropped (it adds nothing to the OR), and at most MAX_PATHS kept. The last one kept then
+ * stands for the rest, with the checks they all share. A path dropped or merged gives its
+ * stops to the path that stays, so every start is still listed.
  */
 export function tidy(paths: readonly Path[]): Path[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const tidy: { path: Path; keys: Set<string>; runs: string }[] = [];
   for (const p of paths) {
     const keys = new Set<string>();
@@ -204,28 +211,51 @@ export function tidy(paths: readonly Path[]): Path[] {
     if (impossible) continue;
     const runs = p.runs.map((r) => `${r.id}(${r.argument ?? ''})`).join(',');
     const key = `${[...keys].sort().join('&')}|${runs}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const at = seen.get(key);
+    if (at !== undefined) {
+      // A repeat reached from somewhere else: keep where it starts, or that route is lost.
+      const t = tidy[at]!;
+      tidy[at] = { ...t, path: { ...t.path, stops: mergeStops(t.path.stops, p.stops) } };
+      continue;
+    }
+    seen.set(key, tidy.length);
     tidy.push({ path: { ...p, checks }, keys, runs });
   }
   tidy.sort((a, b) => a.keys.size - b.keys.size);
   const kept: typeof tidy = [];
   for (const t of tidy) {
-    const absorbed = kept.some(
+    const by = kept.findIndex(
       (k) =>
         k.runs === t.runs && k.keys.size <= t.keys.size && [...k.keys].every((x) => t.keys.has(x)),
     );
-    if (!absorbed) kept.push(t);
+    if (by < 0) {
+      kept.push(t);
+      continue;
+    }
+    // It adds nothing to the OR, but where it starts is still a start.
+    const k = kept[by]!;
+    kept[by] = { ...k, path: { ...k.path, stops: mergeStops(k.path.stops, t.path.stops) } };
   }
   const out = kept.map((t) => t.path);
   if (out.length <= MAX_PATHS) return out;
   const head = out.slice(0, MAX_PATHS - 1);
+  const cut = kept.slice(MAX_PATHS - 1);
   head.push({
-    checks: [],
-    stops : [{ k: 'limit', what: `${out.length - head.length} more paths` }],
+    checks: cut[0]!.path.checks.filter((c) => cut.every((t) => t.keys.has(meaning(c)))),
+    stops: cut.reduce<Stop[]>(
+      (s, t) => mergeStops(s, t.path.stops),
+      [{ k: 'limit', what: `${cut.length} more paths` }],
+    ),
     runs  : [],
   });
   return head;
+}
+
+/** Two paths' stops, without repeats. */
+function mergeStops(a: readonly Stop[], b: readonly Stop[]): Stop[] {
+  const key = (s: Stop): string => `${s.k}|${s.what}|${s.site?.file ?? ''}|${s.site?.node ?? ''}`;
+  const have = new Set(a.map(key));
+  return [...a, ...b.filter((s) => !have.has(key(s)))];
 }
 
 /** Raw plot ids as refs (`me1.int.36`), so game code parses without the catalog. */
@@ -305,7 +335,12 @@ export class GateFinder {
   readonly #ids: IdMap;
   readonly #kismetMemo = new Map<string, Path[]>();
   readonly #lineMemo = new Map<string, Path[]>();
-  readonly #active = new Set<string>();
+  /** The walks in progress, each with its depth on the stack. */
+  readonly #active = new Map<string, number>();
+  /** The shallowest walk in progress that a cycle has come back to, in this subtree. */
+  #cycleTo = Infinity;
+  /** Cut-short results, reused only until the outermost walk is done. */
+  readonly #partial = new Map<string, Path[]>();
   readonly #trees = new Map<number, Tree | null>();
 
   constructor(data: GameData, graphs: Graphs = graphsOf(data)) {
@@ -419,31 +454,57 @@ export class GateFinder {
 
   /** Every path that arrives at object `i` (before it runs). */
   #into(pkg: KismetPackage, i: number): Path[] {
-    const key = `k ${pkg.file}#${i}`;
-    const hit = this.#kismetMemo.get(key);
+    return this.#walk(this.#kismetMemo, `k ${pkg.file}#${i}`, () => {
+      if (DEBUG.test(pkg.path(i))) return [];
+      const o = pkg.objects[i]!;
+      if (isEvent(o)) return tidy(this.#origin(pkg, i, o));
+      return tidy(pkg.incoming(i).flatMap((l) => this.#via(pkg, l.from, l.out)));
+    });
+  }
+
+  /**
+   * A memoized walk. A walk that comes back to one still in progress gets no paths from
+   * it, so a result cut short that way is only memoized once the walk it came back to is
+   * done: memoized earlier, a later caller from elsewhere would get the cut-short paths.
+   */
+  #walk(memo: Map<string, Path[]>, key: string, compute: () => Path[]): Path[] {
+    const hit = memo.get(key) ?? this.#partial.get(key);
     if (hit !== undefined) return hit;
-    if (this.#active.has(key)) return [];
-    if (DEBUG.test(pkg.path(i))) return [];
-    this.#active.add(key);
-    const o = pkg.objects[i]!;
-    let paths: Path[];
-    if (isEvent(o)) paths = this.#origin(pkg, i, o);
-    else paths = pkg.incoming(i).flatMap((l) => this.#via(pkg, l.from, l.out));
-    this.#active.delete(key);
-    const out = tidy(paths);
-    this.#kismetMemo.set(key, out);
+    const at = this.#active.get(key);
+    if (at !== undefined) {
+      this.#cycleTo = Math.min(this.#cycleTo, at);
+      return [];
+    }
+    const depth = this.#active.size;
+    const outer = this.#cycleTo;
+    this.#active.set(key, depth);
+    this.#cycleTo = Infinity;
+    let out: Path[];
+    try {
+      out = compute();
+    } finally {
+      this.#active.delete(key);
+    }
+    const low = this.#cycleTo;
+    this.#cycleTo = Math.min(outer, low);
+    if (low >= depth) memo.set(key, out);
+    else this.#partial.set(key, out);
+    if (depth === 0) this.#partial.clear();
     return out;
   }
 
   /** Paths that leave object `from` by its output `out`. */
   #via(pkg: KismetPackage, from: number, out: string): Path[] {
     const o = pkg.objects[from]!;
-    // Out of a child sequence: from its finish ops with that label.
+    // Out of a child sequence: from its finish ops with that label. A label left at its
+    // default isn't exported.
     if (o.class === 'Sequence' || o.class === 'SequenceReference') {
       const inner = o.class === 'SequenceReference' ? o.props?.oSequenceReference : from;
       if (typeof inner !== 'number') return [];
       return pkg.objects.flatMap((x, j) =>
-        x.class === 'SeqAct_FinishSequence' && x.parent === inner && x.props?.OutputLabel === out
+        x.class === 'SeqAct_FinishSequence' &&
+        x.parent === inner &&
+        (x.props?.OutputLabel ?? 'Out') === out
           ? this.#into(pkg, j)
           : [],
       );
@@ -579,7 +640,7 @@ export class GateFinder {
     const site: Site = { file: pkg.file, node: pkg.node(i) };
     if (o.class === 'SeqEvent_SequenceActivated' && o.parent !== undefined) {
       const seq = o.parent;
-      const label = o.props?.InputLabel;
+      const label = o.props?.InputLabel ?? 'In';
       const s = pkg.objects[seq]!;
       const input = (s.in ?? []).findIndex((n) => n === label);
       const users = [seq, ...this.#referencesTo(pkg, seq)];
@@ -643,11 +704,12 @@ export class GateFinder {
 
   /** Every path to a conversation line, from the Kismet that starts the conversation. */
   #line(conv: Conversation, kind: 'entry' | 'reply', index: number): Path[] {
-    const key = `c ${conv.path}|${kind}|${index}`;
-    const hit = this.#lineMemo.get(key);
-    if (hit !== undefined) return hit;
-    if (this.#active.has(key)) return [];
-    this.#active.add(key);
+    return this.#walk(this.#lineMemo, `c ${conv.path}|${kind}|${index}`, () =>
+      tidy(this.#lineFrom(conv, kind, index)),
+    );
+  }
+
+  #lineFrom(conv: Conversation, kind: 'entry' | 'reply', index: number): Path[] {
     const site = (k: 'entry' | 'reply', i: number): Site => ({
       file : conv.copies[0]!.file,
       node : `${conv.copies[0]!.package}.${conv.path}`,
@@ -660,7 +722,7 @@ export class GateFinder {
       const c = lineCheck(l, site(k, i), !order, order);
       return [c.k === 'conditional' ? { ...c, argument: this.#argFor(c.id, c.argument) } : c];
     };
-    let paths: Path[] = [];
+    const paths: Path[] = [];
     if (kind === 'reply') {
       conv.entries.forEach((e, i) => {
         if (!e.next.includes(index)) return;
@@ -689,9 +751,6 @@ export class GateFinder {
         }
       });
     }
-    this.#active.delete(key);
-    paths = tidy(paths);
-    this.#lineMemo.set(key, paths);
     return paths;
   }
 
