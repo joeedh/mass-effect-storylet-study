@@ -361,7 +361,9 @@ export function conditionReach(
   }
   return {
     lines        : conv.length,
-    conversations: new Set(conv.map((u) => `${u.file}|${u.node ?? ''}`)).size,
+    // A conversation by its path, without the package: LE1 ships the same one in several.
+    conversations: new Set(conv.map((u) => (u.node ?? '').slice((u.node ?? '').indexOf('.') + 1)))
+      .size,
     kismet       : sites.filter((u) => u.context === 'kismet').length,
     packages     : [...new Set(sites.map((u) => u.file.split('/').pop()!))].sort(),
     gates,

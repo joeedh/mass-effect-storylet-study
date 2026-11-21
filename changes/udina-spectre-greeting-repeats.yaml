@@ -1,0 +1,10 @@
+# Step 6b's in-game gating change (docs/plans/2026-11-20-gating.md, step 8). Udina greets
+# a new Spectre once, in the docking bay: the scene and its conversation's first entry check
+# 671, that Shepard is a Spectre and Udina hasn't mentioned it (bool 3948, which that entry
+# sets). Dropping the second term replays the scene, and Zhu's Hope's start (3548, on the
+# same path), every time the docking bay loads. 672 repeats these terms; it has no usages.
+# This is a test, not a mod to play with: each replay clears the World_Progress Last_Done
+# flags, which Udina's later office greetings need, and pays out Paragon or Renegade again.
+conditions:
+  me1.feros.spectre_not_mentioned:
+    code: 'me1.bool.3916 == true'
