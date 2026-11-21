@@ -25,7 +25,7 @@ export interface LiftedRow {
   readonly name: string;
   readonly ref: string;
   readonly game: Game;
-  readonly verdict: Verdict | 'no export' | 'not in game' | 'error';
+  readonly verdict: Verdict | 'no export' | 'not in game' | 'error' | 'mod';
   readonly detail: string;
   /** Other conditionals in the game whose code contains this one's terms. */
   readonly copies: readonly number[];
@@ -91,6 +91,10 @@ export function checkLifted(
     } catch (e) {
       if (!(e instanceof CompileError)) throw e;
       row('error', `content code: ${e.message}`);
+      continue;
+    }
+    if (catalog.get(ref)?.mod === true) {
+      row('mod', 'owned by the mod: no game definition to compare with');
       continue;
     }
     const data = exports.get(game);

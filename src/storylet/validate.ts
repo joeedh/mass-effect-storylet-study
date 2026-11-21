@@ -8,6 +8,7 @@ import type { Effect, Node } from './expr.ts';
 import { ownEffects } from './model.ts';
 import type { Content } from './model.ts';
 import * as py from './pycompat.ts';
+import { modRangeErrors, registerModIds } from './modids.ts';
 
 export class Report {
   readonly errors: string[];
@@ -243,6 +244,8 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
 
   // catalog binding
   if (catalog !== null) {
+    registerModIds(catalog, content);
+    r.errors.push(...modRangeErrors(catalog, content));
     for (const cond of content.conditions.values()) {
       if (cond.ref === null || cond.ref === '') continue;
       const el = catalog.get(cond.ref);
@@ -252,6 +255,8 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
         );
         continue;
       }
+      // A mod's own conditional: no database code to compare with.
+      if (el.mod) continue;
       if (
         cond.path !== null &&
         cond.path !== '' &&

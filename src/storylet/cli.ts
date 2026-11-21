@@ -63,6 +63,7 @@ import { PyRandom } from './pyrandom.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 import { validate } from './validate.ts';
+import { registerModIds } from './modids.ts';
 
 const DEFAULT_OUTCOMES: readonly (readonly [string, string])[] = [
   [
@@ -98,9 +99,12 @@ const DEFAULT_OUTCOMES: readonly (readonly [string, string])[] = [
   ],
 ];
 
-async function catalogFor(required: boolean): Promise<Catalog | null> {
+/** The catalog, with the content's mod-owned ids in it (`modids.ts`). */
+async function catalogFor(required: boolean, content: Content): Promise<Catalog | null> {
   try {
-    return await getCatalog();
+    const catalog = await getCatalog();
+    registerModIds(catalog, content);
+    return catalog;
   } catch (e) {
     // network unavailable etc.
     if (required) throw e;
@@ -173,7 +177,7 @@ function build(): Command {
       ) => {
         const content = loadContent(cmd.optsWithGlobals<{ content: string }>().content);
         const rep = validate(content, {
-          catalog: o.catalog ? await catalogFor(false) : null,
+          catalog: o.catalog ? await catalogFor(false, content) : null,
           runs   : o.runs,
           compile: o.compile,
         });
@@ -283,7 +287,7 @@ function build(): Command {
           process.exitCode = 1;
           return;
         }
-        const catalog = await getCatalog();
+        const catalog = (await catalogFor(true, content))!;
         const engine = new Engine(content);
         const overrides = Object.fromEntries(
           o.set.map((s) => splitPair(s)).map(([k, v]) => [k, parseValue(v)]),
@@ -382,7 +386,7 @@ function build(): Command {
     .action(async (o: { output?: string }, cmd: Command) => {
       const content = loaded(cmd);
       if (content === null) return;
-      const md = coverageMarkdown(questCoverage(content, (await catalogFor(true))!));
+      const md = coverageMarkdown(questCoverage(content, (await catalogFor(true, content))!));
       if (o.output !== undefined) {
         fs.writeFileSync(o.output, md, 'utf8');
         console.log(`wrote ${o.output}`);
@@ -402,7 +406,7 @@ function build(): Command {
       async (o: { game?: string; catalog: boolean; json?: true; verbose?: true }, cmd: Command) => {
         const content = loaded(cmd);
         if (content === null) return;
-        const catalog = o.catalog ? await catalogFor(false) : null;
+        const catalog = o.catalog ? await catalogFor(false, content) : null;
         const holds = catalog === null ? prefixHolds : catalogHolds(catalog);
         const sub = filterGame(content, o.game);
         const items = classify(sub, holds).filter(
@@ -431,7 +435,7 @@ function build(): Command {
       if (content === null) return;
       try {
         const changes = loadChangeSet(userPath(file), content);
-        const catalog = (await catalogFor(true))!;
+        const catalog = (await catalogFor(true, content))!;
         const data = haveGameData(GAMEDATA, changes.game)
           ? loadGameData(GAMEDATA, changes.game)
           : null;

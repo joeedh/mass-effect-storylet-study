@@ -57,6 +57,14 @@ const SECTION_KIND: ReadonlyMap<string, string> = new Map([
   ['transitions', 'trans'],
 ]);
 const STATE_KINDS: ReadonlySet<string> = new Set(['bool', 'int', 'float']);
+// The element type a mod-owned element of each kind gets (see `Catalog.addModElement`).
+const MOD_TYPE: ReadonlyMap<string, number> = new Map([
+  ['bool', 5],
+  ['int', 13],
+  ['float', 14],
+  ['cond', 7],
+  ['trans', 9],
+]);
 const JOURNAL_TYPES: ReadonlySet<number> = new Set([10, 11, 12]);
 
 // Import regions inside LE3 (see the module comment): source game, plot id offset, element id offset.
@@ -84,6 +92,8 @@ export class Element {
   ref = '';
   canonical = '';
   importRegion: string | null = null;
+  /** Owned by a mod, declared by the content: in no plot database. */
+  mod = false;
   readonly children: number[] = [];
 
   constructor(
@@ -272,6 +282,7 @@ export class Catalog {
   readonly aliases = new Map<string, Element[]>();
   readonly anomalies: string[] = [];
   private readonly pathIndex = new Map<string, Element[]>();
+  private modCount = 0;
 
   constructor(dbs: ReadonlyMap<string, GameDB>) {
     this.dbs = dbs;
@@ -336,6 +347,42 @@ export class Catalog {
         }
       }
     }
+  }
+
+  /**
+   * Add an element a mod owns, so lookups treat it like a database element. It has no
+   * database entry, parent or code; its path is `label` (resolved as `<game>:<label>`). A ref
+   * that is already known is left as it is, and its element returned.
+   */
+  addModElement(ref: string, label: string): Element {
+    const known = this.byRef.get(ref);
+    if (known !== undefined) return known;
+    const parsed = parseRef(ref);
+    const type = parsed === null ? undefined : MOD_TYPE.get(parsed[1]);
+    if (parsed === null || type === undefined) throw new Error(`not a mod-owned ref: ${ref}`);
+    const [game, , pid] = parsed;
+    const el = new Element({
+      db : game,
+      eid: -(this.modCount + 1),
+      pid,
+      type,
+      label,
+      parentEid: 0,
+      section  : '',
+      sequence : 0,
+      subtype  : null,
+      code     : null,
+      argument : null,
+    });
+    this.modCount++;
+    el.path = label;
+    el.ref = ref;
+    el.canonical = ref;
+    el.mod = true;
+    this.byRef.set(ref, el);
+    const k = Catalog.pathKey(game, label);
+    this.pathIndex.set(k, [...(this.pathIndex.get(k) ?? []), el]);
+    return el;
   }
 
   // -- lookup -------------------------------------------------------------------------------------

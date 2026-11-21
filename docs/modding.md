@@ -231,6 +231,24 @@ and the fix is to restore the game files and reinstall in order.
 There is no official reserved range for modders. Mods claim unused plot and conditional
 IDs and publish them so others avoid them.
 
+This project's LE3 mods own these ids (declared in `content/campaign.yaml`, `mod_ids:`):
+
+| Kind                | Ids         | LE3's highest (database and export) |
+| ------------------- | ----------- | ----------------------------------- |
+| bools, ints, floats | 30000-30099 | bool 25139, int 11228, float 10076  |
+| conditionals        | 9000-9099   | 4232                                |
+| transitions         | 9000-9099   | 7416                                |
+
+- Checked 2026-11-21: nothing in the plot database or the game export uses an id in them
+  (`storylet validate` checks the database on every run), and no published LE3 mod range
+  found overlaps them. Published ranges are scattered: an LE2 mod uses bools 8400-8412 and
+  26000 and transitions 89999995-89999998.
+- LE3 keeps ints and floats in sparse maps and bools in a bit array, so these ids don't
+  grow a save.
+- A variable or condition bound into a range needs no plot-database entry. The tools add
+  it to the catalog as `Mod.<name>` (`src/storylet/modids.ts`), and `meplot lifted`
+  reports a mod's conditional as `mod`, with no game code to compare.
+
 ## What this means for this project
 
 - Running storylet content in-game would be a DLC mod. LE3 is the easiest target: a DLC

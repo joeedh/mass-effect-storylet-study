@@ -87,6 +87,7 @@ import {
   parsePlotState,
 } from './plotstate.ts';
 import type { Game, PlotState } from './plotstate.ts';
+import { registerModIds } from '../storylet/modids.ts';
 
 /** The catalog, fetching the plot databases first if they are missing. */
 export async function getCatalog(plotdb: string = PLOTDB): Promise<Catalog> {
@@ -434,7 +435,9 @@ function build() {
       if (o.emit !== undefined) {
         const dir = userPath(o.emit);
         fs.mkdirSync(dir, { recursive: true });
-        for (const [g, list] of contentEmissions(loadContent(CONTENT), cat)) {
+        const emitted = loadContent(CONTENT);
+        registerModIds(cat, emitted);
+        for (const [g, list] of contentEmissions(emitted, cat)) {
           const file = path.join(dir, `compile-input-${g}.json`);
           fs.writeFileSync(file, JSON.stringify(list, null, 2) + '\n', 'utf8');
           console.log(`wrote ${list.length} conditions to ${file}`);
@@ -447,6 +450,7 @@ function build() {
         );
       }
       const content = loadContent(CONTENT);
+      registerModIds(cat, content);
       const rows = checkLifted(content, cat, exports);
       console.log(liftedReport(rows));
       const bound = checkBindings(content, (r) => cat.canonical(r), exports);
@@ -568,6 +572,7 @@ async function reportContext(): Promise<ReportContext> {
     console.error(`(plot catalog unavailable: ${e instanceof Error ? e.message : String(e)})`);
   }
   const content = loadContent(CONTENT);
+  if (catalog !== null) registerModIds(catalog, content);
   return { catalog, names: contentNames(content.errors.length ? null : content) };
 }
 

@@ -19,6 +19,8 @@
  *       story.me1.paragon_points: {type: int, doc: ...}           # model-local state
  *       story.me2.sm.tech: {type: enum, values: [tali, legion]}   # (v2) enum
  *       me1.virmire.complete: me1.bool.5271                       # shorthand: just the ref
+ *     mod_ids:                  # plot ids a mod owns, per game; refs in them need no database entry
+ *       me3: {state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099]}
  *     storylets:
  *       - id: me1.virmire.the_choice
  *         requires: "a && b"          # or a list of clauses, ANDed
@@ -39,7 +41,7 @@ import type { DocumentOptions, ParseOptions, SchemaOptions, Tags } from 'yaml';
 import { ExprError, parse, parseEffect } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
 import { ALWAYS, Content, isVarType, makeCondition } from './model.ts';
-import type { Choice, Outcome, Storylet, VarDecl } from './model.ts';
+import type { Choice, IdRange, Outcome, Storylet, VarDecl } from './model.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 
@@ -302,8 +304,57 @@ function loadVar(name: string, rawSpec: unknown, source: string, errors: string[
   return decl;
 }
 
+/** `mod_ids:`: each game's mod-owned id ranges. */
+function loadModIds(doc: YMap, source: string, content: Content): void {
+  const raw = get(doc, 'mod_ids');
+  if (raw === undefined || raw === null) return;
+  const errors = content.errors;
+  if (!isMap(raw)) {
+    errors.push(`${source}: mod_ids must be a mapping of games`);
+    return;
+  }
+  for (const [game, spec] of Object.entries(raw)) {
+    const where = `${source}: mod_ids ${game}`;
+    if (!/^me[123]$/.test(game)) {
+      errors.push(`${where}: not a game`);
+      continue;
+    }
+    const prev = content.modRanges.get(game);
+    if (prev !== undefined) {
+      errors.push(`${where}: already declared in ${prev.source}`);
+      continue;
+    }
+    if (!isMap(spec)) {
+      errors.push(`${where}: must be a mapping`);
+      continue;
+    }
+    const unknown = Object.keys(spec).filter((k) => !['state', 'cond', 'trans'].includes(k));
+    if (unknown.length) errors.push(`${where}: unknown keys ${sortedKeys(unknown)}`);
+    const range = (key: string): IdRange | null => {
+      const v = get(spec, key);
+      if (
+        !Array.isArray(v) ||
+        v.length !== 2 ||
+        !v.every((n) => typeof n === 'number' && Number.isInteger(n) && n > 0) ||
+        (v[0] as number) > (v[1] as number)
+      ) {
+        errors.push(`${where}: ${key} must be [first, last], positive integers in order`);
+        return null;
+      }
+      return [v[0] as number, v[1] as number];
+    };
+    const state = range('state');
+    const cond = range('cond');
+    const trans = range('trans');
+    if (state !== null && cond !== null && trans !== null) {
+      content.modRanges.set(game, { state, cond, trans, source });
+    }
+  }
+}
+
 function loadDecls(doc: YMap, source: string, content: Content, traits: Map<string, YMap>): void {
   const errors = content.errors;
+  loadModIds(doc, source, content);
   for (const [name, spec] of expandSection(get(doc, 'vars'), `${source}: vars`, errors)) {
     const decl = loadVar(name, spec, source, errors);
     if (decl === null) continue;

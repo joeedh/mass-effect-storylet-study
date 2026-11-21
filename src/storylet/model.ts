@@ -139,8 +139,21 @@ export function storyletChoice(st: Storylet, cid: string): Choice {
   return c;
 }
 
+/** Plot ids a mod owns, inclusive: `[first, last]`. */
+export type IdRange = readonly [number, number];
+
+/** One game's mod-owned id ranges (`mod_ids:`): plot variables, conditionals, transitions. */
+export interface ModRanges {
+  readonly state: IdRange;
+  readonly cond: IdRange;
+  readonly trans: IdRange;
+  readonly source: string;
+}
+
 export class Content {
   readonly vars = new Map<string, VarDecl>();
+  /** Game (`me3`) to the ids its mod owns, which have no plot-database entry. */
+  readonly modRanges = new Map<string, ModRanges>();
   readonly conditions = new Map<string, ConditionDecl>();
   readonly storylets = new Map<string, Storylet>();
   readonly byRef = new Map<string, VarDecl>();
@@ -160,6 +173,7 @@ export class Content {
     for (const [k, v] of this.vars) sub.vars.set(k, v);
     for (const [k, v] of this.conditions) sub.conditions.set(k, v);
     for (const [k, v] of this.byRef) sub.byRef.set(k, v);
+    for (const [k, v] of this.modRanges) sub.modRanges.set(k, v);
     sub.errors.push(...this.errors);
     for (const [k, v] of this.storylets) if (keep(v)) sub.storylets.set(k, v);
     return sub;

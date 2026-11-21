@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { loadCatalog } from '../src/meplot/catalog.ts';
+import { haveDatabases } from '../src/meplot/fetch.ts';
+import { catalogHolds } from '../src/storylet/compile/analyze.ts';
+import { checkLifted } from '../src/storylet/compile/lifted.ts';
+import { catalogIdMap } from '../src/storylet/compile/tree.ts';
+import { Engine, State } from '../src/storylet/engine.ts';
+import { isModRef, registerModIds } from '../src/storylet/modids.ts';
+import { careerPatch } from '../src/storylet/plotpatch.ts';
+import { validate } from '../src/storylet/validate.ts';
+import { ROOT, contentFrom } from './helpers.ts';
+
+const PLOTDB = path.join(ROOT, 'build', 'plotdb');
+const noDb = haveDatabases(PLOTDB)
+  ? false
+  : 'run `pnpm meplot fetch` to enable plot-database tests';
+
+const RANGES = `
+  mod_ids:
+    me3: {state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099]}
+`;
+
+const MOD = `${RANGES}
+  game: me3
+  vars:
+    me3.mod.mail: {ref: me3.int.30000, doc: "A mod's mail state."}
+  conditions:
+    me3.mod.time_for_mail:
+      ref: me3.cond.9000
+      code: 'me3.int.30000 == 0 && me3.bool.17789 == true'
+  storylets:
+    - id: me3.mod.mail_arrives
+      requires: 'me3.mod.time_for_mail'
+      effects: ['me3.mod.mail = 1']
+`;
+
+describe('mod-owned ids', () => {
+  it('loads the ranges, and tells refs in them apart', () => {
+    const content = contentFrom(MOD);
+    assert.deepEqual(content.errors, []);
+    const r = content.modRanges.get('me3')!;
+    assert.deepEqual(
+      [r.state, r.cond, r.trans],
+      [
+        [30000, 30099],
+        [9000, 9099],
+        [9000, 9099],
+      ],
+    );
+    assert.ok(isModRef(content, 'me3.int.30000'));
+    assert.ok(isModRef(content, 'me3.bool.30099'));
+    assert.ok(isModRef(content, 'me3.cond.9000'));
+    assert.ok(!isModRef(content, 'me3.int.30100'));
+    assert.ok(!isModRef(content, 'me3.cond.216'));
+    assert.ok(!isModRef(content, 'me2.int.30000'), 'me2 claims no range');
+  });
+
+  it('rejects malformed and repeated ranges', () => {
+    const bad = contentFrom(`
+      mod_ids:
+        me3: {state: [30099, 30000], cond: [9000], trans: [9000, 9099], extra: 1}
+        me4: {state: [1, 2], cond: [1, 2], trans: [1, 2]}
+    `);
+    const msgs = bad.errors.join('\n');
+    assert.match(msgs, /mod_ids me3: unknown keys/);
+    assert.match(msgs, /mod_ids me3: state must be \[first, last\]/);
+    assert.match(msgs, /mod_ids me3: cond must be \[first, last\]/);
+    assert.match(msgs, /mod_ids me4: not a game/);
+    assert.equal(bad.modRanges.size, 0);
+  });
+
+  it('validates against the plot database', { skip: noDb }, () => {
+    const content = contentFrom(MOD);
+    const catalog = loadCatalog(PLOTDB);
+    const rep = validate(content, { catalog, runs: 0 });
+    assert.deepEqual(rep.errors, []);
+
+    // A range that holds database ids, and a ref outside every range.
+    const clash = contentFrom(`
+      mod_ids:
+        me3: {state: [25100, 25200], cond: [9000, 9099], trans: [9000, 9099]}
+      vars:
+        me3.stray: me3.int.40000
+    `);
+    const errs = validate(clash, { catalog: loadCatalog(PLOTDB), runs: 0 }).errors.join('\n');
+    assert.match(errs, /mod_ids me3: me3\.bool\.25139 .* is in the range/);
+    assert.match(errs, /me3\.int\.40000 not in plot database/);
+  });
+
+  it('makes a mod ref resolve everywhere the catalog is asked', { skip: noDb }, () => {
+    const content = contentFrom(MOD);
+    const catalog = loadCatalog(PLOTDB);
+    registerModIds(catalog, content);
+    registerModIds(catalog, content); // twice is harmless
+
+    const el = catalog.get('me3.int.30000')!;
+    assert.equal(el.mod, true);
+    assert.equal(el.path, 'Mod.me3.mod.mail');
+    assert.deepEqual(
+      catalog.resolvePath('me3:Mod.me3.mod.mail').map((e) => e.ref),
+      ['me3.int.30000'],
+    );
+    assert.ok(catalogHolds(catalog)('me3.int.30000', 'me3'));
+    assert.ok(!catalogHolds(catalog)('me3.int.30000', 'me2'));
+    const ids = catalogIdMap(catalog, 'me3');
+    assert.equal(ids.ref('int', 30000), 'me3.int.30000');
+    assert.equal(ids.id('me3.int.30000'), 30000);
+
+    // A plot-state patch carries the mod's variable.
+    const engine = new Engine(content);
+    const final = new State([['me3.int.30000', 1]]);
+    const patch = careerPatch(engine, catalog, final, new Set(['me3.int.30000']), 'le3');
+    assert.deepEqual(patch.skipped, []);
+    assert.deepEqual([...patch.state.main.ints], [[30000, 1]]);
+
+    // The lifted check has no game code to compare a mod's conditional with.
+    const rows = checkLifted(content, catalog, new Map());
+    assert.deepEqual(
+      rows.map((r) => [r.ref, r.verdict]),
+      [['me3.cond.9000', 'mod']],
+    );
+  });
+});

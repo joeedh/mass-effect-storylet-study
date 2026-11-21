@@ -3,6 +3,12 @@
 # (save imports, campaign starts) are exempt and move the campaign between games.
 area: campaign
 
+# Plot ids this project's mods own (docs/modding.md, "Plot IDs for new state"). They are clear
+# of every id in the game's plot database and export; variables and conditions bound into
+# them need no database entry.
+mod_ids:
+  me3: { state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099] }
+
 vars:
   story.game:
     type: int
