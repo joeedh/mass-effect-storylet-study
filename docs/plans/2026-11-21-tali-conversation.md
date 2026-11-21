@@ -10,152 +10,234 @@ host is Tali's own level files, and the scene is Tali after peace.
 - A storylet the game never had plays as a conversation with Tali in engineering, after
   Rannoch ends in peace, and Shepard's reply sets a mod-owned bool.
 - Find out how an unvoiced line's timing works.
-- Compile it from the content, as 7a did: the conditional, transitions, strings and the
-  conversation itself come from a change set.
+- Compile it from the content, as 7a did: the conditional, strings and the conversation
+  come from a change set.
 
 ## What is already known
 
-- **No config route places a conversation** (7a step 8, from the game's files):
-    - `BioWorldInfo.PlotStreaming` and `StreamingLevels` are per-level properties, not
-      `config`.
-    - BioWare's DLC place content by overriding level files.
-    - The base game's DLC slot levels are either taken (`BioD_Nor_100CabinDLC`) or never
-      streamed (`BioD_Nor_203DLC`).
-- **Tali's level.** Her Normandy conversations and their Kismet are in
-  `BioD_Nor_405Engineering.pcc` and `BioD_Nor_405Engineering_LOC_INT.pcc`.
-    - Three copies exist: the base game's; the Extended Cut's (`DLC_CON_END`, mount
-      priority 2900); and Leviathan's (`DLC_EXP_Pack001`, 2999). The game loads
-      Leviathan's, 0.92 MB and 4.36 MB.
-    - Our mod mounts at 4610, so its copies replace Leviathan's and must be built from
-      them.
-- **How talking to Tali starts a conversation** (Leviathan's copy, Kismet export, sequence
-  `Tali`):
-    1. `SeqEvent_Used_1` → `SeqAct_Gate_3` → `BioSeqAct_InterruptAmbientConversation_1`.
-    2. Then `BioSeqAct_PMCheckConditional_4` (847):
-        - true: `SeqAct_Teleport_0` → cinematic mode → `SFXSeqAct_StartConversation_1`
-          (`norhen_tali_relationship2_d`) → conditional 227 → cinematic mode off;
-        - false: the `Lev_Ambients` sequence, then transition 126 →
-          `SFXSeqAct_StartAmbientConv_0` (`norhen_tali_ambs_a`, her ambient hub: 2 starts,
-          95 entries, 66 replies).
-    - So BioWare's gate for a full dialogue is a conditional in front of
-      `SFXSeqAct_StartConversation`. Ours can be another, checked before 847.
-- **Writing plot state from a conversation** takes a transition: entries and replies run a
-  state transition by id. A new transition id in a mod's own map runs (proved 2026-11-18,
-  `2026-11-18-effects-and-gating.md`). The map comes from the starter kit's "Add
-  PlotManager data" add-in. That add-in also writes an empty `Conditionals<DLC>.cnd`,
-  replacing any there, so it runs before our `.cnd` goes in.
-- **Mod-owned ids, strings and the conditional** work as 7a proved: state ids 30000-30099,
-  conditionals and transitions 9000-9099, strings 61250000-61250099 (below 2^27), all in
-  `content/campaign.yaml`.
-- **Tooling** (7a "What is already known"):
-    - `LegendaryExplorerCore` reads and writes conversations (`ConversationExtended`) but
-      has no add-node API.
-    - Cloned nodes share their `InterpData` unless the whole tree is cloned.
-    - me-gamedata-export already writes `.cnd` files, transition maps
-      (`write-transitions`) and TLK and config entries (`add-emails`).
-- **Unvoiced lines:** a node lasts as long as its `InterpData`. The Dialogue Editor's
-  `bNonTextLine` keeps an empty node from being skipped. Placeholder FaceFX needs a track
-  as long as the line, "or it may get cut off". No subtitle timing rule is documented.
-- **The harness** logs Kismet conditionals and transitions, and plot writes. It doesn't
-  log conversation-evaluated conditionals in LE3. A transition a conversation runs should
-  appear as its writes.
+- **No config route places a conversation** (7a step 8). BioWare's DLC place content by
+  overriding level files.
+- **Tali's level files:** `BioD_Nor_405Engineering.pcc` (Kismet) and its LOC packages,
+  which hold the conversations. LOC packages exist for INT, DEU, FRA and ITA only.
+    - Three copies of each exist. The game loads Leviathan's (`DLC_EXP_Pack001`, mount
+      priority 2999). The others are the base game's and the Extended Cut's
+      (`DLC_CON_END`, 2900). The Kismet in Leviathan's and the Extended Cut's copies
+      differs only in four anim-set names.
+    - Our mod mounts at 4610, so its copies replace Leviathan's and are built from them.
+    - The level refers to each conversation by import (`norhen_..._D.<conv>`), resolved
+      against whichever LOC package is loaded. Every one of the export's 3,561
+      conversation copies sits in a LOC package.
+- **How talking to Tali works** (Leviathan's copy; `kismet.json`, sequence `Tali`):
+    - Shepard can talk to her only once her `Used` event is attached. That needs
+      `RE_BioH_Tali_Visible` from the `BioH_Tali_*` levels, and conditional 848 at
+      LevelIsLive. 848 includes `int.10173 != 0` (`Mission_Completion_Order.Gth002`):
+      Rannoch is finished.
+    - `SeqEvent_Used_1` → `SeqAct_Gate_3` (with a delay: a debounce) →
+      `BioSeqAct_InterruptAmbientConversation_1` → `BioSeqAct_PMCheckConditional_4` (847:
+      `Had_R2` (19696) false and Tali in the party (17838)).
+    - 847 true: R2, BioWare's own post-Rannoch scene.
+        - `SeqAct_Teleport_0` → cinematic mode → an intro (`SeqAct_Interp_0`, 7.96 s, with
+          two of R2's voiced lines) → cinematic mode off → `SFXSeqAct_StartConversation_1`
+          (`norhen_tali_relationship2_d`, `m_bBlackOut` true).
+        - After R2: conditional 227 picks a 10 s outro, or `BlackScreen_1` turns the black
+          screen off. R2 itself checks peace (entry 5 reads 17789).
+    - 847 false: the `Lev_Ambients` sequence, then transition 126 →
+      `SFXSeqAct_StartAmbientConv_0` (`norhen_tali_ambs_a`). Ambient conversations have no
+      standard replies, so the hub can't host a choice.
+    - `re_KillAmbChoices` stops only Ken and Gabby's ambient choice. It doesn't interfere.
+    - Adams' starts in the same level (`Give_Quest`, `Intro_Dialog`) are bare
+      `SFXSeqAct_StartConversation` nodes, with Out and Failed both wired.
+- **A conversation's parts** (R2, read with LegendaryExplorerCore):
+    - one `BioConversation` in a `_D` package;
+    - a `Node_Data_Sequence` with a `BioSeqEvt_ConvNode`, an `SeqAct_Interp` with its
+      `InterpData`, and an `EndCurrentConvNode` per node;
+    - tracks, FaceFX animsets, a WwiseBank and Wwise events and streams. R2 is 605 KB.
+    - Each ConvNode's `m_nConvResRefID` is the conversation's `m_nResRefID`, and its
+      `m_nNodeID` is the node's `nExportID`. There is no speaker list: Owner is −1, the
+      player −2.
+- **Nodes can be built, not only cloned.** Entries and replies are structs in
+  `m_EntryList`/`m_ReplyList` (`ConversationExtended.SerializeNodes`). Legendary
+  Explorer's app has the recipe, built on Core helpers (`SequenceObjectCreator`,
+  `MatineeHelper`, `KismetHelper`):
+    - `DialogueEditorExperimentsE.CreateDialogueNodeSequence`: a node's ConvNode, Interp,
+      EndCurrentConvNode, and a 3 s `InterpData` with a "Conversation" group and a
+      VOElements track;
+    - `PackageEditorExperimentsO.CleanConvoDonor`, `ChangeConvoIDandConvNodeIDs` and
+      `RenameConversation`.
+- **Plot writes:**
+    - A node can check a bool directly (`bFireConditional` false, as R2 does with 17789).
+      Its only write is `nStateTransition`.
+    - Kismet writes directly: `SeqAct_SetBool` into a `BioSeqVar_StoryManagerBool` (814 in
+      the loaded game files), and this level has `SeqAct_SetInt` into StoryManagerInt.
+      Node_Data_Sequences hold SetBools too.
+    - So no transition and no PlotManager map is needed. (A conversation running a mod-map
+      transition was never proved: 2026-11-18 ran one from the console.)
+- **Mod-owned ids and strings** work as 7a proved: state ids 30000-30099, conditionals
+  9000-9099, strings 61250000-61250099 (below 2^27).
+- **The test save:** the Tali career's `Save_0038` (dumped 2026-11-21) is after Rannoch,
+  with peace. Its values:
+    - 848 true and 847 false: Tali can be talked to, and R2 is done.
+    - 216's terms (40, 2935) and 17789 are true.
+    - Nothing is at an id of 30000 or above.
+
+    Saves 35-41 and the chapter save have the same flags.
+
+- **The harness** logs Kismet conditionals and plot writes. Our SetBools should appear, as
+  writes from Kismet.
 
 ## Decisions
 
-- **Host: override Tali's two files**, built from Leviathan's copies. This is the smallest
-  override that reaches her. It conflicts only with mods that change the same files. Our
-  copies carry Leviathan's and the Extended Cut's changes, since Leviathan's already does.
-- **Start: a new Kismet branch in front of 847.**
-  `BioSeqAct_InterruptAmbientConversation_1` goes to a new `BioSeqAct_PMCheckConditional`
-  (9001):
-    - true: the same teleport and cinematic nodes as 847's branch, then a new
-      `SFXSeqAct_StartConversation` with our conversation, then cinematic mode off;
-    - false: on to 847, as now.
-- **The conversation: a clone of a short Tali dialogue**, with its whole tree cloned
-  (nodes, `InterpData`, FaceFX). Then set its strings, speaker, conditionals and
-  transitions. Building nodes from nothing has no API, and a clone keeps the camera and
-  timing structures the game expects. Step 1 picks the template.
-- **The scene** (content, `content/me3/scenes.yaml`):
-    - `me3.scenes.tali_after_peace`, `trigger: player`.
-    - Requires a new mod condition (`me3.cond.9001`): 216's terms, peace (17789), and a
-      mod bool `me3.bool.30003` false. Its first line runs transition `me3.trans.9003`,
-      which sets 30003, so it plays once.
-    - Two choices. Each sets its own mod bool (`me3.bool.30001`, `me3.bool.30002`) through
-      a new transition (`me3.trans.9001`, `9002`).
-    - The text is ours: Tali speaks two or three lines, Shepard picks a reply, and Tali
-      answers each.
-- **Schema: `scene: {conversation: ...}`** alongside `email`. Its fields: the speaker, the
-  opening lines, and per choice the reply's paraphrase, its full line and the answer. The
-  storylet's existing `choices` hold each reply's effects. The engine ignores the scene,
-  as it does an email.
-    - The validator requires a player-triggered, non-repeatable ME3 storylet whose choice
-      effects set mod-owned bools to true.
-    - `seen()` isn't needed: the once-only flag is an explicit mod bool, like the email's
-      int.
-- **English only.** The conversation is in `_LOC_INT`. A game set to another language
-  loads its own `_LOC_<lang>` copy, which lacks it, so the new branch must not fire there.
-  Step 1 checks what the `StartConversation` does with a conversation it can't find, and
-  the plan adds a language guard if that is unsafe.
+- **Host: Tali's level files, overridden from Leviathan's copies.**
+- **Start: on 847's false output**, before `Lev_Ambients`: a new
+  `BioSeqAct_PMCheckConditional` (9001).
+    - True: a `SeqAct_SetBool` sets `me3.bool.30003` (played), then a bare
+      `SFXSeqAct_StartConversation` with our conversation. It follows Adams' pattern:
+      Owner `hench_tali`, Stage `BioStage_1`, Node3 and Node4 as on 610, and `m_bBlackOut`
+      false.
+    - Out and Failed both end the branch, as after Adams' conversations. Setting 30003
+      first means a failed start can't loop.
+    - False: `Lev_Ambients`, as now.
+    - R2 is untouched, because the branch runs only where 847 is false.
+- **9001:** 216's terms, peace (17789), `Had_R2` (19696) true, Tali in the party (17838),
+  and 30003 false. Written in raw refs, as 9000 was.
+- **The conversation is built, not cloned:** a new `_D` package with a few nodes, no audio
+  and no FaceFX.
+    - Its name, `m_nResRefID` and node ids are declared in the content, as every other id
+      is, so nothing it uses can be confused with R2's.
+    - Cameras: first try none. If the stage gives no usable shot, copy a few of R2's
+      camera tracks.
+- **Where the `_D` package goes:** a probe decides (step 2).
+    - (b) In `BioD_Nor_405Engineering.pcc` itself, so one 0.9 MB file is overridden and
+      every language works. No vanilla precedent.
+    - (a) Otherwise, in all four of Leviathan's LOC copies (INT, DEU, FRA, ITA). Unvoiced,
+      it is identical in each, and the text comes from the eight TLKs as in 7a.
+    - Either way, no language guard.
+- **Replies write through Kismet:** each reply's ConvNode "Started" → a `SeqAct_SetBool`
+  on its mod bool (30001, 30002). No transitions, no PlotManager add-in.
+- **The scene** (`content/me3/scenes.yaml`): `me3.scenes.tali_after_peace`,
+  `trigger: player`. Its effects include `me3.bool.30003 = true`, so simulation matches
+  the Kismet. Two choices each set their bool. The text is ours: Tali speaks two or three
+  lines, Shepard picks a reply, Tali answers it.
+- **Schema: `scene: {conversation: ...}`** alongside `email`:
+    - the speaker;
+    - the opening lines;
+    - per choice: the reply's paraphrase, its full line, its wheel `Category`, and the
+      answer.
+
+    The storylet's `choices` hold each reply's effects. The validator requires a
+    player-triggered, non-repeatable ME3 storylet whose effects set mod-owned bools to
+    true. The engine ignores the scene.
+
+- **A new mod**, `talitalks`, separate from `taliwrites`, so each run installs one thing.
 - **Building: a new me-gamedata-export command** (`add-conversation`), fed by a JSON spec
-  that `storylet compile` writes. It copies the two files into the mod, clones the
-  template and edits the Kismet. The transitions go through `write-transitions`, and the
-  `.cnd` and strings as in 7a.
+  from `storylet compile`. It copies the files into the mod, builds the `_D` package and
+  edits the Kismet. The `.cnd` and strings go in as in 7a.
 
 ## Steps
 
-1. **Study the template and the Kismet** (offline):
-    - Pick the template: a short Tali dialogue (`_d`) with one choice of two replies. List
-      its exports (conversation, `InterpData`s, FaceFX, Wwise events) and what cloning its
-      tree takes.
-    - Decompile `SFXSeqAct_StartConversation` and the conversation start path. What does a
-      missing conversation do?
-    - Read how an entry's line, speaker, `InterpData` length and `bNonTextLine` interact,
-      and how a reply's transition and its argument are stored.
-    - Check 847's and 227's code, and what `SeqAct_Teleport_0` and the cinematic nodes
-      need.
-2. **Schema and storylet:** `scene.conversation`, validator rules, the storylet, tests,
-   and a `schema-evolution.md` entry. Seeded simulations unchanged.
-3. **Compiler:** a change set's `conversations:` gives conditional 9001, transitions
-   9001-9003, strings, and the spec JSON. Tests.
-4. **Tool:** `add-conversation` in me-gamedata-export. It reads its result back:
-    - the new conversation's nodes, strings, transitions and conditionals;
-    - the Kismet links;
-    - a diff of the two files against Leviathan's showing only our additions.
-5. **Build the mod:** a new starter-kit mod with the PlotManager add-in, then the
-   transitions, `.cnd`, strings, mail list unchanged and the two level files.
-6. **In game.** Plan the run with a review:
-    - `Save_0010`, `plot set` peace, then talk to Tali in engineering;
-    - each reply, in two runs;
-    - the line timing;
-    - the baseline (peace false: her usual conversation);
-    - the save dependency;
-    - restore.
-7. **Records.** `docs/compiling.md`, `docs/modding.md`, `docs/gamedata.md`,
+1. **Study** (offline):
+    - The `StartConversation` node's properties on 610 and Adams' nodes.
+    - The LEX recipe's code. What a minimal node needs: `InterpData` length, the
+      "Conversation" group, `bNonTextLine`, `ReplyListNew` and its `Category`.
+    - How `SeqAct_SetBool` addresses a StoryManager bool.
+2. **Probe, in game:** one entry and one reply, built by a first version of
+   `add-conversation`, in the level file (b). It answers:
+    - whether a `_D` package in the level file resolves;
+    - what the stage does without camera tracks;
+    - how long an unvoiced line shows.
+
+    Plan the probe run, with a review. If (b) fails, rebuild for (a).
+
+3. **Schema and storylet:**
+    - `scene.conversation`, validator rules, the storylet and tests;
+    - a `schema-evolution.md` entry;
+    - check seeded simulations are unchanged.
+4. **Compiler:** a change set's `conversations:` gives conditional 9001, the strings and
+   the spec JSON. Tests.
+5. **Tool:** `add-conversation` in full. It reads the result back: the conversation's
+   nodes, strings and ids, and the Kismet links. It also compares the files with
+   Leviathan's, export by export (not bytes: LEX re-serialises), and shows only our
+   additions.
+6. **Build the mod:** a new starter-kit mod, no add-ins, then the `.cnd`, strings and
+   level files.
+7. **In game.** Plan the run with a review. Use `Save_0038`, with subtitles on.
+    - Baseline: `plot set bool 30003 true`, then talk to Tali. Her usual ambient talk
+      should play.
+    - Each reply: `plot set bool 30003 false`, talk to her and take the reply. Reload
+      between the two replies, since the scene plays once.
+    - Check the line timing.
+    - Check the save dependency: the save should keep only harmless 300xx values.
+    - Restore, as in 7a, including Mod Manager's TOC rewrite.
+8. **Records:** `docs/compiling.md`, `docs/modding.md`, `docs/gamedata.md`,
    `docs/debugging.md`, `docs/schema-evolution.md`, both plans.
 
 ## Risks
 
-- **The clone is the hard part.** Conversations reference many exports. A missed one
-  crashes or silences the scene. Step 4's read-back and diff are the guard. If cloning
-  stalls, fall back to editing an unused copy of a Tali conversation in the same file (the
-  base game's unused copies show some exist).
-- **Unvoiced timing.** Lines may flash past or hang. The run tests it, and the fix is the
-  `InterpData` length per line.
-- **The PlotManager add-in** replaces our `.cnd` and adds a startup package. The order is
-  fixed in step 5.
+- **Building a conversation is new.** A node missing a part may crash the scene or skip
+  it. The probe (step 2) finds that out with one node of each kind, before the compiler
+  and schema work.
+- **Cameras.** With no camera tracks, the scene may play from an odd angle. The fix is
+  copying R2's tracks.
+- **Unvoiced timing.** Lines may flash past or hang. The probe measures it, and the fix is
+  the `InterpData` length per line.
 - **Overriding Leviathan's files** ties the mod to Leviathan's version. Every LE install
   has it, but another mod that edits engineering would conflict.
-- **The teleport and cinematic nodes** may assume 847's scene. Step 1 checks, and the
-  branch may need its own.
-- **Other languages** (Decisions).
+- **(a)'s four LOC copies** are 4.4 MB each, overridden for an unvoiced scene. That is
+  only if (b) fails.
 
 ## Sources
 
 - 7a's plan and its Sources (`2026-11-21-new-scene.md`).
 - Legendary Explorer wiki: "Mass Effect 2 & 3: Redirecting, Replacing and Adding Audio to
   Conversations".
-- The Kismet and conversation exports in `build/gamedata/le3/`.
+- The Kismet, conversation, conditional and usage exports in `build/gamedata/le3/`.
+- Legendary Explorer source: `LegendaryExplorerCore/Dialogue/ConversationExtended.cs`, and
+  the app's `DialogueEditorExperimentsE` and `PackageEditorExperimentsO`.
+
+## Review
+
+By a fresh-context agent, 2026-11-21. It was given the first draft and pointers to the
+exports, the game's code and Legendary Explorer's source. It opened the game's packages
+read-only with LegendaryExplorerCore. Sixteen findings, all folded into the plan above.
+The load-bearing ones (847, 848, the saves) were rechecked here against the exports and
+the save dumps.
+
+1. **`Save_0010` can't reach Tali** (high): 848 needs Rannoch finished. Resolved:
+   `Save_0038`, a real post-Rannoch peace save (checked: 848 true, 847 false).
+2. **A check before 847 would pre-empt R2**, BioWare's own post-Rannoch scene, which
+   checks peace itself (high). Resolved: the branch sits on 847's false output, and 9001
+   requires `Had_R2`.
+3. **847's teleport and cinematic nodes belong to R2's intro**, and 610's `m_bBlackOut`
+   needs the black screen turned off after (high). Resolved: a bare `StartConversation` in
+   Adams' pattern, `m_bBlackOut` false.
+4. **A failed start would retry forever** (high). Resolved: Kismet sets 30003 before
+   starting, and Out and Failed both end the branch.
+5. **A clone keeps R2's ids and bank** (medium). Resolved: no clone. The conversation's
+   name, ResRefID and node ids are declared in the content.
+6. **Nodes can be built** with Core helpers, following the LEX app's recipe (medium).
+   Resolved: build a minimal `_D` package.
+7. **"English only" meant English voice-over**, and other voice languages would get an
+   unresolved import (medium). Resolved: the level-file probe, or all four LOC copies; no
+   guard.
+8. **Kismet `SetBool` writes plot state directly** (medium). Resolved: no transitions and
+   no PlotManager add-in.
+9. **New mod-owned transitions were an unbuilt compiler path**, and unproven from a
+   conversation (medium). Resolved by 8.
+10. **The fallback ("unused copies") didn't exist** (low). Resolved: removed. The fallback
+    for cameras is R2's tracks.
+11. **The only Tali `_d` with choices in this file is R2** (low). Resolved by 6.
+12. **7a's step 8 said Citadel Party ships a copy; only the Extended Cut does** (low).
+    Resolved: corrected in 7a's plan.
+13. **Compare exports, not bytes** (low). Resolved: step 5.
+14. **Replies need a wheel `Category`, and unvoiced lines need subtitles on** (low).
+    Resolved: the schema and step 7.
+15. **`re_KillAmbChoices` and the gate don't interfere, and the ambient hub can't host
+    choices** (low). Recorded under What is already known.
+16. **Missing steps** (low): 30003 in the storylet's effects, a reload between the two
+    replies, new mod or not, the TOC rewrite, and what a save keeps. Resolved: all in
+    Decisions and step 7.
 
 ## Status
 
-- 2026-11-21: plan written. Not yet reviewed.
+- 2026-11-21: plan written, reviewed, and revised with the review's findings. Step 1 is
+  next.
