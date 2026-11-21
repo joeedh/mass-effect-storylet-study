@@ -322,6 +322,52 @@ model, mostly journal entries and substate siblings. Three single-candidate node
 unbound because their transition is uncalled: `me1.citadel.saren_final/persuade`,
 `me2.genesis.shepard/female` and `me3.cronos`.
 
+## Gates: what the game checks before a node
+
+A bound node's transition runs only where the game reaches its callers. What the game
+checks on the way is the node's **gate**: an OR of paths, each an AND of checks.
+`src/meplot/gates.ts` finds it by walking back from each caller through the Kismet and
+conversation graphs (`kismet.json`, `conversations.json`, `docs/gamedata.md`).
+
+- **What a check can be:** a plot conditional (`PMCheckConditional`, or a line's
+  conditional), a plot bool (`PMCheckState`, or a bool compare on one plot bool), an
+  earlier conversation entry that must fail, a Kismet compare on plot variables, or an
+  opaque branch (a compare or switch on the level's own variables).
+- **Where a path stops:** at an event the walk can't go back through (level load, trigger,
+  use, a remote event, a conversation nobody starts in Kismet).
+- **Start checks are decided** where the starting path set the variable they read: a comm
+  terminal's Kismet runs 3649 with no `Param`, so the entry checking `1060(1)` drops out.
+- **Paths are tidied** at every step: repeats merged, contradictions dropped, and a path
+  that includes another's checks dropped, its stops kept. At most 48 paths are kept per
+  object; the rest stand as one path with a `limit` stop and the checks they all share.
+  "Every path" for a capped gate means every listed path.
+- **One hop back:** for a check on every path, the transitions that set what it reads,
+  with their own gates. A setter with more than 20 callers (LE1's 3649 records every
+  dialogue choice) is general-purpose and isn't followed.
+
+`pnpm meplot gates <transition|node id>` prints the gate. Given a node id, it first prints
+the node's report: each check, on every path or some, and how far the content has it.
+
+| Status        | Meaning                                                                 |
+| ------------- | ----------------------------------------------------------------------- |
+| `lifted`      | a lifted condition; "in this node" if its `requires` or `when` names it |
+| `not lifted`  | a plot-database conditional, with its path and code                     |
+| `scene state` | conditional code that reads the scene or skills, not plot state         |
+| `bool`        | a bool check; the content's variable if one is bound                    |
+| `entry order` | an earlier entry that must fail                                         |
+| `compare`     | a Kismet compare on plot variables                                      |
+| `branch`      | an opaque branch; repeats at other sites are counted on one line        |
+
+- For the unlifted conditionals on every path, the report prints the `meplot bind` line
+  that writes their `conditions:` entries.
+- `pnpm meplot lifted --gates` prints one line per bound node (about 20 seconds for all
+  three games).
+- On 2026-11-21: 16 of 16 bound storylets, 28 of 30 choices and all 93 outcomes have a
+  check found; 130 distinct conditionals gate them, 32 of them lifted.
+- Lifting goes only as far as the content already meant: a gate is lifted where the
+  finder's every-path check says what the node's `requires` said, so validation and seeded
+  simulations don't change (`docs/plans/2026-11-20-gating.md`, step 6).
+
 ## Change sets
 
 A change set names lifted conditions to compile into a mod, with new code for the ones it
@@ -362,6 +408,31 @@ conditions:
 
 The generated sources contain BioWare's code with our changes, so they stay in `build/`.
 The change sets are ours and are committed.
+
+### A changed condition's reach
+
+Under each `changed` line, `compile` reports what the change touches, when the exports are
+present:
+
+- **Where the game checks it,** in loaded, non-debug copies: conversation lines (and how
+  many conversations), Kismet nodes, and the packages.
+- **The bound nodes it gates:** must hold or must fail, on every path or some, and whether
+  the node's own `requires` names it. A node that doesn't check it directly is followed
+  one hop back, through what its every-path checks read.
+- **Inline repeats:** conditionals that repeat its terms, split into those the change set
+  changes too and those it leaves.
+
+```text
+changed   671  me1.feros.spectre_not_mentioned
+  checked at 6 places in 5 packages: 4 conversation lines (1 conversation), 2 Kismet nodes
+  gates these bound nodes:
+    me1.feros.zhus_hope: must hold, every path, named in its requires
+  not followed: hops through 2 general-purpose setters (more than 20 callers each)
+  repeated inline in: me1.cond.672, me1.cond.1345, which this mod leaves unchanged
+```
+
+It takes 2 seconds for an LE1 or LE3 change set and about 35 for LE2's, whose suicide
+mission setters have about a thousand callers each.
 
 ### Changing transitions
 
@@ -445,3 +516,19 @@ group, the one form with no precedent in LE3's own code.
 
 So the compiler's output, including its rewrite of `!`, does what the content's code says
 in the game. Step 3's three changes cover LE1 and LE2 (above).
+
+### A gating change, played in LE1
+
+`changes/udina-spectre-greeting-repeats.yaml` drops the second term of
+`me1.feros.spectre_not_mentioned` (671), Zhu's Hope's lifted gate. As vanilla, Udina and
+Anderson greet the new Spectre once, in the docking bay; with the change, every time the
+docking bay loads.
+
+- Vanilla, from a save after the greeting: 671 false at the docking bay's level load and
+  trigger, and the bay empty.
+- With the compiled mod (byte-checked against the merged `PlotManager.pcc`): 671 true at
+  both and in the conversation, both characters there, the greeting played, and Paragon up
+  by 2 on its reply.
+
+So a lifted gate the finder found, changed and compiled, gates the scene the content's
+node stands for (`docs/plans/2026-11-20-gating.md`, step 8).

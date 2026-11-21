@@ -371,7 +371,10 @@ event (`BioSeqEvt_ConvNode`).
   name in front, the path is the node name in `usages.json`. Every Kismet node in
   `usages.json` is in `kismet.json`.
 - **`props`:** every top-level scalar property, except the editor's layout and bookkeeping
-  (positions, sizes, comments, `ObjInstanceVersion`, `ParentSequence`).
+  (positions, sizes, comments, `ObjInstanceVersion`, `ParentSequence`). A property left at
+  its class default isn't in the package, so it isn't here either: a reader supplies the
+  default. That matters for `SeqAct_FinishSequence`'s `OutputLabel` (`Out`),
+  `SeqEvent_SequenceActivated`'s `InputLabel` (`In`) and a transition's `Param` (0).
 - **`out`:** output links in order, each with its name, `disabled: true` if so, and
   `[op, input index]` pairs. **`in`:** input link names. **`vars`**, **`events`:**
   variable and event links, each with its name and the objects linked.

@@ -366,6 +366,64 @@ means file order is deciding.
 - **Fix:** remove the lines naming the deleted mod. After step 9's LE2 run, that brought
   both files back to their recorded sizes. A `SeekFreePCPaths` line naming the mod stays
   (`modding.md`).
+- **LE1:** after the gating run (2026-11-21), `BIOEngine.ini` was back to the size
+  recorded before the 2026-11-19 runs, naming no mod; it had been 4,927 bytes larger when
+  the run began. It was rewritten as the game launched with the gating mod installed; the
+  baseline launch without a mod had left it alone. What rewrote it, the game or Mod
+  Manager, isn't known.
+
+### The gate finder missed the docking bay's route to Zhu's Hope
+
+- **Symptom:** `meplot gates me1.feros.zhus_hope` listed one start, the embassy's
+  `re_sta20_UdinaSpeaks`. Step 8's review found the scene in the docking bay
+  (`BIOA_STA30_02A_DSG`), and the game played it there.
+- **Found by:** walking back from the docking bay's `BioSeqAct_StartConversation_1` by
+  hand. It is reached from `SequenceReference_0`'s `Out`, and the referenced sequence's
+  `SeqAct_FinishSequence` has no `OutputLabel` in `kismet.json`.
+- **Cause:** two. A property left at its class default isn't in the package, so the finish
+  op's label (`Out`) was missing and matched no output; every route out of a sequence by
+  its default label was lost. And `tidy` dropped repeated and absorbed paths with their
+  stops, so a second route with the same checks vanished from the report.
+- **Fix:** read a missing `OutputLabel` as `Out` and `InputLabel` as `In`
+  (`docs/gamedata.md`); a path that `tidy` drops gives its stops to the one that stays.
+  The docking bay's level load is now a start, with 671 on every path. The conversation
+  begins when Anderson's action station is interrupted, which no Kismet link shows, so the
+  trigger isn't a start.
+- **Knock-on:** with the new routes, more gates pass the 48-path cap. The `limit` path
+  standing for the cut ones had no checks, so a check on every real path read as "some
+  paths" (671 did). It now carries the checks the cut paths share.
+
+### Gates depended on which node was asked about first
+
+- **Symptom:** `meplot lifted --gates` gave `me1.ilos.unlock` no checks, while
+  `meplot gates me1.ilos.unlock` gave two lifted and one not.
+- **Cause:** a walk that comes back to one still in progress gets no paths from it, to cut
+  the cycle. Those cut-short results were memoized, so a later walk reaching the same
+  object from elsewhere got them. One finder serves every node in `--gates`, so the order
+  mattered.
+- **Fix:** a cut-short result is memoized only once the walk it closed on is done, and
+  reused only inside that walk until then (`#walk` in `src/meplot/gates.ts`). Results no
+  longer depend on order. Inside one walk a route through a cycle can still be missed:
+  never reusing cut-short results finds one more unlifted conditional for
+  `me1.ilos.unlock`, but takes 2 minutes instead of 20 seconds for `--gates`.
+
+### A capped path hid a gate conditional
+
+- **Symptom:** the node report left out `me3.cond.164` (Legion) on the choice whose own
+  line checks it, though every one of the choice's paths carried it.
+- **Cause:** the report skipped paths with a `limit` stop, taking them for incomplete. All
+  of that node's paths had one.
+- **Fix:** they count. Their upstream part was cut, but their checks are real, and a check
+  they lack can only show as "some paths".
+
+### The reach took nearly two minutes in LE2
+
+- **Symptom:** `storylet compile` on an LE2 change set took 1m43s, in the suicide mission.
+- **Cause:** the hop back followed every check on a node's paths, through setters with
+  about a thousand callers each.
+- **Fix:** hop only from checks on every path (one on some paths doesn't gate the node),
+  and skip setters with more than 20 callers: they are general-purpose (LE1's 3649 records
+  every dialogue choice, from 147 places). The report counts the skipped ones.
 
 ## Plot-database surprises
 

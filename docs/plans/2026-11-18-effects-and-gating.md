@@ -344,3 +344,12 @@ README), and the add-in's unconditional empty `.cnd` (`StarterKitAddins.cs`).
 - 2026-11-20: 6b started, with its own plan and review: `2026-11-20-gating.md`. The review
   corrected step 3's LE1 and LE2 gates: 1065 gates 2302 only through a second level and
   bool 5331, and LE2's deciding 738 check is in `BioD_Nor_104aCommIM`, not `BioP_Nor`.
+- 2026-11-21: **6b done** (`2026-11-20-gating.md`).
+    - `meplot gates` finds what the game checks before a bound node, through Kismet and
+      conversations; the node report says how far the content has each check, and
+      `compile` reports a changed condition's reach.
+    - Four gates the content already meant were lifted, with validation and seeded
+      simulations unchanged.
+    - In LE1, `udina-spectre-greeting-repeats` changed Zhu's Hope's lifted gate (671), and
+      the docking-bay scene replayed in game as the change says.
+    - Step 6 of the parent plan is done.

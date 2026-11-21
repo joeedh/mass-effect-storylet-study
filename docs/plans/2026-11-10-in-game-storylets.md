@@ -335,3 +335,6 @@ them.
   transitions) and 6b (authored gating, sketched). 6a begins with an in-game control:
   whether a mod's state event map can override a vanilla transition, which nothing in the
   game data or the tools' source answers.
+- 2026-11-21: **step 6 done.** 6a (observed effects, through transitions) and 6b (authored
+  gating: `2026-11-20-gating.md`). A gate the finder found, lifted and changed by a change
+  set, gated its scene in LE1 as the change says. Step 7 (a minimal new scene) is next.
