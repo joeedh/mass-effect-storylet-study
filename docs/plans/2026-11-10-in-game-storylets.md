@@ -338,3 +338,8 @@ them.
 - 2026-11-21: **step 6 done.** 6a (observed effects, through transitions) and 6b (authored
   gating: `2026-11-20-gating.md`). A gate the finder found, lifted and changed by a change
   set, gated its scene in LE1 as the change says. Step 7 (a minimal new scene) is next.
+- 2026-11-21: **step 7a done** (`2026-11-21-new-scene.md`). A storylet the game never had,
+  Admiral Tali's email, compiled through a change set into an LE3 DLC mod. It was played
+  in game: sent when its new conditional held, not sent when it didn't, with our text, and
+  a save made with the mod loads without it. 7b, a conversation with choices, needs its
+  own plan.
