@@ -206,7 +206,9 @@ describe(
       assert.equal(liftedFails(rows), false);
       assert.deepEqual(
         rows.filter((r) => r.verdict !== 'same').map((r) => [r.ref, r.verdict]),
-        [['me3.cond.9000', 'mod']],
+        [...content.conditions.values()]
+          .filter((c) => c.ref !== null && isModRef(content, c.ref))
+          .map((c) => [c.ref, 'mod']),
       );
     });
   },
