@@ -1,0 +1,6 @@
+# Step 7a's new scene (docs/plans/2026-11-21-new-scene.md): Admiral Tali's email, a storylet
+# the game never had. It compiles to a mod-owned conditional (me3.cond.9000) that sends the
+# email, a Normandy mail-list entry keeping its state in a mod-owned int (me3.int.30000), and
+# two strings. The text is in content/me3/scenes.yaml.
+emails:
+  me3.scenes.tali_writes: { title: 1612500000, body: 1612500001 }

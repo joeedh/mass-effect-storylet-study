@@ -7,7 +7,11 @@ area: campaign
 # of every id in the game's plot database and export; variables and conditions bound into
 # them need no database entry.
 mod_ids:
-  me3: { state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099] }
+  me3:
+    state: [30000, 30099]
+    cond: [9000, 9099]
+    trans: [9000, 9099]
+    tlk: [1612500000, 1612500099] # TLK string ids, below the mod's internal-name id
 
 vars:
   story.game:

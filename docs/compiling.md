@@ -402,6 +402,7 @@ conditions:
 - LE1 and LE2: `PlotManagerUpdate.pmu`, for Plot Manager Sync;
 - `transitions-input.json`, for `GameDataExport override-transitions`, when the change set
   changes transitions;
+- LE3 emails: `tlk-strings.xml` and `bioui-maillist.xml` (below);
 - `README.txt`: the remaining steps. For LE3, that is building the `.cnd` with
   `GameDataExport compile ... --write-cnd`; for all three, installing a starter-kit DLC
   mod with Mod Manager (`docs/modding.md`).
@@ -433,6 +434,38 @@ changed   671  me1.feros.spectre_not_mentioned
 
 It takes 2 seconds for an LE1 or LE3 change set and about 35 for LE2's, whose suicide
 mission setters have about a thousand callers each.
+
+### New emails (LE3)
+
+A change set's `emails:` names storylets with an email scene (`docs/schema-evolution.md`),
+each with the TLK string ids for its title and body:
+
+```yaml
+# changes/tali-writes.yaml
+emails:
+    me3.scenes.tali_writes: { title: 1612500000, body: 1612500001 }
+```
+
+- The storylet must require exactly one condition bound to a mod-owned conditional
+  (`mod_ids:`, `docs/modding.md`). That is the email's `SendConditional`, and it is
+  compiled with the change set's conditions, from the content's code: the game has none.
+- It must set exactly one mod-owned int to 1. That is the `MailStatePlot`, which the game
+  sets to 1 when it sends the email.
+- The TLK ids must lie in the game's `mod_ids` `tlk` range, and each is used once.
+- The body's paragraphs are unwrapped when the content loads: lines join with a space, and
+  a blank line separates paragraphs.
+
+`compile` writes two more files for it:
+
+- `tlk-strings.xml`: the strings, as `<String id="...">` lines for the Male section of the
+  mod's decompiled TLK;
+- `bioui-maillist.xml`: the `sfxgamecontent.sfxguidata_mail_normandy` section with one
+  `maillist` entry per email, for the mod's decompiled `BioUI.xml`.
+
+The README says how Mod Manager decompiles and recompiles the TLK and the Coalesced file
+(after the LegendaryExplorer wiki's "Make a new email"). The starter-kit mod's Internal
+Name TLK ID must be above every string id: in LE3, later strings are split into male and
+female versions.
 
 ### Changing transitions
 

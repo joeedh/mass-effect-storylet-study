@@ -186,3 +186,119 @@ describe(
     }
   },
 );
+
+describe('emails', () => {
+  const MAIL = contentFrom(`
+    mod_ids:
+      me3: {state: [30000, 30099], cond: [7000, 7099], trans: [7000, 7099], tlk: [500, 599]}
+    game: me3
+    vars:
+      me3.mail.state: {ref: me3.int.30000, doc: mail state}
+      me3.mail.other: {ref: me3.int.30001, doc: another}
+    conditions:
+      me3.mail.time: {ref: me3.cond.7000, code: 'me3.bool.2 == true'}
+      me3.mail.game: {ref: me3.cond.216, code: 'me3.bool.3 == true'}
+    storylets:
+      - id: me3.mail.ok
+        trigger: auto
+        requires: 'me3.mail.time'
+        effects: ['me3.mail.state = 1']
+        scene:
+          email:
+            title: 'Fish & <chips>'
+            body: |-
+              One paragraph,
+              wrapped.
+
+              Two.
+      - id: me3.mail.game_cond
+        requires: 'me3.mail.game'
+        effects: ['me3.mail.state = 1']
+        scene: {email: {title: T, body: B}}
+      - id: me3.mail.two_states
+        requires: 'me3.mail.time'
+        effects: ['me3.mail.state = 1', 'me3.mail.other = 1']
+        scene: {email: {title: T, body: B}}
+      - id: me3.mail.no_scene
+        requires: 'me3.mail.time'
+        effects: ['me3.mail.state = 1']
+  `);
+
+  test('an email brings its mod-owned condition, compiled from the content', () => {
+    assert.deepEqual(MAIL.errors, []);
+    const c = loadChangeSet(changeFile('emails:\n  me3.mail.ok: {title: 500, body: 501}\n'), MAIL);
+    assert.equal(c.game, 'le3');
+    assert.deepEqual(c.conditions, [{ name: 'me3.mail.time', code: null }]);
+    assert.deepEqual(c.emails, [
+      {
+        storylet : 'me3.mail.ok',
+        title    : 'Fish & <chips>',
+        body     : 'One paragraph, wrapped.\n\nTwo.',
+        titleId  : 500,
+        bodyId   : 501,
+        condition: 'me3.mail.time',
+        sendId   : 7000,
+        stateId  : 30000,
+      },
+    ]);
+    const compiled = compileChangeSet(c, MAIL, PLOT, LE3);
+    assert.deepEqual(compiled, [
+      { name: 'me3.mail.time', id: 7000, changed: true, text: '(plot.bools[2] == Bool true)' },
+    ]);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mail-mod-'));
+    const files = writeModSources(c, compiled, dir);
+    assert.deepEqual(files, [
+      'compile-input.json',
+      'tlk-strings.xml',
+      'bioui-maillist.xml',
+      'README.txt',
+    ]);
+    assert.equal(
+      fs.readFileSync(path.join(dir, 'tlk-strings.xml'), 'utf8'),
+      '<String id="500">Fish &amp; &lt;chips&gt;</String>\n' +
+        '<String id="501">One paragraph, wrapped.\n\nTwo.</String>\n',
+    );
+    assert.match(
+      fs.readFileSync(path.join(dir, 'bioui-maillist.xml'), 'utf8'),
+      /<Value type="3">\(MailTitle=500, MailBody=501, MailStatePlot=30000, SendConditional=7000, SmallImage=""\)<\/Value>/,
+    );
+    assert.match(
+      fs.readFileSync(path.join(dir, 'README.txt'), 'utf8'),
+      /Internal Name TLK ID above 501/,
+    );
+  });
+
+  const refused: [string, string, RegExp][] = [
+    ['an unknown storylet', 'me3.mail.nope: {title: 500, body: 501}', /unknown storylet/],
+    ['a storylet without a scene', 'me3.mail.no_scene: {title: 500, body: 501}', /no email scene/],
+    ['a game conditional', 'me3.mail.game_cond: {title: 500, body: 501}', /mod-owned conditional/],
+    [
+      'two mail states',
+      'me3.mail.two_states: {title: 500, body: 501}',
+      /exactly one mod-owned int/,
+    ],
+    ['a TLK id out of range', 'me3.mail.ok: {title: 600, body: 501}', /TLK id in 500-599/],
+    ['a TLK id twice', 'me3.mail.ok: {title: 500, body: 500}', /used twice/],
+    ['an unknown key', 'me3.mail.ok: {title: 500, body: 501, image: x}', /unknown key image/],
+  ];
+  for (const [what, yaml, msg] of refused) {
+    test(`refuses ${what}`, () => {
+      assert.throws(
+        () => loadChangeSet(changeFile(`emails:\n  ${yaml}\n`), MAIL),
+        (e: unknown) => e instanceof CompileError && msg.test(e.message),
+      );
+    });
+  }
+
+  test('needs a TLK range', () => {
+    const noTlk = contentFrom(`
+      mod_ids:
+        me3: {state: [30000, 30099], cond: [7000, 7099], trans: [7000, 7099]}
+    `);
+    assert.throws(
+      () => loadChangeSet(changeFile('emails:\n  x: {title: 1, body: 2}\n'), noTlk),
+      /need a tlk range/,
+    );
+  });
+});

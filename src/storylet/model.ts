@@ -157,11 +157,15 @@ export function storyletChoice(st: Storylet, cid: string): Choice {
 /** Plot ids a mod owns, inclusive: `[first, last]`. */
 export type IdRange = readonly [number, number];
 
-/** One game's mod-owned id ranges (`mod_ids:`): plot variables, conditionals, transitions. */
+/**
+ * One game's mod-owned id ranges (`mod_ids:`): plot variables, conditionals, transitions,
+ * and optionally TLK string ids.
+ */
 export interface ModRanges {
   readonly state: IdRange;
   readonly cond: IdRange;
   readonly trans: IdRange;
+  readonly tlk: IdRange | null;
   readonly source: string;
 }
 

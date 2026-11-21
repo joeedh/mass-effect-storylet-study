@@ -233,11 +233,12 @@ IDs and publish them so others avoid them.
 
 This project's LE3 mods own these ids (declared in `content/campaign.yaml`, `mod_ids:`):
 
-| Kind                | Ids         | LE3's highest (database and export) |
-| ------------------- | ----------- | ----------------------------------- |
-| bools, ints, floats | 30000-30099 | bool 25139, int 11228, float 10076  |
-| conditionals        | 9000-9099   | 4232                                |
-| transitions         | 9000-9099   | 7416                                |
+| Kind                | Ids                   | LE3's highest (database and export)              |
+| ------------------- | --------------------- | ------------------------------------------------ |
+| bools, ints, floats | 30000-30099           | bool 25139, int 11228, float 10076               |
+| conditionals        | 9000-9099             | 4232                                             |
+| transitions         | 9000-9099             | 7416                                             |
+| TLK strings         | 1612500000-1612500099 | in the mod's own TLK, below its internal-name id |
 
 - Checked 2026-11-21: nothing in the plot database or the game export uses an id in them
   (`storylet validate` checks the database on every run), and no published LE3 mod range

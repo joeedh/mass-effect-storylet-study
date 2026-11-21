@@ -20,7 +20,7 @@
  *       story.me2.sm.tech: {type: enum, values: [tali, legion]}   # (v2) enum
  *       me1.virmire.complete: me1.bool.5271                       # shorthand: just the ref
  *     mod_ids:                  # plot ids a mod owns, per game; refs in them need no database entry
- *       me3: {state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099]}
+ *       me3: {state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099], tlk: [...]}
  *     storylets:
  *       - id: me1.virmire.the_choice
  *         requires: "a && b"          # or a list of clauses, ANDed
@@ -330,7 +330,7 @@ function loadModIds(doc: YMap, source: string, content: Content): void {
       errors.push(`${where}: must be a mapping`);
       continue;
     }
-    const unknown = Object.keys(spec).filter((k) => !['state', 'cond', 'trans'].includes(k));
+    const unknown = Object.keys(spec).filter((k) => !['state', 'cond', 'trans', 'tlk'].includes(k));
     if (unknown.length) errors.push(`${where}: unknown keys ${sortedKeys(unknown)}`);
     const range = (key: string): IdRange | null => {
       const v = get(spec, key);
@@ -348,8 +348,9 @@ function loadModIds(doc: YMap, source: string, content: Content): void {
     const state = range('state');
     const cond = range('cond');
     const trans = range('trans');
+    const tlk = get(spec, 'tlk') === undefined ? null : range('tlk');
     if (state !== null && cond !== null && trans !== null) {
-      content.modRanges.set(game, { state, cond, trans, source });
+      content.modRanges.set(game, { state, cond, trans, tlk, source });
     }
   }
 }
@@ -663,7 +664,13 @@ function sceneOf(raw: unknown, where: string, errors: string[]): Scene | null {
     }
     return v.trim();
   };
-  return { email: { title: field('title'), body: field('body') } };
+  // The body's paragraphs are wrapped in the YAML; the game wraps them itself.
+  const body = field('body')
+    .split(/\n[ \t]*\n/)
+    .map((p) => p.trim().replace(/\s+/g, ' '))
+    .filter((p) => p !== '')
+    .join('\n\n');
+  return { email: { title: field('title'), body } };
 }
 
 /** Load parsed documents: every file's declarations first, then every file's storylets. */

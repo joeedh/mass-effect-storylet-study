@@ -10,6 +10,8 @@
  *     transitions:                      # see transitions.ts
  *       me3.trans.2125:
  *         effects: ['me3.bool.22014 = true']
+ *     emails:                           # LE3: storylets with an email scene, and its TLK ids
+ *       me3.scenes.tali_writes: {title: 1612500000, body: 1612500001}
  *     force: false                      # see below
  *
  * - Only lifted conditions (`ref: meN.cond.N`) can be named. Each replaces the game's
@@ -20,6 +22,11 @@
  * - A condition whose content code differs from the game's (`meplot lifted`) is refused
  *   unless `force: true`: compiling it would change the game by accident. So is a
  *   transition whose bound content differs from the game's.
+ * - A condition bound to a mod-owned conditional (`mod_ids:`) has no game code, so it is
+ *   compiled from the content's code.
+ * - An email's storylet requires exactly one mod-owned condition, its `SendConditional`, and
+ *   sets one mod-owned int to 1, its `MailStatePlot`. That condition is compiled with the
+ *   rest. The TLK ids are the change set's, inside the game's `mod_ids` `tlk` range.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +36,7 @@ import type { GameData } from '../../meplot/gamedata.ts';
 import type { Game } from '../../meplot/plotstate.ts';
 import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
+import { isModRef } from '../modids.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
 import { BASE_MAP, parseTransitionChanges } from './transitions.ts';
@@ -38,12 +46,27 @@ import { CompileError, catalogIdMap, fromExpr } from './tree.ts';
 import type { IdMap, Tree } from './tree.ts';
 import * as unreal from './unreal.ts';
 
+/** A storylet compiled into an LE3 email on the Normandy's terminal. */
+export interface EmailChange {
+  readonly storylet: string;
+  readonly title: string;
+  readonly body: string;
+  readonly titleId: number;
+  readonly bodyId: number;
+  /** The content condition whose conditional sends it. */
+  readonly condition: string;
+  readonly sendId: number;
+  /** The plot int the mail list keeps its state in. */
+  readonly stateId: number;
+}
+
 export interface ChangeSet {
   readonly name: string;
   readonly game: Game;
   readonly force: boolean;
   readonly conditions: readonly { readonly name: string; readonly code: string | null }[];
   readonly transitions: readonly TransitionChange[];
+  readonly emails: readonly EmailChange[];
 }
 
 /** One compiled conditional. */
@@ -72,7 +95,7 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
   }
   const obj = raw as Record<string, unknown>;
   for (const key of Object.keys(obj)) {
-    if (key !== 'conditions' && key !== 'transitions' && key !== 'force') {
+    if (!['conditions', 'transitions', 'emails', 'force'].includes(key)) {
       throw new CompileError(`${where}: unknown key ${key}`);
     }
   }
@@ -115,8 +138,15 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
   const transitions =
     obj.transitions === undefined ? [] : parseTransitionChanges(obj.transitions, where);
   for (const t of transitions) games.add(gameOfRef(t.ref));
+  const emails = obj.emails === undefined ? [] : loadEmails(obj.emails, where, content);
+  for (const e of emails) {
+    games.add('le3');
+    if (!conditions.some((c) => c.name === e.condition)) {
+      conditions.push({ name: e.condition, code: null });
+    }
+  }
   if (conditions.length === 0 && transitions.length === 0) {
-    throw new CompileError(`${where}: no conditions or transitions`);
+    throw new CompileError(`${where}: no conditions, transitions or emails`);
   }
   if (games.size > 1) {
     throw new CompileError(`${where}: changes for more than one game (${[...games].join(', ')})`);
@@ -127,7 +157,81 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     force,
     conditions,
     transitions,
+    emails,
   };
+}
+
+/** `emails:`: each storylet's email, from its scene, requires and effects. */
+function loadEmails(raw: unknown, where: string, content: Content): EmailChange[] {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new CompileError(`${where}: emails must be a mapping of storylet ids`);
+  }
+  const tlk = content.modRanges.get('me3')?.tlk ?? null;
+  if (tlk === null) {
+    throw new CompileError(`${where}: emails need a tlk range in me3's mod_ids`);
+  }
+  const used = new Set<number>();
+  const out: EmailChange[] = [];
+  for (const [sid, spec] of Object.entries(raw as Record<string, unknown>)) {
+    const at = `${where}: ${sid}`;
+    const st = content.storylets.get(sid);
+    if (st === undefined) throw new CompileError(`${at}: unknown storylet`);
+    if (st.scene === null) throw new CompileError(`${at}: the storylet has no email scene`);
+    if (typeof spec !== 'object' || spec === null || Array.isArray(spec)) {
+      throw new CompileError(`${at}: must be a mapping {title, body} of TLK ids`);
+    }
+    const s = spec as Record<string, unknown>;
+    for (const key of Object.keys(s)) {
+      if (key !== 'title' && key !== 'body') throw new CompileError(`${at}: unknown key ${key}`);
+    }
+    const tlkId = (key: string): number => {
+      const v = s[key];
+      if (typeof v !== 'number' || !Number.isInteger(v) || v < tlk[0] || v > tlk[1]) {
+        throw new CompileError(`${at}: ${key} must be a TLK id in ${tlk[0]}-${tlk[1]}`);
+      }
+      if (used.has(v)) throw new CompileError(`${at}: TLK id ${v} is used twice`);
+      used.add(v);
+      return v;
+    };
+
+    // Sent when one mod-owned condition holds.
+    const req = st.requires;
+    const cond = req.op === 'name' ? content.conditions.get(req.name) : undefined;
+    if (cond === undefined || cond.ref === null || !isModRef(content, cond.ref)) {
+      throw new CompileError(
+        `${at}: an email's storylet must require exactly one condition bound to a mod-owned conditional`,
+      );
+    }
+    // Its state: one mod-owned int the storylet sets to 1.
+    const states = st.effects.filter((e) => {
+      const v = content.vars.get(e.target);
+      return (
+        v !== undefined &&
+        v.type === 'int' &&
+        isModRef(content, v.ref) &&
+        e.op === '=' &&
+        e.expr.op === 'lit' &&
+        e.expr.value === 1
+      );
+    });
+    if (states.length !== 1) {
+      throw new CompileError(
+        `${at}: an email's storylet must set exactly one mod-owned int to 1, its mail state`,
+      );
+    }
+    const stateRef = content.vars.get(states[0]!.target)!.ref;
+    out.push({
+      storylet : sid,
+      title    : st.scene.email.title,
+      body     : st.scene.email.body,
+      titleId  : tlkId('title'),
+      bodyId   : tlkId('body'),
+      condition: cond.name,
+      sendId   : Number(cond.ref.split('.')[2]),
+      stateId  : Number(stateRef.split('.')[2]),
+    });
+  }
+  return out;
 }
 
 /** A game's plot ids, and canonical refs: the catalog's, or invented ones in tests. */
@@ -163,7 +267,11 @@ export function compileChangeSet(
     if ((def?.text ?? null) !== null) theirs = parseGameText(changes.game, def!.text!, ids);
 
     let tree: Tree;
-    if (c.code === null) {
+    const mod = isModRef(content, decl.ref!);
+    if (c.code === null && mod) {
+      // A mod's own conditional: the content's code is all there is.
+      tree = fromExpr(decl.code, canonical);
+    } else if (c.code === null) {
       if (theirs === null) {
         throw new CompileError(
           `${c.name} is unchanged, which compiles from the game's own code: export ${changes.game} first (docs/gamedata.md)`,
@@ -191,7 +299,7 @@ export function compileChangeSet(
     }
     const text =
       changes.game === 'le3' ? le3.emitConditional(tree, ids) : unreal.emitFunction(id, tree, ids);
-    out.push({ name: c.name, id, changed: c.code !== null, text });
+    out.push({ name: c.name, id, changed: c.code !== null || mod, text });
   }
   return out;
 }
@@ -280,6 +388,31 @@ export function writeModSources(
       `${folder} (ME3Tweaks Mod Manager, no add-ins, mount priority above 4000) and install it with`,
       'Mod Manager. Restart the game after installing.',
     );
+    if (changes.emails.length > 0) {
+      write('tlk-strings.xml', emailStrings(changes.emails));
+      write('bioui-maillist.xml', emailMailList(changes.emails));
+      const top = Math.max(...changes.emails.flatMap((e) => [e.titleId, e.bodyId]));
+      lines.push(
+        '',
+        'Emails (the Normandy terminal):',
+        ...changes.emails.map(
+          (e) =>
+            `  ${e.storylet}: sent by ${e.sendId} (${e.condition}), state in int ${e.stateId}, strings ${e.titleId} and ${e.bodyId}`,
+        ),
+        '',
+        `Create the starter-kit mod with an Internal Name TLK ID above ${top}: in LE3, strings after`,
+        'that id are split into male and female versions. Then, before installing:',
+        `- Drag the mod's ${folder}_INT.tlk onto Mod Manager to decompile it, add the lines of`,
+        '  tlk-strings.xml to the Male section, above the final "Female" entry, and drag the .xml',
+        '  back onto Mod Manager to recompile the .tlk.',
+        `- Drag Default_${folder}.bin onto Mod Manager to decompile it. Add the section in`,
+        '  bioui-maillist.xml to its BioUI.xml (or merge its values into the section if one is',
+        `  there), drag Default_${folder}.xml back onto Mod Manager, and copy the new .bin into the`,
+        "  mod's CookedPCConsole folder.",
+        'The game sends an email when the Normandy goes live and when mail is opened at the',
+        'private terminal, if its int is 0 and its conditional holds; it sets the int to 1.',
+      );
+    }
   } else {
     write('PlotManagerUpdate.pmu', compiled.map((c) => c.text).join('\n') + '\n');
     lines.push(
@@ -293,4 +426,40 @@ export function writeModSources(
   }
   write('README.txt', lines.join('\n') + '\n');
   return written;
+}
+
+/** Text for an XML element or attribute. */
+function xmlText(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** The emails' strings, as lines for the Male section of a decompiled TLK XML file. */
+export function emailStrings(emails: readonly EmailChange[]): string {
+  return (
+    emails
+      .flatMap((e) => [
+        `<String id="${e.titleId}">${xmlText(e.title)}</String>`,
+        `<String id="${e.bodyId}">${xmlText(e.body)}</String>`,
+      ])
+      .join('\n') + '\n'
+  );
+}
+
+/** The emails' Normandy mail-list entries, as a section of a DLC's BioUI.xml. */
+export function emailMailList(emails: readonly EmailChange[]): string {
+  return [
+    '<Section name="sfxgamecontent.sfxguidata_mail_normandy">',
+    '  <Property name="maillist">',
+    ...emails.map(
+      (e) =>
+        `    <Value type="3">(MailTitle=${e.titleId}, MailBody=${e.bodyId}, MailStatePlot=${e.stateId}, SendConditional=${e.sendId}, SmallImage="")</Value>`,
+    ),
+    '  </Property>',
+    '</Section>',
+    '',
+  ].join('\n');
 }
