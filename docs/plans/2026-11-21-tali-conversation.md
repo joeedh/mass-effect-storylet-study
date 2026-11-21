@@ -23,7 +23,8 @@ host is Tali's own level files, and the scene is Tali after peace.
       priority 2999). The others are the base game's and the Extended Cut's
       (`DLC_CON_END`, 2900). The Kismet in Leviathan's and the Extended Cut's copies
       differs only in four anim-set names.
-    - Our mod mounts at 4610, so its copies replace Leviathan's and are built from them.
+    - Our mod mounts above 2999 (4620), so its copies replace Leviathan's and are built
+      from them.
     - The level refers to each conversation by import (`norhen_..._D.<conv>`), resolved
       against whichever LOC package is loaded. Every one of the export's 3,561
       conversation copies sits in a LOC package.
@@ -173,61 +174,130 @@ host is Tali's own level files, and the scene is Tali after peace.
 
 ## Step 2: the probe run
 
-- **The probe:** `build/mod/tali-talks-probe/` (local; `changes/tali-talks-probe.yaml` and
-  `spec.json`). One entry and one reply, built by `add-conversation` into a copy of
-  Leviathan's `BioD_Nor_405Engineering.pcc`, plus conditional 9001 in
-  `ConditionalsDLC_MOD_talitalks.cnd`.
-    - The lines are existing game strings: Tali's entry 624427, the paraphrase 624435 and
-      Shepard's reply 624430. Each node's `InterpData` is 3 s, with no camera, audio or
-      FaceFX tracks.
-    - Kismet: 847's false output → the new check of 9001. On true: SetBool 30003 → start
-      "Begin PreLoad"; the start's "PreLoad Done" → its own "Play" (the wiring of 95 of
-      the game's starts). On false: `Lev_Ambients`, as before. The reply's ConvNode also
-      runs a SetBool of 30001.
-    - Against Leviathan's file, export by export:
-        - 23 exports and 5 imports added;
-        - 847's check and the `Tali` sequence's object list changed;
-        - `SeekFreeShaderCache` re-serialised;
-        - nothing removed.
-- **The mod:** a new starter-kit mod, `talitalks` (`DLC_MOD_talitalks`), with:
-    - mount priority 4620 and Internal Name TLK ID 61250200 (below 2^27, clear of the
-      string range);
-    - no add-ins;
-    - the `.cnd` and the level file in `CookedPCConsole`.
-- **The save:** `Save_0038`, the Tali career after Rannoch, with peace (848 true, 847
-  false, 9001's terms true but 30003).
-- **What the log can show:** 9001 is a Kismet check, so its result is logged. So are
-  847's, and the SetBool writes to 30003 and 30001.
+- **The probe:** sources in `build/mod/tali-talks-probe/` (local). The spec is
+  `spec.json`; the conditional comes from `changes/talitalks.yaml`.
+    - One entry and one reply, built by `add-conversation` into a copy of Leviathan's
+      `BioD_Nor_405Engineering.pcc`. Conditional 9001 goes in
+      `ConditionalsDLC_MOD_talitalks.cnd`.
+    - Lines: existing game strings. Tali's entry is 624427, the paraphrase 624435 and
+      Shepard's reply 624430.
+    - `InterpData`: 3 s for the entry and 6 s for the reply, so a line's time on screen
+      can be traced to our length. No camera or audio tracks.
+    - The conversation uses R2's FaceFX sets, as imports from its `_D` package, which
+      loads with every LOC copy. Every non-ambient conversation in the game has face sets.
+    - Flags as vanilla's: the conversation `0xF000400080000`, its node sequence
+      `0xF000500080000`, the `_D` package `0x20000005`. `bClientSideOnly` is set on
+      ConvNodes and Interps, and the Interp's Conversation link has `MinVars` 0.
+    - Kismet:
+        - 847's false output → the new check of 9001;
+        - true: SetBool 30003 → the start's "Begin PreLoad" and "Play", from separate
+          links, as this level's own starts are fired;
+        - false: `Lev_Ambients`, as before.
+    - Diagnostic bools, so every outcome shows in the log:
+        - the start's Out → 30004, Failed → 30005, PreLoad Done → 30006;
+        - the entry's ConvNode "Started" → 30007;
+        - the reply's ConvNode → 30001, as the scene will.
+    - Against Leviathan's file, export by export: 35 exports and 10 imports added (the
+      face sets among them). 847's check and the `Tali` sequence's object list changed,
+      `SeekFreeShaderCache` re-serialised, and nothing was removed.
+- **What a conversation in the level file tests.** `SFXSeqAct_StartConversation.Conv`
+  points straight at the conversation object, so nothing is looked up by name. Vanilla
+  needs an import only because its conversations live in LOC files. Packages exported
+  inside a level are normal (this one has 25). What the probe tests is whether the native
+  conversation code accepts a conversation that isn't in a LOC file.
+- **The mod:** a new starter-kit mod, `talitalks` (`DLC_MOD_talitalks`): mount priority
+  4620, Internal Name TLK ID 61250200 (below 2^27, clear of the string range), no add-ins,
+  with the `.cnd` and the level file in `CookedPCConsole`.
+- **The save:** `Save_0038`, the Tali career after Rannoch, with peace: 848 true, 847
+  false, and every term of 9001 true but 30003.
+- **What the log shows:**
+    - 9001 is a Kismet check, and the hook matches by class, so its result is logged.
+    - Its node path (`…Tali.BioSeqAct_PMCheckConditional_35`) exists only in our file, so
+      seeing it proves the override loaded.
+    - SetBool writes through a StoryManager bool show as writes with a null cause, as on
+      Thessia.
+- **No control build** (the review's finding 3). A failure, in the level file or in the
+  structure, needs a second run anyway. The diagnostics say which part failed, and that
+  decides the next build: the same conversation in Leviathan's INT LOC copy, or R2 cloned
+  under a new ResRefID.
 
 ### Procedure
 
 1. **Record** the saves and game folder, as in 7a. No LE3 mod is installed.
-2. **Install** `talitalks`. Check:
-    - the installed `.cnd` and level file hash as built;
-    - `config` and `tlk` aren't needed (no strings, no config).
-3. Start the game with subtitles on, and stop at the main menu. The log should say "all
-   hooks installed". Load `Save_0038` and go to engineering on deck 4.
-4. **Baseline.**
-    - `plot mark baseline`, then `plot set bool 30003 true`.
+2. **Install** `talitalks`. The installed `.cnd` and level file must hash as built.
+3. **Start the game** with subtitles on and stop at the main menu. The log should say "all
+   hooks installed". Load `Save_0038`, go to engineering on deck 4, and stand away from
+   Tali.
+4. **Pre-checks.** `plot get` the terms of 9001: 40, 2933, 2935, 2936, 17789, 19696, 17838
+   and 30003.
+5. **Baseline.**
+    - `plot mark baseline`, `plot set bool 30003 true`, `plot get bool 30003`. This is the
+      first bool written at 30000 or above.
     - Talk to Tali. Her usual talk should play.
-    - The log should show 847 false and 9001 false.
-5. **Probe.**
-    - `plot mark probe`, then `plot set bool 30003 false`.
-    - Talk to Tali. The log should show 847 false, 9001 true, and 30003 written true.
-    - Expected: Tali's line on screen, then a wheel with one choice. Take it: Shepard's
-      line, then the conversation ends, and 30001 is written true.
-    - Note the camera, how long each line stays up, and anything that hangs. If it hangs,
-      quit the game; nothing is saved.
-6. **Quit without saving,** delete the mod, and restore as in 7a.
+    - The log should show 847 false and 9001 false (at `_35`).
+6. **Probe.**
+    - Wait a few seconds for the use debounce to reopen. Then `plot mark probe`,
+      `plot set bool 30003 false`, `plot get bool 30003`.
+    - Talk to Tali. Expected log:
+        - 9001 true;
+        - writes of 30003, then 30006 (preloaded);
+        - 30007 (the entry ran);
+        - after the reply, 30001, then 30004 (Out).
+    - Expected on screen: Tali's line for about 3 s, then a wheel with one choice. Take
+      it: Shepard's line for about 6 s, then the end.
+    - Note the camera, how long each line stays up, and whether the actors walk to marks.
+    - If the wheel never appears, press skip once and note whether it advances. If the
+      game hangs, quit it: nothing is saved.
+7. **Loop check.** Wait out the debounce and talk to Tali again. Expect 9001 false and her
+   usual talk.
+8. **Quit without saving.** Delete the mod and restore as in 7a: compare the saves, and
+   restore `Local_Profile`, which also undoes the subtitle setting.
 
 ### Pass
 
-- **Resolves:** the conversation plays from the level file (decides (b)).
-- **Writes:** 30003 before the start, and 30001 on the reply, from Kismet.
-- **Notes for the full scene:** the camera, the line timing and the wheel.
+- **Pass:** the conversation plays from the level file, with 30003, 30006, 30007, 30001
+  and 30004 written in that order. That decides (b).
+- **Notes for the full scene:** the camera, the line timing (3 s and 6 s, or not) and the
+  wheel.
 - **Fail modes:**
-    - Tali's usual talk plays with 9001 true: the start failed, so (a) is next.
-    - The game hangs or crashes when talking: the node structure is missing a part.
+    - No `_35` line at all: the override isn't loaded.
+    - 30005: the start failed.
+    - 30003 but no 30006: the preload stalled.
+    - 30006 but no 30007: the node Kismet didn't run.
+    - 30007 but no 30001 after the reply: the reply's SetBool didn't run. No vanilla node
+      sequence writes a StoryManager bool, so the fallback is a remote event from the node
+      to a SetBool in the level's Kismet.
+
+### Review
+
+By a fresh-context agent, 2026-11-21. It was given this section and pointers to the built
+file, the builder, the harness and LEX's source. It inspected the built file read-only and
+surveyed all of LE3's files. Its findings:
+
+1. **The failure modes couldn't be told apart, and one was wrong** (high): with 9001 true,
+   a failed start shows nothing, not her usual talk. Resolved: diagnostic bools on Out,
+   Failed and PreLoad Done, and on the entry; fail modes rewritten.
+2. **No non-ambient conversation lacks face sets** (medium). Resolved: R2's sets, as
+   imports.
+3. **A failure couldn't separate the level file from the structure** (medium). Resolved:
+   no control build; the diagnostics pick the next build (above).
+4. **Firing only from PreLoad Done differed from this level's starts** (medium). Resolved:
+   Begin PreLoad and Play from separate links; PreLoad Done feeds 30006 only.
+5. **The timing couldn't be attributed** (medium). Resolved: the reply is 6 s.
+6. **Pre-checks** (low–medium): bools at 30000 and above were unproved, and 9001's terms
+   unread. Resolved: steps 4 to 6.
+7. **Flags and fields differed from vanilla** (low). Resolved: vanilla flags,
+   `bClientSideOnly`, `MinVars` 0. `IsLocalized` is left unset and is a suspect if the
+   start fails.
+8. **No vanilla node sequence writes a StoryManager bool** (low). Resolved: the fallback
+   is listed in the fail modes.
+9. **No loop check** (low). Resolved: step 7.
+10. **No instructions for a stall** (low). Resolved: step 6.
+11. **Inconsistent names** (low). Resolved: the change set is `changes/talitalks.yaml`, so
+    its README names `DLC_MOD_talitalks`; the priority is 4620 throughout.
+
+- The question the plan asked, whether a level-file conversation resolves, is settled
+  offline: `Conv` is a direct object reference.
 
 ## Risks
 
@@ -332,3 +402,6 @@ the save dumps.
       templates and edits their fields, rather than assembling structs from defaults.
     - The probe can use existing game strings for its lines. Our own strings were proved
       in 7a, so the probe tests only the structure, the cameras and the timing.
+- 2026-11-21: **step 2 built and reviewed** ("Step 2: the probe run"). Eleven findings,
+  all resolved: diagnostic bools, R2's face sets, vanilla flags, both start inputs, a 6 s
+  reply. Waiting on the `talitalks` starter-kit mod.
