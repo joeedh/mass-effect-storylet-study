@@ -241,3 +241,36 @@ the save dumps.
 
 - 2026-11-21: plan written, reviewed, and revised with the review's findings. Step 1 is
   next.
+- 2026-11-21: **step 1 done: the study.**
+    - Start nodes in Leviathan's `BioD_Nor_405Engineering`:
+        - R2's (export 610) sets Owner and Node3 to `hench_tali`
+          (`BioSeqVar_ObjectFindByTag`, object 168), Stage to object 517, Node4 to object
+          521, and `m_nbNodes` 4.
+        - Adams' two starts wire Out and Failed to the same next node, and leave
+          `m_bBlackOut` unset.
+    - Plot writes: `BioSeqVar_StoryManagerBool`/`Int` name a plot id by `m_nIndex`, and
+      this level's `SeqAct_SetInt`s write through them (Target, Value). A `SeqAct_SetBool`
+      into a StoryManager bool is the same pattern.
+    - A `BioConversation`'s properties (R2):
+        - `m_StartingList` (entry indices), `m_EntryList`, `m_ReplyList`;
+        - `m_aStageDirections`, the male and female face sets, `m_pNonSpeakerFaceFXSet`;
+        - `MatineeSequence` (its `Node_Data_Sequence`) and `m_nResRefID`.
+    - An entry (`BioDialogEntryNode`):
+        - `ReplyListNew` (`nIndex`, `srParaphrase`, `Category`);
+        - `nSpeakerIndex` (Owner −1) and `nListenerIndex` (player −2);
+        - `srText`;
+        - `nConditionalFunc`/`Param` and `bFireConditional`;
+        - `nStateTransition`/`Param` (−1 when unused);
+        - `nExportID`, which links it to its ConvNode;
+        - `nCameraIntimacy`, `bSkippable`, `bNonTextLine`, `bAmbient`.
+    - A node's sequence, after LEX's `CreateDialogueNodeSequence`:
+        - a `BioSeqEvt_ConvNode` (`m_nNodeID`, `m_nConvResRefID`);
+        - its "Started" output going to an `SeqAct_Interp` with a "Conversation" variable
+          link;
+        - an `InterpData` with `InterpLength` (3 s by default), a "Conversation" group and
+          a `BioEvtSysTrackVOElements` track carrying the string ref;
+        - an `EndCurrentConvNode`, reached from "Completed" and "Reversed".
+    - The builder copies one real entry struct and one real reply struct from R2 as
+      templates and edits their fields, rather than assembling structs from defaults.
+    - The probe can use existing game strings for its lines. Our own strings were proved
+      in 7a, so the probe tests only the structure, the cameras and the timing.
