@@ -171,6 +171,64 @@ host is Tali's own level files, and the scene is Tali after peace.
 8. **Records:** `docs/compiling.md`, `docs/modding.md`, `docs/gamedata.md`,
    `docs/debugging.md`, `docs/schema-evolution.md`, both plans.
 
+## Step 2: the probe run
+
+- **The probe:** `build/mod/tali-talks-probe/` (local; `changes/tali-talks-probe.yaml` and
+  `spec.json`). One entry and one reply, built by `add-conversation` into a copy of
+  Leviathan's `BioD_Nor_405Engineering.pcc`, plus conditional 9001 in
+  `ConditionalsDLC_MOD_talitalks.cnd`.
+    - The lines are existing game strings: Tali's entry 624427, the paraphrase 624435 and
+      Shepard's reply 624430. Each node's `InterpData` is 3 s, with no camera, audio or
+      FaceFX tracks.
+    - Kismet: 847's false output → the new check of 9001. On true: SetBool 30003 → start
+      "Begin PreLoad"; the start's "PreLoad Done" → its own "Play" (the wiring of 95 of
+      the game's starts). On false: `Lev_Ambients`, as before. The reply's ConvNode also
+      runs a SetBool of 30001.
+    - Against Leviathan's file, export by export:
+        - 23 exports and 5 imports added;
+        - 847's check and the `Tali` sequence's object list changed;
+        - `SeekFreeShaderCache` re-serialised;
+        - nothing removed.
+- **The mod:** a new starter-kit mod, `talitalks` (`DLC_MOD_talitalks`), with:
+    - mount priority 4620 and Internal Name TLK ID 61250200 (below 2^27, clear of the
+      string range);
+    - no add-ins;
+    - the `.cnd` and the level file in `CookedPCConsole`.
+- **The save:** `Save_0038`, the Tali career after Rannoch, with peace (848 true, 847
+  false, 9001's terms true but 30003).
+- **What the log can show:** 9001 is a Kismet check, so its result is logged. So are
+  847's, and the SetBool writes to 30003 and 30001.
+
+### Procedure
+
+1. **Record** the saves and game folder, as in 7a. No LE3 mod is installed.
+2. **Install** `talitalks`. Check:
+    - the installed `.cnd` and level file hash as built;
+    - `config` and `tlk` aren't needed (no strings, no config).
+3. Start the game with subtitles on, and stop at the main menu. The log should say "all
+   hooks installed". Load `Save_0038` and go to engineering on deck 4.
+4. **Baseline.**
+    - `plot mark baseline`, then `plot set bool 30003 true`.
+    - Talk to Tali. Her usual talk should play.
+    - The log should show 847 false and 9001 false.
+5. **Probe.**
+    - `plot mark probe`, then `plot set bool 30003 false`.
+    - Talk to Tali. The log should show 847 false, 9001 true, and 30003 written true.
+    - Expected: Tali's line on screen, then a wheel with one choice. Take it: Shepard's
+      line, then the conversation ends, and 30001 is written true.
+    - Note the camera, how long each line stays up, and anything that hangs. If it hangs,
+      quit the game; nothing is saved.
+6. **Quit without saving,** delete the mod, and restore as in 7a.
+
+### Pass
+
+- **Resolves:** the conversation plays from the level file (decides (b)).
+- **Writes:** 30003 before the start, and 30001 on the reply, from Kismet.
+- **Notes for the full scene:** the camera, the line timing and the wheel.
+- **Fail modes:**
+    - Tali's usual talk plays with 9001 true: the start failed, so (a) is next.
+    - The game hangs or crashes when talking: the node structure is missing a part.
+
 ## Risks
 
 - **Building a conversation is new.** A node missing a part may crash the scene or skip

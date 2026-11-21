@@ -11,6 +11,18 @@ vars:
       Admiral Tali's email, as the Normandy's mail list keeps it: 0 not sent, 1 unread, 2
       read, 3 archived. The game sets 1 when it sends the email.
 
+  me3.mod.tali_talk_played:
+    ref: me3.bool.30003
+    doc: >-
+      Tali's post-peace conversation has started. Set by the Kismet branch that starts it,
+      before it starts, so a failed start can't retry forever.
+  me3.mod.tali_talk_reply_a:
+    ref: me3.bool.30001
+    doc: Shepard took the first reply in Tali's post-peace conversation.
+  me3.mod.tali_talk_reply_b:
+    ref: me3.bool.30002
+    doc: Shepard took the second reply in Tali's post-peace conversation.
+
 conditions:
   me3.mod.time_for_tali_mail:
     ref: me3.cond.9000
@@ -20,6 +32,17 @@ conditions:
     doc: >-
       Tali is an admiral (me3.rannoch.tali_admiral's terms, inline) and Rannoch ended in peace.
       The mail list sends an email only while its int is 0, so the code needs no guard.
+
+  me3.mod.time_for_tali_talk:
+    ref: me3.cond.9001
+    code: >-
+      me2.bool.40 == true && (me2.bool.2933 == true || me2.bool.2935 == true || me2.bool.2936 == true)
+      && me3.bool.17789 == true && me3.bool.19696 == true && me3.bool.17838 == true &&
+      me3.bool.30003 == false
+    doc: >-
+      Tali is an admiral (216's terms, inline), Rannoch ended in peace, she has had her
+      post-Rannoch scene (Had_R2) and is in the party, and our conversation hasn't played.
+      Checked on conditional 847's false output in her engineering Kismet, so R2 comes first.
 
 storylets:
   - id: me3.scenes.tali_writes

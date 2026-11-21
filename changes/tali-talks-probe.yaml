@@ -1,0 +1,5 @@
+# Step 2 of docs/plans/2026-11-21-tali-conversation.md: the probe's conditional. The
+# conversation itself is built by me-gamedata-export's add-conversation from a spec; the
+# probe's lines are existing game strings, so it carries no TLK strings.
+conditions:
+  me3.mod.time_for_tali_talk: {}
