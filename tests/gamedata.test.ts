@@ -13,6 +13,8 @@ import {
 import type { PlotKind } from '../src/meplot/gamedata.ts';
 import { effectsReport, usesReport } from '../src/meplot/gameuses.ts';
 import type { Game } from '../src/meplot/plotstate.ts';
+import { loadContent } from '../src/storylet/loader.ts';
+import { isModRef } from '../src/storylet/modids.ts';
 import { ROOT } from './helpers.ts';
 
 const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'gamedata');
@@ -205,7 +207,9 @@ for (const [game, prefix] of [
 
     test('defines every conditional the content lifts', () => {
       const data = loadGameData(GAMEDATA, game);
-      const lifted = liftedIds(prefix);
+      // The content's mod owns some ids; the game defines none of them.
+      const content = loadContent(path.join(ROOT, 'content'));
+      const lifted = liftedIds(prefix).filter((id) => !isModRef(content, `${prefix}.cond.${id}`));
       assert.ok(lifted.length > 0);
       assert.deepEqual(
         lifted.filter((id) => (data.conditional(id)?.text ?? null) === null),

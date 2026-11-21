@@ -29,6 +29,7 @@
  *         outcomes: [{id: ..., when: ..., effects: [...]}]      # (v2) system-resolved
  *         resolve: first                                       # (v2) or 'all' (default); same as limit: 1
  *         limit: "me2.sm.htl_deaths"                           # apply at most N matching outcomes
+ *         scene: {email: {title: ..., body: ...}}              # what the game shows (compiler only)
  *       - foreach: [{who: garrus, code: Garrus}, ...]            # (v2) template: {who}/{code} substituted
  *         id: me2.loyalty.{who}
  *
@@ -41,7 +42,7 @@ import type { DocumentOptions, ParseOptions, SchemaOptions, Tags } from 'yaml';
 import { ExprError, parse, parseEffect } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
 import { ALWAYS, Content, isVarType, makeCondition } from './model.ts';
-import type { Choice, IdRange, Outcome, Storylet, VarDecl } from './model.ts';
+import type { Choice, IdRange, Outcome, Scene, Storylet, VarDecl } from './model.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 
@@ -73,6 +74,7 @@ const STORYLET_KEYS = new Set([
   'tags',
   'evidence',
   'notes',
+  'scene',
 ]);
 const CHOICE_KEYS = new Set(['id', 'label', 'requires', 'effects', 'transitions', 'summary']);
 const OUTCOME_KEYS = new Set(['id', 'when', 'effects', 'transitions', 'summary']);
@@ -624,6 +626,7 @@ function loadStorylets(
       tags,
       traitEffects: effectsSrc.length - ownEffectCount,
       evidence    : strList(get(raw, 'evidence'), `${where}: evidence`, errors),
+      scene       : sceneOf(get(raw, 'scene'), where, errors),
       notes       : str(raw, 'notes', ''),
       source,
     };
@@ -634,6 +637,33 @@ function loadStorylets(
     }
     content.storylets.set(sid, st);
   }
+}
+
+/** `scene: {email: {title, body}}`, or null without one. */
+function sceneOf(raw: unknown, where: string, errors: string[]): Scene | null {
+  if (raw === undefined || raw === null) return null;
+  if (!isMap(raw)) {
+    errors.push(`${where}: scene must be a mapping`);
+    return null;
+  }
+  const unknown = Object.keys(raw).filter((k) => k !== 'email');
+  if (unknown.length) errors.push(`${where}: scene: unknown keys ${sortedKeys(unknown)}`);
+  const email = get(raw, 'email');
+  if (!isMap(email)) {
+    errors.push(`${where}: scene needs an email: {title, body}`);
+    return null;
+  }
+  const extra = Object.keys(email).filter((k) => k !== 'title' && k !== 'body');
+  if (extra.length) errors.push(`${where}: scene email: unknown keys ${sortedKeys(extra)}`);
+  const field = (k: string): string => {
+    const v = get(email, k);
+    if (typeof v !== 'string' || v.trim() === '') {
+      errors.push(`${where}: scene email needs a ${k}`);
+      return '';
+    }
+    return v.trim();
+  };
+  return { email: { title: field('title'), body: field('body') } };
 }
 
 /** Load parsed documents: every file's declarations first, then every file's storylets. */

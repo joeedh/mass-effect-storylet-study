@@ -97,6 +97,20 @@ export type Trigger = 'auto' | 'player' | 'idle';
 /** 'bridge' (v2) is exempt from per-game gating. */
 export type StoryletKind = 'beat' | 'bridge';
 
+/** An email the game sends (LE3's Normandy terminal): its subject line and its text. */
+export interface EmailScene {
+  readonly title: string;
+  readonly body: string;
+}
+
+/**
+ * What the player sees when a storylet fires in the game, for the compiler. The engine
+ * ignores it. Only emails so far (`docs/schema-evolution.md`).
+ */
+export interface Scene {
+  readonly email: EmailScene;
+}
+
 export interface Storylet {
   readonly id: string;
   readonly title: string;
@@ -122,6 +136,7 @@ export interface Storylet {
   readonly tags: readonly string[];
   /** Plot-db refs/paths grounding this storylet. */
   readonly evidence: readonly string[];
+  readonly scene: Scene | null;
   readonly notes: string;
   readonly source: string;
 }

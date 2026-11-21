@@ -1,0 +1,54 @@
+# Scenes this project adds to LE3: new content the game doesn't have, compiled into a mod
+# (docs/plans/2026-11-21-new-scene.md). Their variables and conditionals use the mod-owned
+# ids in content/campaign.yaml.
+game: me3
+area: me3.scenes
+
+vars:
+  me3.mod.tali_mail:
+    ref: me3.int.30000
+    doc: >-
+      Admiral Tali's email, as the Normandy's mail list keeps it: 0 not sent, 1 unread, 2
+      read, 3 archived. The game sets 1 when it sends the email.
+
+conditions:
+  me3.mod.time_for_tali_mail:
+    ref: me3.cond.9000
+    code: >-
+      me2.bool.40 == true && (me2.bool.2933 == true || me2.bool.2935 == true || me2.bool.2936 == true)
+      && me3.bool.17789 == true
+    doc: >-
+      Tali is an admiral (me3.rannoch.tali_admiral's terms, inline) and Rannoch ended in peace.
+      The mail list sends an email only while its int is 0, so the code needs no guard.
+
+storylets:
+  - id: me3.scenes.tali_writes
+    title: Admiral Tali writes
+    trigger: auto
+    priority: -10
+    requires: 'me3.mod.time_for_tali_mail'
+    effects: ['me3.mod.tali_mail = 1']
+    summary: >-
+      After Rannoch ends in peace, Tali, now an admiral, writes to Shepard about the first
+      landings.
+    scene:
+      email:
+        title: 'Rannoch'
+        body: |-
+          Shepard,
+
+          The Admiralty Board voted this morning to begin the landings on Rannoch. All of
+          the Board, me included. I'm still not used to that part.
+
+          The geth are helping the first ships find places to set down. Two years ago I'd
+          have called that impossible. Now it's on a schedule.
+
+          I'm staying on the Normandy until this is over. Someone has to stop Adams from
+          rewiring the drive core while I'm not looking.
+
+          - Tali
+    notes: >-
+      New content, not BioWare's: the first storylet compiled into the game as a scene. The
+      email is sent by the Normandy's mail list when me3.cond.9000 holds; the effect mirrors
+      the game setting the mail int to 1. Low priority, so it never pre-empts another auto
+      storylet.

@@ -212,3 +212,23 @@ The 2026-11-09 review had deferred this, because the loop already expressed the 
 and CLAUDE.md asks for schema changes only when a game forces them. It was added at the
 user's request. `repeatable` is kept as a general feature (with an engine test), although
 no content uses it now.
+
+## Post-v3: `scene` on storylets, and mod-owned ids
+
+Step 7 of the in-game plan compiles a storylet the game never had into LE3: an email on
+the Normandy's terminal (`docs/plans/2026-11-21-new-scene.md`). Two additions, each only
+as much as that needs:
+
+- **`scene: {email: {title, body}}`** on a storylet: what the game shows when it fires.
+  The engine ignores it, so simulation is unchanged. A storylet with a scene can't be
+  repeatable (an email is sent once), and only ME3's are accepted, since only LE3's mail
+  list is compiled. Speakers, lines and choices wait for a conversation, which needs a
+  level file overridden (7b).
+- **`mod_ids:`** in a content file: per game, the plot ids this project's mods own
+  (`content/campaign.yaml`; `docs/modding.md`). A variable or condition bound into a range
+  needs no plot-database entry, and is added to the catalog as `Mod.<name>`. It is
+  otherwise an ordinary binding: the new email's state is `me3.int.30000` and its send
+  condition `me3.cond.9000`, whose code is written in raw refs like a lifted condition's.
+- The storylet records that it fired with an explicit effect (`me3.mod.tali_mail = 1`),
+  mirroring the game setting the mail int when it sends. `seen()` isn't bound to the int:
+  the compiler doesn't accept `seen()`, and nothing here needs it to.

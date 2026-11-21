@@ -12,6 +12,7 @@ import type { IdMap, Tree } from '../src/storylet/compile/tree.ts';
 import * as unreal from '../src/storylet/compile/unreal.ts';
 import { parse } from '../src/storylet/expr.ts';
 import { loadContent } from '../src/storylet/loader.ts';
+import { isModRef, registerModIds } from '../src/storylet/modids.ts';
 import { ROOT } from './helpers.ts';
 
 /** Invented ids: in "me3", ids from 10000 to 19999 are ME1's, as in LE3. */
@@ -183,7 +184,8 @@ describe(
     test("every lifted conditional's game text round-trips", () => {
       const content = loadContent(path.join(ROOT, 'content'));
       for (const cond of content.conditions.values()) {
-        if (cond.ref === null) continue;
+        // A mod's own conditional has no game text.
+        if (cond.ref === null || isModRef(content, cond.ref)) continue;
         const game = `le${cond.ref.slice(2, 3)}` as 'le1' | 'le2' | 'le3';
         const ids = catalogIdMap(cat!, cond.ref.slice(0, 3));
         const def = loadGameData(GAMEDATA, game).conditional(Number(cond.ref.split('.')[2]))!;
@@ -198,11 +200,13 @@ describe(
       const exports = new Map(
         (['le1', 'le2', 'le3'] as const).map((g) => [g, loadGameData(GAMEDATA, g)]),
       );
-      const rows = checkLifted(loadContent(path.join(ROOT, 'content')), cat!, exports);
+      const content = loadContent(path.join(ROOT, 'content'));
+      registerModIds(cat!, content);
+      const rows = checkLifted(content, cat!, exports);
       assert.equal(liftedFails(rows), false);
       assert.deepEqual(
-        rows.filter((r) => r.verdict !== 'same').map((r) => r.ref),
-        [],
+        rows.filter((r) => r.verdict !== 'same').map((r) => [r.ref, r.verdict]),
+        [['me3.cond.9000', 'mod']],
       );
     });
   },

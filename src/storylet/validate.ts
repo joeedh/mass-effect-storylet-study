@@ -242,6 +242,15 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     }
   }
 
+  // scenes: an email is sent once, and only LE3's are compiled
+  for (const st of content.storylets.values()) {
+    if (st.scene === null) continue;
+    if (st.repeatable) {
+      r.errors.push(`${st.source}:${st.id}: an email is sent once, so its storylet can't repeat`);
+    }
+    if (st.game !== 'me3') r.errors.push(`${st.source}:${st.id}: emails compile to LE3 only`);
+  }
+
   // catalog binding
   if (catalog !== null) {
     registerModIds(catalog, content);
@@ -303,7 +312,7 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
             `${decl.source}: var ${decl.name}: path ${decl.path} does not resolve to ${decl.ref} (resolves to ${to}; ${decl.ref} is ${el.db}:${el.path})`,
           );
         }
-      } else {
+      } else if (!el.mod) {
         r.warnings.push(
           `${decl.source}: var ${decl.name}: no path given (${decl.ref} is ${el.db}:${el.path})`,
         );

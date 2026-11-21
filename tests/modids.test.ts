@@ -123,3 +123,61 @@ describe('mod-owned ids', () => {
     );
   });
 });
+
+describe('email scenes', () => {
+  it('loads a scene, which the engine ignores', () => {
+    const content = contentFrom(`
+      game: me3
+      storylets:
+        - id: me3.x.mail
+          trigger: auto
+          scene:
+            email:
+              title: ' Hello '
+              body: |-
+                Two
+
+                paragraphs.
+        - id: me3.x.plain
+    `);
+    assert.deepEqual(content.errors, []);
+    assert.deepEqual(content.storylets.get('me3.x.mail')!.scene, {
+      email: { title: 'Hello', body: 'Two\n\nparagraphs.' },
+    });
+    assert.equal(content.storylets.get('me3.x.plain')!.scene, null);
+  });
+
+  it('rejects a malformed scene', () => {
+    const content = contentFrom(`
+      game: me3
+      storylets:
+        - id: me3.x.a
+          scene: {email: {title: Hi}, cutscene: {}}
+        - id: me3.x.b
+          scene: {email: {title: Hi, body: Yo, from: Tali}}
+        - id: me3.x.c
+          scene: 'an email'
+    `);
+    const msgs = content.errors.join('\n');
+    assert.match(msgs, /me3\.x\.a: scene: unknown keys/);
+    assert.match(msgs, /me3\.x\.a: scene email needs a body/);
+    assert.match(msgs, /me3\.x\.b: scene email: unknown keys/);
+    assert.match(msgs, /me3\.x\.c: scene must be a mapping/);
+  });
+
+  it('is sent once, and only by LE3', () => {
+    const content = contentFrom(`
+      storylets:
+        - id: me3.x.again
+          game: me3
+          repeatable: true
+          scene: {email: {title: Hi, body: Yo}}
+        - id: me2.x.mail
+          game: me2
+          scene: {email: {title: Hi, body: Yo}}
+    `);
+    const errs = validate(content, { runs: 0 }).errors.join('\n');
+    assert.match(errs, /me3\.x\.again: an email is sent once/);
+    assert.match(errs, /me2\.x\.mail: emails compile to LE3 only/);
+  });
+});
