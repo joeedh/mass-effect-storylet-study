@@ -462,10 +462,20 @@ emails:
 - `bioui-maillist.xml`: the `sfxgamecontent.sfxguidata_mail_normandy` section with one
   `maillist` entry per email, for the mod's decompiled `BioUI.xml`.
 
-The README says how Mod Manager decompiles and recompiles the TLK and the Coalesced file
-(after the LegendaryExplorer wiki's "Make a new email"). The starter-kit mod's Internal
-Name TLK ID must be above every string id: in LE3, later strings are split into male and
-female versions.
+To build the mod:
+
+- Create a starter-kit LE3 mod in Mod Manager with an Internal Name TLK ID above the `tlk`
+  range (Admiral Tali's used 1612500100). In LE3, strings after that id are split into
+  male and female versions, and the kit writes its own entries at that id and the three
+  after it.
+- Put the `.cnd` from `GameDataExport compile ... --write-cnd` in the mod's
+  `CookedPCConsole`.
+- Run `GameDataExport add-emails` on that folder with the two files (me-gamedata-export's
+  README). It does what the LegendaryExplorer wiki's "Make a new email" does by dragging
+  files onto Mod Manager, with the same code: the strings go into every language's TLK,
+  ahead of the kit's final "Female" entry, and the entries into `BioUI.xml`. A single
+  entry decompiles as `<Property name="maillist" type="3">`, the same form as Leviathan's
+  (`DLC_EXP_Pack001`).
 
 ### Changing transitions
 
