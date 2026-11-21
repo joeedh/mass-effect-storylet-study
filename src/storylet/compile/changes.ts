@@ -11,7 +11,7 @@
  *       me3.trans.2125:
  *         effects: ['me3.bool.22014 = true']
  *     emails:                           # LE3: storylets with an email scene, and its TLK ids
- *       me3.scenes.tali_writes: {title: 1612500000, body: 1612500001}
+ *       me3.scenes.tali_writes: {title: 61250000, body: 61250001}
  *     force: false                      # see below
  *
  * - Only lifted conditions (`ref: meN.cond.N`) can be named. Each replaces the game's
@@ -400,9 +400,10 @@ export function writeModSources(
             `  ${e.storylet}: sent by ${e.sendId} (${e.condition}), state in int ${e.stateId}, strings ${e.titleId} and ${e.bodyId}`,
         ),
         '',
-        `Create the starter-kit mod with an Internal Name TLK ID above ${top}: in LE3, strings after`,
-        'that id are split into male and female versions, and the kit writes its own entries at',
-        'that id and the three after it. Then, before installing, add the strings to its TLKs and',
+        `Create the starter-kit mod with an Internal Name TLK ID above ${top} and below 134217724`,
+        '(2^27 - 4). In LE3, strings after that id are split into male and female versions; the',
+        'kit writes its own entries at that id and the three after it; and the game finds no',
+        'string at or above 2^27. Then, before installing, add the strings to its TLKs and',
         'the mail-list entries to its Coalesced file with me-gamedata-export:',
         `  GameDataExport add-emails <mod folder>\\${folder}\\CookedPCConsole tlk-strings.xml bioui-maillist.xml`,
         '(By hand: drag each .tlk and the Default_*.bin onto Mod Manager to decompile them, put',

@@ -372,6 +372,29 @@ means file order is deciding.
   baseline launch without a mod had left it alone. What rewrote it, the game or Mod
   Manager, isn't known.
 
+### A new LE3 email showed its string ids instead of its text
+
+- **Symptom:** step 7's email arrived on time, and its plot int went 0 → 1 → 2 as
+  expected, but the mail list showed `$1612500001` and the email had no text.
+- **How it was found:** the TLK was well formed (6 male entries, ours first and in order,
+  1 female), and `tlk` read both strings from the installed file. Every BioWare LE3 TLK
+  (base game and all DLC) tops out at 134217731 = 2^27 + 3, its male/female marker; real
+  strings stop near 815,000.
+- **Cause, likely:** the game finds no string at or above 2^27. Our ids were 1612500000
+  and 1612500001; Mod Manager's advice for the internal-name id ("above 10 million") stays
+  below the limit. To confirm in the rerun with ids below it.
+- **Fix:** the `tlk` range is now 61250000-61250099, with the kit's internal-name id at
+  61250100, and the loader rejects a range reaching 2^27.
+
+### `compile --allow-modded` doesn't see a mod DLC's `.cnd`
+
+- **Symptom:** with the email mod installed,
+  `GameDataExport compile le3 ... --allow-modded` reported "0 match the game" for
+  conditional 9000.
+- **Cause:** `Install` lists loaded files with `includeModDLC: false`, so a mod DLC's
+  `Conditionals*.cnd` isn't among them.
+- **Check instead:** compare the installed `.cnd` with the built one by hash.
+
 ### The gate finder missed the docking bay's route to Zhu's Hope
 
 - **Symptom:** `meplot gates me1.feros.zhus_hope` listed one start, the embassy's

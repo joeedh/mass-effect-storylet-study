@@ -181,3 +181,14 @@ describe('email scenes', () => {
     assert.match(errs, /me2\.x\.mail: emails compile to LE3 only/);
   });
 });
+
+describe('TLK ids', () => {
+  it('must stay below 2^27', () => {
+    const bad = contentFrom(`
+      mod_ids:
+        me3: {state: [30000, 30099], cond: [9000, 9099], trans: [9000, 9099], tlk: [1612500000, 1612500099]}
+    `);
+    assert.match(bad.errors.join('\n'), /tlk ids must be below 134217728/);
+    assert.equal(bad.modRanges.get('me3')!.tlk, null);
+  });
+});

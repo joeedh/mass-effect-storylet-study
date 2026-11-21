@@ -443,7 +443,7 @@ each with the TLK string ids for its title and body:
 ```yaml
 # changes/tali-writes.yaml
 emails:
-    me3.scenes.tali_writes: { title: 1612500000, body: 1612500001 }
+    me3.scenes.tali_writes: { title: 61250000, body: 61250001 }
 ```
 
 - The storylet must require exactly one condition bound to a mod-owned conditional
@@ -465,9 +465,12 @@ emails:
 To build the mod:
 
 - Create a starter-kit LE3 mod in Mod Manager with an Internal Name TLK ID above the `tlk`
-  range (Admiral Tali's used 1612500100). In LE3, strings after that id are split into
-  male and female versions, and the kit writes its own entries at that id and the three
-  after it.
+  range and below 2^27 - 4 (Admiral Tali's used 61250100). In LE3, strings after that id
+  are split into male and female versions, and the kit writes its own entries at that id
+  and the three after it.
+- Keep every string id below 2^27 (134217728). LE3 found no string at
+  1612500000-1612500001 (`debugging.md`), and BioWare's TLKs put nothing there but the
+  male/female marker, 134217731. The loader rejects a `tlk` range that reaches it.
 - Put the `.cnd` from `GameDataExport compile ... --write-cnd` in the mod's
   `CookedPCConsole`.
 - Run `GameDataExport add-emails` on that folder with the two files (me-gamedata-export's

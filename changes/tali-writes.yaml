@@ -3,4 +3,4 @@
 # email, a Normandy mail-list entry keeping its state in a mod-owned int (me3.int.30000), and
 # two strings. The text is in content/me3/scenes.yaml.
 emails:
-  me3.scenes.tali_writes: { title: 1612500000, body: 1612500001 }
+  me3.scenes.tali_writes: { title: 61250000, body: 61250001 }

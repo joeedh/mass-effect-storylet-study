@@ -348,12 +348,21 @@ function loadModIds(doc: YMap, source: string, content: Content): void {
     const state = range('state');
     const cond = range('cond');
     const trans = range('trans');
-    const tlk = get(spec, 'tlk') === undefined ? null : range('tlk');
+    let tlk = get(spec, 'tlk') === undefined ? null : range('tlk');
+    // LE3 finds no string at or above 2^27: BioWare's TLKs put only the male/female marker
+    // there (134217731), and strings at 1612500000 showed as their ids in game.
+    if (tlk !== null && tlk[1] >= TLK_LIMIT) {
+      errors.push(`${where}: tlk ids must be below ${TLK_LIMIT} (2^27)`);
+      tlk = null;
+    }
     if (state !== null && cond !== null && trans !== null) {
       content.modRanges.set(game, { state, cond, trans, tlk, source });
     }
   }
 }
+
+/** LE3 string ids must be below this (`mod_ids` `tlk`). */
+export const TLK_LIMIT = 2 ** 27;
 
 function loadDecls(doc: YMap, source: string, content: Content, traits: Map<string, YMap>): void {
   const errors = content.errors;
