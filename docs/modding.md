@@ -222,6 +222,24 @@ and the fix is to restore the game files and reinstall in order.
     - Each such mod ships the whole map, so only one can be installed at a time; the
       highest-mounted copy hides the others.
     - `me-gamedata-export override-transitions` builds the copy (`docs/gamedata.md`).
+- **A DLC mod can add a Normandy email with a new conditional, a new plot int and new
+  strings** (proved in game, 2026-11-21; `plans/2026-11-21-new-scene.md`).
+    - The mod's Coalesced adds a type-3 value to BioUI's
+      `sfxgamecontent.sfxguidata_mail_normandy` `maillist`:
+      `(MailTitle=<strref>, MailBody=<strref>, MailStatePlot=<int>, SendConditional=<cond>, SmallImage="")`.
+      The strings go in the mod's TLKs, and the conditional in its
+      `Conditionals<DLC>.cnd`. A new conditional id works as an override does.
+    - The game sends the email when the Normandy goes live, or when mail is opened at a
+      private terminal, if its int is 0 and its conditional holds. It sets the int to 1
+      when it sends the email and to 2 once it has been open for a second. A `plot set`
+      that makes the conditional true takes effect the next time mail opens.
+    - **String ids must be below 2^27** (134217728). Ids at 1.6 billion showed as `$<id>`;
+      the same strings at 61 million showed correctly. The starter kit's Internal Name TLK
+      ID must be below it too.
+    - Mount flags `LoadsInSingleplayer` alone: a save made with the mod, after the email
+      arrived, loaded without the mod and with no warning. The int stays in the save.
+    - Building it: `storylet compile` for a change set's `emails:` (`docs/compiling.md`),
+      then me-gamedata-export's `add-emails`.
 - **The console cheat `BioTransition <id> <argument>`** runs a transition directly. With
   the bink proxy, `~` opens the console. Useful for testing a transition without its
   scene.

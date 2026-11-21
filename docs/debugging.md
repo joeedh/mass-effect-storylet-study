@@ -380,9 +380,10 @@ means file order is deciding.
   1 female), and `tlk` read both strings from the installed file. Every BioWare LE3 TLK
   (base game and all DLC) tops out at 134217731 = 2^27 + 3, its male/female marker; real
   strings stop near 815,000.
-- **Cause, likely:** the game finds no string at or above 2^27. Our ids were 1612500000
-  and 1612500001; Mod Manager's advice for the internal-name id ("above 10 million") stays
-  below the limit. To confirm in the rerun with ids below it.
+- **Cause:** the game finds no string at or above 2^27. Our ids were 1612500000 and
+  1612500001; Mod Manager's advice for the internal-name id ("above 10 million") stays
+  below the limit. Confirmed by the rerun: the same strings at 61250000 and 61250001, in
+  an otherwise identical mod, showed correctly.
 - **Fix:** the `tlk` range is now 61250000-61250099, with the kit's internal-name id at
   61250100, and the loader rejects a range reaching 2^27.
 

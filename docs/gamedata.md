@@ -447,6 +447,17 @@ Recompiling each export's decompiled text, with Legendary Explorer `9e3cdfbee`, 
 
 ## Commands
 
+me-gamedata-export also has commands that read an install without exporting it, and one
+that edits a mod (its README has the details):
+
+- `config le3`: config sections from the base game's and each DLC's Coalesced file.
+- `find-class`, `decompile`: where a class is defined, and its UnrealScript.
+- `tlk`: LE2 and LE3 strings by id, from every TLK, mod DLCs included.
+- `add-emails`: puts `storylet compile`'s email strings and mail-list entries into an LE3
+  starter-kit mod.
+
+This repo's commands:
+
 - `meplot gamecode me3.cond.1043`: every definition of a conditional in the game, which
   one is used, and the plot database's code beside it.
 - `meplot lifted`: each lifted condition against the game's code (`docs/compiling.md`).
