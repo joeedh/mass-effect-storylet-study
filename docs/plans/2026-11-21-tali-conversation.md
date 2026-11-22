@@ -429,3 +429,7 @@ the save dumps.
       (`BioSFHandler_Conversation` config).
     - **Staging:** the stage moves Shepard to R2's mark, but not Tali, and there's no
       camera. Placing Tali and adding a camera is open work for step 5.
+- 2026-11-22: **probe runs restored.** The mod is deleted. The game folder matches the
+  record except for rewritten TOCs (none names the mod), `GamerSettings.ini` and the
+  proxy's log, as in 7a. All 38 saves match the record after `Local_Profile` was restored
+  from the zip.
