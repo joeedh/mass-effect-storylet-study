@@ -405,3 +405,9 @@ the save dumps.
 - 2026-11-21: **step 2 built and reviewed** ("Step 2: the probe run"). Eleven findings,
   all resolved: diagnostic bools, R2's face sets, vanilla flags, both start inputs, a 6 s
   reply. Waiting on the `talitalks` starter-kit mod.
+- 2026-11-22: **probe 1 run.** The override loaded, and the conversation started from the
+  level file and ended cleanly. 30003, 30001 and 30004 were written, and with 30003 set,
+  Tali's usual talk played. Tali's line never ran (no 30007) and no wheel appeared: her
+  line and the paraphrase were R2 strings that no TLK holds (`docs/debugging.md`). Probe 2
+  is the same build with the mod's own strings, 61250010 to 61250012, added by the new
+  `add-strings` command.

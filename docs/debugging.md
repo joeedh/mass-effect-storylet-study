@@ -387,6 +387,23 @@ means file order is deciding.
 - **Fix:** the `tlk` range is now 61250000-61250099, with the kit's internal-name id at
   61250100, and the loader rejects a range reaching 2^27.
 
+### A new LE3 conversation skipped its first line and played only the reply
+
+- **Symptom:** the 7b probe's conversation started and ended cleanly, but showed only
+  Shepard's reply: no line from Tali and no wheel.
+- **How it was found:**
+    - The diagnostic bools showed 30003 (played), then 30001 (the reply's node) one tick
+      later, then 30004 (the start's Out) 6 s later: the reply's length.
+    - 30007, on the entry's node, was never written, though both nodes are wired the same
+      way.
+    - The entry's text (624427) and the paraphrase (624435) were taken from R2's first
+      entry. Neither is in any INT TLK, base or DLC; R2's opening line has voice but no
+      subtitle.
+- **Likely cause:** an entry with neither text nor audio is skipped without firing its
+  node, and a single reply with no paraphrase is chosen without a wheel.
+- **Fix:** use strings that exist; the second probe uses the mod's own TLK strings.
+  claudenote: confirm or correct the cause after probe 2.
+
 ### `compile --allow-modded` doesn't see a mod DLC's `.cnd`
 
 - **Symptom:** with the email mod installed,
