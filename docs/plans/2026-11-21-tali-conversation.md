@@ -419,3 +419,13 @@ the save dumps.
   and the camera stayed in the normal view.
 - 2026-11-22: **probe 3 built:** the entry unskippable, and two replies, "You earned it"
   (AGREE, 30001) and "Don't get comfortable" (DISAGREE, 30002), the scene's own shape.
+- 2026-11-22: **probe 3 passed; step 2 done, (b) decided.** Tali's line ended by itself,
+  and the wheel showed both choices. "Don't get comfortable" wrote 30002, and its line
+  ended after its 6 s (30004 6.05 s later). The conversation lives in the level file, with
+  the mod's own strings in its TLK. For the full scene:
+    - **Entries:** unskippable when unvoiced.
+    - **Length:** a line lasts its `InterpData`.
+    - **Wheel slots:** by category. `AGREE` is upper right and `DISAGREE` lower right
+      (`BioSFHandler_Conversation` config).
+    - **Staging:** the stage moves Shepard to R2's mark, but not Tali, and there's no
+      camera. Placing Tali and adding a camera is open work for step 5.

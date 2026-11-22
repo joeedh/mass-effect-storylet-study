@@ -418,8 +418,9 @@ means file order is deciding.
   against the line's VO. Skipping a line with one reply takes that reply, so no wheel was
   needed.
 - **Fix:** `add-conversation` writes unvoiced entries with `bSkippable = False` (the
-  spec's `skippable`), so they end with their `InterpData` as replies do. claudenote:
-  confirm after probe 3 (two replies), and say whether the wheel shows.
+  spec's `skippable`), so they end with their `InterpData` as replies do. Confirmed by
+  probe 3: the unskippable line ended by itself after its 3 s, and the wheel showed both
+  replies.
 
 ### `compile --allow-modded` doesn't see a mod DLC's `.cnd`
 
