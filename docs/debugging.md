@@ -138,6 +138,10 @@ means file order is deciding.
   against PyYAML.
 - **Fix:** `YAML_OPTIONS` in `src/storylet/loader.ts` swaps in PyYAML's narrower scalar
   regexes. A test pins the cases.
+- **Still booleans, as in PyYAML:** `yes`, `no`, `on` and `off`. A choice `id: yes` loads
+  as the id `true`, and a `replies:` key `yes:` as `true` too, so they still match. Found
+  in step 7b's compiler tests, where an error named "choice true". Quote such ids, or pick
+  others.
 
 ### `pnpm lint` passed, but the type-aware rules had never run
 

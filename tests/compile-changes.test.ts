@@ -14,6 +14,7 @@ import {
   writeModSources,
 } from '../src/storylet/compile/changes.ts';
 import type { PlotIds } from '../src/storylet/compile/changes.ts';
+import { lineSeconds } from '../src/storylet/compile/conversations.ts';
 import { CompileError } from '../src/storylet/compile/tree.ts';
 import { loadContent } from '../src/storylet/loader.ts';
 import { ROOT, contentFrom, dedent } from './helpers.ts';
@@ -301,4 +302,220 @@ describe('emails', () => {
       /need a tlk range/,
     );
   });
+});
+
+describe('conversations', () => {
+  const TALK = contentFrom(`
+    mod_ids:
+      me3: {state: [30000, 30099], cond: [7000, 7099], trans: [7000, 7099], tlk: [500, 599]}
+    game: me3
+    vars:
+      me3.t.played: {ref: me3.bool.30003, doc: played}
+      me3.t.yes: {ref: me3.bool.30001, doc: yes}
+      me3.t.no: {ref: me3.bool.30002, doc: no}
+      me3.t.count: {ref: me3.int.30010, doc: a count}
+    conditions:
+      me3.t.time: {ref: me3.cond.7001, code: 'me3.bool.2 == true && me3.bool.30003 == false'}
+      me3.t.game: {ref: me3.cond.216, code: 'me3.bool.3 == true'}
+    storylets:
+      - id: me3.t.talk
+        requires: 'me3.t.time'
+        effects: ['me3.t.played = true']
+        choices:
+          - {id: home, effects: ['me3.t.yes = true']}
+          - {id: away, effects: ['me3.t.no = true']}
+        scene:
+          conversation:
+            with: tali
+            lines: [{tali: One & two.}, {shepard: Hi.}, {tali: Three.}]
+            replies:
+              home: {wheel: agree, paraphrase: Yes., line: Yes indeed., answer: Good.}
+              away: {wheel: disagree, paraphrase: No., line: No indeed., answer: Pity.}
+      - id: me3.t.int_played
+        requires: 'me3.t.time'
+        effects: ['me3.t.count = 1']
+        choices: [{id: home, effects: ['me3.t.yes = true']}]
+        scene:
+          conversation:
+            with: tali
+            lines: [{tali: One.}]
+            replies: {home: {wheel: agree, paraphrase: P, line: L, answer: A}}
+      - id: me3.t.game_cond
+        requires: 'me3.t.game'
+        effects: ['me3.t.played = true']
+        choices: [{id: home, effects: ['me3.t.yes = true']}]
+        scene:
+          conversation:
+            with: tali
+            lines: [{tali: One.}]
+            replies: {home: {wheel: agree, paraphrase: P, line: L, answer: A}}
+      - id: me3.t.choice_reuses
+        requires: 'me3.t.time'
+        effects: ['me3.t.played = true']
+        choices: [{id: home, effects: ['me3.t.played = true']}]
+        scene:
+          conversation:
+            with: tali
+            lines: [{tali: One.}]
+            replies: {home: {wheel: agree, paraphrase: P, line: L, answer: A}}
+      - id: me3.t.email
+        requires: 'me3.t.time'
+        scene: {email: {title: T, body: B}}
+  `);
+  const HOST = `
+    host:
+      level: DLC/X/CookedPCConsole/BioD_X.pcc
+      template: DLC/X/CookedPCConsole/BioD_X_LOC_INT.pcc
+      conversation: r2_D.r2_dlg
+      sequence: Tali
+      after: {conditional: 847, output: 'False'}
+      start_like: r2_dlg`;
+  const host = dedent(HOST)
+    .split('\n')
+    .map((l) => `    ${l}`)
+    .join('\n');
+  /** A change set file for `sid`, with `extra` keys, and `edit` applied to its YAML. */
+  const talk = (sid = 'me3.t.talk', extra = '', edit = (y: string): string => y): string =>
+    changeFile(
+      edit(
+        `conversations:\n  ${sid}:\n    package: tt_D\n    res_ref: 90011\n    node_ids: 9001100\n    strings: 510\n${extra}${host}\n`,
+      ),
+    );
+
+  test('compiles the structure, strings and condition of a conversation', () => {
+    assert.deepEqual(TALK.errors, []);
+    const c = loadChangeSet(talk(), TALK);
+    assert.equal(c.game, 'le3');
+    assert.deepEqual(c.conditions, [{ name: 'me3.t.time', code: null }]);
+    const [conv] = c.conversations;
+    assert.deepEqual(
+      conv!.strings.map((s) => `${s.id} ${s.text}`),
+      [
+        '510 One & two.',
+        '511 Hi.',
+        '512 Three.',
+        '513 Yes.',
+        '514 Yes indeed.',
+        '515 Good.',
+        '516 No.',
+        '517 No indeed.',
+        '518 Pity.',
+      ],
+    );
+    const sp = conv!.spec;
+    assert.equal(sp.name, 'tt_dlg');
+    assert.equal(sp.conditional, 7001);
+    assert.equal(sp.played, 30003);
+    assert.equal(sp.diagnostics, null);
+    // Tali's lines are entries; Shepard's between them an auto-continue reply; the wheel
+    // is on the last opening entry, and each reply leads to its answer.
+    assert.deepEqual(
+      sp.entries.map((e) => [
+        e.id,
+        e.text,
+        e.skippable,
+        e.replies.map((r) => [r.reply, r.paraphrase, r.category]),
+      ]),
+      [
+        [9001101, 510, false, [[0, 0, 'REPLY_CATEGORY_DEFAULT']]],
+        [
+          9001102,
+          512,
+          false,
+          [
+            [1, 513, 'REPLY_CATEGORY_AGREE'],
+            [2, 516, 'REPLY_CATEGORY_DISAGREE'],
+          ],
+        ],
+        [9001103, 515, false, []],
+        [9001104, 518, false, []],
+      ],
+    );
+    assert.deepEqual(
+      sp.replies.map((r) => [r.id, r.text, r.type, r.entries, r.sets]),
+      [
+        [9001201, 511, 'REPLY_AUTOCONTINUE', [1], null],
+        [9001202, 514, 'REPLY_STANDARD', [2], 30001],
+        [9001203, 517, 'REPLY_STANDARD', [3], 30002],
+      ],
+    );
+    assert.equal(sp.replies[0]!.seconds, 2.5);
+    assert.equal(lineSeconds('x'.repeat(150)), 11);
+
+    const compiled = compileChangeSet(c, TALK, PLOT, LE3);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'talk-mod-'));
+    assert.deepEqual(writeModSources(c, compiled, dir), [
+      'compile-input.json',
+      'tlk-strings.xml',
+      'conversation-spec.json',
+      'README.txt',
+    ]);
+    assert.match(
+      fs.readFileSync(path.join(dir, 'tlk-strings.xml'), 'utf8'),
+      /<String id="510">One &amp; two\.<\/String>/,
+    );
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(dir, 'conversation-spec.json'), 'utf8')),
+      sp,
+    );
+    assert.match(
+      fs.readFileSync(path.join(dir, 'README.txt'), 'utf8'),
+      /Internal Name TLK ID above 518/,
+    );
+  });
+
+  test('takes diagnostic bools that nothing else uses', () => {
+    const ok = loadChangeSet(
+      talk('me3.t.talk', '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006}\n'),
+      TALK,
+    );
+    assert.deepEqual(ok.conversations[0]!.spec.diagnostics, {
+      out        : 30004,
+      failed     : 30005,
+      preloadDone: 30006,
+    });
+    assert.throws(
+      () =>
+        loadChangeSet(
+          talk('me3.t.talk', '    diagnostics: {out: 30001, failed: 30005, preload_done: 30006}\n'),
+          TALK,
+        ),
+      /diagnostic bool 30001 must be mod-owned and otherwise unused/,
+    );
+  });
+
+  const refused: [string, () => string, RegExp][] = [
+    ['an unknown storylet', () => talk('me3.t.nope'), /unknown storylet/],
+    ['an email', () => talk('me3.t.email'), /no conversation scene/],
+    ['a game conditional', () => talk('me3.t.game_cond'), /mod-owned conditional/],
+    [
+      'a played int',
+      () => talk('me3.t.int_played'),
+      /exactly one mod-owned bool to true, its played bool/,
+    ],
+    [
+      'a choice reusing the played bool',
+      () => talk('me3.t.choice_reuses'),
+      /choice home sets bool 30003/,
+    ],
+    [
+      'strings past the range',
+      () => talk('me3.t.talk', '', (y) => y.replace('strings: 510', 'strings: 595')),
+      /9 strings from 595 must fit the TLK range 500-599/,
+    ],
+    [
+      'a package not ending in _D',
+      () => talk('me3.t.talk', '', (y) => y.replace('tt_D', 'tt')),
+      /ending in _D/,
+    ],
+    ['an unknown key', () => talk('me3.t.talk', '    voice: true\n'), /unknown key voice/],
+  ];
+  for (const [what, file, msg] of refused) {
+    test(`refuses ${what}`, () => {
+      assert.throws(
+        () => loadChangeSet(file(), TALK),
+        (e: unknown) => e instanceof CompileError && msg.test(e.message),
+      );
+    });
+  }
 });

@@ -12,6 +12,8 @@
  *         effects: ['me3.bool.22014 = true']
  *     emails:                           # LE3: storylets with an email scene, and its TLK ids
  *       me3.scenes.tali_writes: {title: 61250000, body: 61250001}
+ *     conversations:                    # LE3: a storylet with a conversation scene; see
+ *       me3.scenes.tali_after_peace: ...  # conversations.ts
  *     force: false                      # see below
  *
  * - Only lifted conditions (`ref: meN.cond.N`) can be named. Each replaces the game's
@@ -37,6 +39,8 @@ import type { Game } from '../../meplot/plotstate.ts';
 import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
 import { isModRef } from '../modids.ts';
+import { loadConversations } from './conversations.ts';
+import type { ConversationChange } from './conversations.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
 import { BASE_MAP, parseTransitionChanges } from './transitions.ts';
@@ -67,6 +71,7 @@ export interface ChangeSet {
   readonly conditions: readonly { readonly name: string; readonly code: string | null }[];
   readonly transitions: readonly TransitionChange[];
   readonly emails: readonly EmailChange[];
+  readonly conversations: readonly ConversationChange[];
 }
 
 /** One compiled conditional. */
@@ -95,7 +100,7 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
   }
   const obj = raw as Record<string, unknown>;
   for (const key of Object.keys(obj)) {
-    if (!['conditions', 'transitions', 'emails', 'force'].includes(key)) {
+    if (!['conditions', 'transitions', 'emails', 'conversations', 'force'].includes(key)) {
       throw new CompileError(`${where}: unknown key ${key}`);
     }
   }
@@ -145,8 +150,23 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
       conditions.push({ name: e.condition, code: null });
     }
   }
+  const conversations =
+    obj.conversations === undefined ? [] : loadConversations(obj.conversations, where, content);
+  for (const c of conversations) {
+    games.add('le3');
+    if (!conditions.some((x) => x.name === c.condition)) {
+      conditions.push({ name: c.condition, code: null });
+    }
+  }
+  const tlkIds = [
+    ...emails.flatMap((e) => [e.titleId, e.bodyId]),
+    ...conversations.flatMap((c) => c.strings.map((x) => x.id)),
+  ];
+  if (new Set(tlkIds).size !== tlkIds.length) {
+    throw new CompileError(`${where}: the emails and conversations use a TLK id twice`);
+  }
   if (conditions.length === 0 && transitions.length === 0) {
-    throw new CompileError(`${where}: no conditions, transitions or emails`);
+    throw new CompileError(`${where}: no conditions, transitions, emails or conversations`);
   }
   if (games.size > 1) {
     throw new CompileError(`${where}: changes for more than one game (${[...games].join(', ')})`);
@@ -158,6 +178,7 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     conditions,
     transitions,
     emails,
+    conversations,
   };
 }
 
@@ -391,10 +412,17 @@ export function writeModSources(
       `${folder} (ME3Tweaks Mod Manager, no add-ins, mount priority above 4000) and install it with`,
       'Mod Manager. Restart the game after installing.',
     );
+    const strings = [
+      ...changes.emails.flatMap((e) => [
+        { id: e.titleId, text: e.title },
+        { id: e.bodyId, text: e.body },
+      ]),
+      ...changes.conversations.flatMap((c) => c.strings),
+    ];
+    if (strings.length > 0) write('tlk-strings.xml', tlkStrings(strings));
+    const top = Math.max(...strings.map((x) => x.id));
     if (changes.emails.length > 0) {
-      write('tlk-strings.xml', emailStrings(changes.emails));
       write('bioui-maillist.xml', emailMailList(changes.emails));
-      const top = Math.max(...changes.emails.flatMap((e) => [e.titleId, e.bodyId]));
       lines.push(
         '',
         'Emails (the Normandy terminal):',
@@ -414,6 +442,29 @@ export function writeModSources(
         "bioui-maillist.xml's section into BioUI.xml, and drag the .xml files back to recompile.)",
         'The game sends an email when the Normandy goes live and when mail is opened at the',
         'private terminal, if its int is 0 and its conditional holds; it sets the int to 1.',
+      );
+    }
+    for (const c of changes.conversations) {
+      write('conversation-spec.json', JSON.stringify(c.spec, null, 2) + '\n');
+      const sp = c.spec;
+      const sets = sp.replies.flatMap((r) => (r.sets === null ? [] : [r.sets]));
+      lines.push(
+        '',
+        `Conversation (${c.storylet}):`,
+        `  ${sp.package}.${sp.name}: ${sp.entries.length} entries, ${sp.replies.length} replies, strings ${c.strings[0]!.id}-${c.strings.at(-1)!.id}`,
+        `  started in ${sp.level}, sequence ${sp.sequence}, from ${sp.after}'s ${sp.afterOutput} output when ${sp.conditional} (${c.condition}) holds`,
+        `  sets ${sp.played} before it starts; its replies set ${sets.join(', ')}`,
+        ...(sp.diagnostics === null
+          ? []
+          : [
+              `  diagnostics: Out sets ${sp.diagnostics.out}, Failed ${sp.diagnostics.failed}, PreLoad Done ${sp.diagnostics.preloadDone}`,
+            ]),
+        '',
+        `Create the starter-kit mod with an Internal Name TLK ID above ${top} and below 134217724.`,
+        'Then add the strings to its TLKs, and build the level file into its CookedPCConsole:',
+        `  GameDataExport add-strings <mod folder>\\${folder}\\CookedPCConsole tlk-strings.xml`,
+        `  GameDataExport add-conversation <ME3 game dir> conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole`,
+        "The level file replaces the host's, so install only one mod that overrides it.",
       );
     }
   } else {
@@ -440,16 +491,9 @@ function xmlText(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** The emails' strings, as lines for the Male section of a decompiled TLK XML file. */
-export function emailStrings(emails: readonly EmailChange[]): string {
-  return (
-    emails
-      .flatMap((e) => [
-        `<String id="${e.titleId}">${xmlText(e.title)}</String>`,
-        `<String id="${e.bodyId}">${xmlText(e.body)}</String>`,
-      ])
-      .join('\n') + '\n'
-  );
+/** Strings, as lines for the Male section of a decompiled TLK XML file. */
+export function tlkStrings(strings: readonly { id: number; text: string }[]): string {
+  return strings.map((x) => `<String id="${x.id}">${xmlText(x.text)}</String>`).join('\n') + '\n';
 }
 
 /** The emails' Normandy mail-list entries, as a section of a DLC's BioUI.xml. */

@@ -451,3 +451,21 @@ the save dumps.
     - **Simulation:** with all 148 storylets firing, seeded runs where the conversation
       fires (7, 8 and 13, choosing peace) are identical with and without its `scene`. The
       new storylets change other seeds' runs, as any new storylet does.
+- 2026-11-22: **step 4 done.** A change set's `conversations:`
+  (`compile/conversations.ts`) takes the storylet, the conversation's package, `res_ref`,
+  node ids, first TLK id, optional diagnostic bools, and the host: level, template
+  conversation, sequence, the check and output to splice onto. It checks the storylet's
+  one mod-owned condition, its one played bool and each choice's one bool. It writes
+  `tlk-strings.xml` and `conversation-spec.json`, and adds the condition to the `.cnd`.
+    - **Structure:** Tali's lines become unskippable entries, and Shepard's line between
+      them an auto-continue reply. The wheel is on the last opening entry, and each reply
+      leads to an answer entry that ends the conversation.
+    - **Line length:** about 15 characters a second, at least 2.5 s.
+    - **Ids:** `changes/talitalks.yaml` uses `res_ref` 90011 (the probe used 90010), node
+      ids from 9001101 and 9001201, and strings 61250010-61250018. Its diagnostics are
+      30004-30006 on the start's outputs.
+    - **Change from the plan:** the Decisions put the ids "in the content". They are in
+      the change set, as the email's TLK ids are.
+    - **For step 5:** the spec's paths are under BioGame, so the tool now takes the game
+      dir and an output folder. It copies the template's face sets, and replies have a
+      `type`.

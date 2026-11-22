@@ -1,5 +1,19 @@
-# Step 7b (docs/plans/2026-11-21-tali-conversation.md): Tali after peace. For now the probe's conditional. The
-# conversation itself is built by me-gamedata-export's add-conversation from a spec; the
-# probe's lines are existing game strings, so it carries no TLK strings.
-conditions:
-  me3.mod.time_for_tali_talk: {}
+# Step 7b (docs/plans/2026-11-21-tali-conversation.md): Tali after peace, a conversation the
+# game never had. It compiles to a mod-owned conditional (me3.cond.9001) checked on 847's
+# false output in Tali's engineering Kismet, an unvoiced conversation built into that level
+# file, and its strings. The text is in content/me3/scenes.yaml.
+conversations:
+  me3.scenes.tali_after_peace:
+    package: talitalks_D
+    res_ref: 90011
+    node_ids: 9001100
+    strings: 61250010
+    # The start's outputs set these, so the first run's plot log shows how far it got.
+    diagnostics: { out: 30004, failed: 30005, preload_done: 30006 }
+    host:
+      level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
+      template: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering_LOC_INT.pcc
+      conversation: norhen_tali_relationship2_d_D.norhen_tali_relationship2_d_dlg
+      sequence: Tali
+      after: { conditional: 847, output: 'False' }
+      start_like: norhen_tali_relationship2_d_dlg

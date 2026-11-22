@@ -1,0 +1,385 @@
+/**
+ * `conversations:` in a change set: a storylet with a conversation scene, compiled into the
+ * spec me-gamedata-export's `add-conversation` builds from, and its TLK strings.
+ *
+ *     conversations:
+ *       me3.scenes.tali_after_peace:
+ *         package: talitalks_D          # the new conversation's package; the conversation is
+ *                                       # talitalks_dlg
+ *         res_ref: 90010                # its m_nResRefID
+ *         node_ids: 9001100             # entries from +1, replies from +101
+ *         strings: 61250010             # the first TLK id; the rest follow, in scene order
+ *         diagnostics: {out: 30004, failed: 30005, preload_done: 30006}   # optional
+ *         host:                         # where it starts (paths under BioGame)
+ *           level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
+ *           template: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering_LOC_INT.pcc
+ *           conversation: norhen_tali_relationship2_d_D.norhen_tali_relationship2_d_dlg
+ *           sequence: Tali
+ *           after: {conditional: 847, output: 'False'}
+ *           start_like: norhen_tali_relationship2_d_dlg
+ *
+ * - The storylet requires exactly one mod-owned condition: the check spliced onto the host's
+ *   conditional output. It is compiled with the change set's conditions.
+ * - The storylet's effects set exactly one mod-owned bool to true: the played bool, which
+ *   the start sets before it starts the conversation. Each choice's effects set exactly one
+ *   other mod-owned bool to true, which its reply's node sets.
+ * - Diagnostics are bools the start's Out, Failed and PreLoad Done outputs set, so a plot
+ *   log shows how far it got. They must be mod-owned and bound to no variable.
+ * - The structure is BioWare's, as the 7b probes found it: the owner's lines are entries,
+ *   unskippable because they have no VO (an unvoiced skippable line waits to be skipped). A
+ *   Shepard line between two of them is an auto-continue reply. The last opening entry
+ *   carries the wheel, and each reply leads to an answer entry with no replies, which ends
+ *   the conversation. A line lasts its InterpData, which is set from its length.
+ */
+import type { Content, ConversationScene } from '../model.ts';
+import { isModRef } from '../modids.ts';
+import { CompileError } from './tree.ts';
+
+/** Where a conversation starts: a host level, and the check its start is spliced onto. */
+export interface ConversationHost {
+  readonly level: string;
+  readonly template: string;
+  readonly conversation: string;
+  readonly sequence: string;
+  readonly after: number;
+  readonly output: string;
+  readonly startLike: string;
+}
+
+/** The spec `GameDataExport add-conversation` reads (see me-gamedata-export's README). */
+export interface ConversationSpec {
+  readonly level: string;
+  readonly template: string;
+  readonly templateConversation: string;
+  readonly package: string;
+  readonly name: string;
+  readonly resRefId: number;
+  readonly sequence: string;
+  readonly after: number;
+  readonly afterOutput: string;
+  readonly startLike: string;
+  readonly conditional: number;
+  readonly played: number;
+  readonly diagnostics: {
+    readonly out: number;
+    readonly failed: number;
+    readonly preloadDone: number;
+  } | null;
+  readonly entries: readonly {
+    readonly id: number;
+    readonly text: number;
+    readonly seconds: number;
+    readonly sets: null;
+    readonly skippable: false;
+    readonly replies: readonly {
+      readonly reply: number;
+      readonly paraphrase: number;
+      readonly category: string;
+    }[];
+  }[];
+  readonly replies: readonly {
+    readonly id: number;
+    readonly text: number;
+    readonly type: 'REPLY_STANDARD' | 'REPLY_AUTOCONTINUE';
+    readonly entries: readonly number[];
+    readonly seconds: number;
+    readonly sets: number | null;
+  }[];
+}
+
+export interface ConversationChange {
+  readonly storylet: string;
+  /** The content condition whose conditional starts it. */
+  readonly condition: string;
+  readonly strings: readonly { readonly id: number; readonly text: string }[];
+  readonly spec: ConversationSpec;
+}
+
+const CATEGORY = {
+  neutral : 'REPLY_CATEGORY_DEFAULT',
+  agree   : 'REPLY_CATEGORY_AGREE',
+  disagree: 'REPLY_CATEGORY_DISAGREE',
+  friendly: 'REPLY_CATEGORY_FRIENDLY',
+  hostile : 'REPLY_CATEGORY_HOSTILE',
+} as const;
+
+/** How long a line stays up: about 15 characters a second, and at least 2.5 s. */
+export function lineSeconds(text: string): number {
+  return Math.max(2.5, Math.round((text.length / 15 + 1) * 10) / 10);
+}
+
+type YMap = Record<string, unknown>;
+const isMap = (v: unknown): v is YMap => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function keysOnly(m: YMap, allowed: readonly string[], at: string): void {
+  for (const k of Object.keys(m)) {
+    if (!allowed.includes(k)) throw new CompileError(`${at}: unknown key ${k}`);
+  }
+}
+
+function intOf(m: YMap, key: string, at: string): number {
+  const v = m[key];
+  if (typeof v !== 'number' || !Number.isInteger(v) || v <= 0) {
+    throw new CompileError(`${at}: ${key} must be a positive integer`);
+  }
+  return v;
+}
+
+function strOf(m: YMap, key: string, at: string): string {
+  const v = m[key];
+  if (typeof v !== 'string' || v.trim() === '') {
+    throw new CompileError(`${at}: ${key} must be text`);
+  }
+  return v.trim();
+}
+
+/** A mod-owned bool an effect list sets to true, as its only effect. */
+function modBoolSet(
+  content: Content,
+  effects: readonly { target: string; op: string; expr: unknown }[],
+): number | null {
+  if (effects.length !== 1) return null;
+  const e = effects[0]!;
+  const v = content.vars.get(e.target);
+  const expr = e.expr as { op?: string; value?: unknown };
+  if (v === undefined || v.type !== 'bool' || !isModRef(content, v.ref)) return null;
+  if (e.op !== '=' || expr.op !== 'lit' || expr.value !== true) return null;
+  return Number(v.ref.split('.')[2]);
+}
+
+function hostOf(raw: unknown, at: string): ConversationHost {
+  if (!isMap(raw)) throw new CompileError(`${at}: host must be a mapping`);
+  keysOnly(
+    raw,
+    ['level', 'template', 'conversation', 'sequence', 'after', 'start_like'],
+    `${at}: host`,
+  );
+  const after = raw['after'];
+  if (!isMap(after)) throw new CompileError(`${at}: host after must be {conditional, output}`);
+  keysOnly(after, ['conditional', 'output'], `${at}: host after`);
+  return {
+    level       : strOf(raw, 'level', `${at}: host`),
+    template    : strOf(raw, 'template', `${at}: host`),
+    conversation: strOf(raw, 'conversation', `${at}: host`),
+    sequence    : strOf(raw, 'sequence', `${at}: host`),
+    after       : intOf(after, 'conditional', `${at}: host after`),
+    output      : strOf(after, 'output', `${at}: host after`),
+    startLike   : strOf(raw, 'start_like', `${at}: host`),
+  };
+}
+
+/** `conversations:`: at most one storylet's conversation (the tool rebuilds its level). */
+export function loadConversations(
+  raw: unknown,
+  where: string,
+  content: Content,
+): ConversationChange[] {
+  if (!isMap(raw)) {
+    throw new CompileError(`${where}: conversations must be a mapping of storylet ids`);
+  }
+  const entries = Object.entries(raw);
+  if (entries.length > 1) {
+    throw new CompileError(
+      `${where}: one conversation per change set (each rebuilds its level from a clean copy)`,
+    );
+  }
+  const ranges = content.modRanges.get('me3');
+  const tlk = ranges?.tlk ?? null;
+  if (ranges === undefined || tlk === null) {
+    throw new CompileError(`${where}: conversations need a tlk range in me3's mod_ids`);
+  }
+  return entries.map(([sid, spec]) => {
+    const at = `${where}: ${sid}`;
+    const st = content.storylets.get(sid);
+    if (st === undefined) throw new CompileError(`${at}: unknown storylet`);
+    if (st.scene === null || !('conversation' in st.scene)) {
+      throw new CompileError(`${at}: the storylet has no conversation scene`);
+    }
+    if (!isMap(spec)) {
+      throw new CompileError(
+        `${at}: must be a mapping {package, res_ref, node_ids, strings, host}`,
+      );
+    }
+    keysOnly(spec, ['package', 'res_ref', 'node_ids', 'strings', 'diagnostics', 'host'], at);
+    const scene = st.scene.conversation;
+
+    const pkg = strOf(spec, 'package', at);
+    if (!/^[A-Za-z][A-Za-z0-9_]*_D$/.test(pkg)) {
+      throw new CompileError(`${at}: package must be a name ending in _D, as BioWare's are`);
+    }
+
+    // Started when one mod-owned condition holds.
+    const req = st.requires;
+    const cond = req.op === 'name' ? content.conditions.get(req.name) : undefined;
+    if (cond === undefined || cond.ref === null || !isModRef(content, cond.ref)) {
+      throw new CompileError(
+        `${at}: a conversation's storylet must require exactly one condition bound to a mod-owned conditional`,
+      );
+    }
+    const played = modBoolSet(content, st.effects);
+    if (played === null) {
+      throw new CompileError(
+        `${at}: a conversation's storylet must set exactly one mod-owned bool to true, its played bool`,
+      );
+    }
+    const sets = new Map<string, number>();
+    for (const c of st.choices) {
+      const b = modBoolSet(content, c.effects);
+      if (b === null) {
+        throw new CompileError(`${at}: choice ${c.id} must set exactly one mod-owned bool to true`);
+      }
+      if (b === played || [...sets.values()].includes(b)) {
+        throw new CompileError(`${at}: choice ${c.id} sets bool ${b}, which another node sets`);
+      }
+      sets.set(c.id, b);
+    }
+
+    let diagnostics: ConversationSpec['diagnostics'] = null;
+    if (spec['diagnostics'] !== undefined) {
+      const d = spec['diagnostics'];
+      if (!isMap(d)) {
+        throw new CompileError(`${at}: diagnostics must be {out, failed, preload_done}`);
+      }
+      keysOnly(d, ['out', 'failed', 'preload_done'], `${at}: diagnostics`);
+      const ids = (['out', 'failed', 'preload_done'] as const).map((k) =>
+        intOf(d, k, `${at}: diagnostics`),
+      );
+      const bound = new Set([...content.vars.values()].map((v) => v.ref));
+      for (const id of ids) {
+        const ref = `me3.bool.${id}`;
+        if (
+          !isModRef(content, ref) ||
+          bound.has(ref) ||
+          id === played ||
+          [...sets.values()].includes(id)
+        ) {
+          throw new CompileError(
+            `${at}: diagnostic bool ${id} must be mod-owned and otherwise unused`,
+          );
+        }
+      }
+      if (new Set(ids).size !== 3) throw new CompileError(`${at}: diagnostic bools must differ`);
+      diagnostics = { out: ids[0]!, failed: ids[1]!, preloadDone: ids[2]! };
+    }
+
+    const texts = sceneTexts(scene);
+    const first = intOf(spec, 'strings', at);
+    if (first < tlk[0] || first + texts.length - 1 > tlk[1]) {
+      throw new CompileError(
+        `${at}: its ${texts.length} strings from ${first} must fit the TLK range ${tlk[0]}-${tlk[1]}`,
+      );
+    }
+    const strings = texts.map((text, i) => ({ id: first + i, text }));
+    const host = hostOf(spec['host'], at);
+    return {
+      storylet : sid,
+      condition: cond.name,
+      strings,
+      spec: buildSpec(scene, strings, sets, {
+        host,
+        pkg,
+        resRefId   : intOf(spec, 'res_ref', at),
+        nodeIds    : intOf(spec, 'node_ids', at),
+        conditional: Number(cond.ref.split('.')[2]),
+        played,
+        diagnostics,
+      }),
+    };
+  });
+}
+
+/** The scene's text, in TLK order: the lines, then each reply's paraphrase, line and answer. */
+function sceneTexts(scene: ConversationScene): string[] {
+  return [
+    ...scene.lines.map((l) => l.text),
+    ...scene.replies.flatMap((r) => [r.paraphrase, r.line, r.answer]),
+  ];
+}
+
+function buildSpec(
+  scene: ConversationScene,
+  strings: readonly { id: number; text: string }[],
+  sets: ReadonlyMap<string, number>,
+  o: {
+    host: ConversationHost;
+    pkg: string;
+    resRefId: number;
+    nodeIds: number;
+    conditional: number;
+    played: number;
+    diagnostics: ConversationSpec['diagnostics'];
+  },
+): ConversationSpec {
+  const str = (i: number): { id: number; text: string } => strings[i]!;
+  // Owner lines are entries 0..k-1, Shepard's between them auto-continue replies 0..k-2;
+  // then one answer entry and one wheel reply per choice.
+  const opening = scene.lines.map((l, i) => ({ ...l, s: str(i) }));
+  const owner = opening.filter((l) => l.speaker === 'owner');
+  const shepard = opening.filter((l) => l.speaker === 'shepard');
+  const k = owner.length;
+  const n = scene.lines.length;
+  const entryId = (i: number): number => o.nodeIds + 1 + i;
+  const replyId = (i: number): number => o.nodeIds + 101 + i;
+
+  const entries: ConversationSpec['entries'][number][] = owner.map((l, i) => ({
+    id       : entryId(i),
+    text     : l.s.id,
+    seconds  : lineSeconds(l.s.text),
+    sets     : null,
+    skippable: false,
+    replies:
+      i < k - 1
+        ? [{ reply: i, paraphrase: 0, category: CATEGORY.neutral }]
+        : scene.replies.map((r, j) => ({
+            reply     : k - 1 + j,
+            paraphrase: str(n + 3 * j).id,
+            category  : CATEGORY[r.wheel],
+          })),
+  }));
+  const replies: ConversationSpec['replies'][number][] = shepard.map((l, i) => ({
+    id     : replyId(i),
+    text   : l.s.id,
+    type   : 'REPLY_AUTOCONTINUE',
+    entries: [i + 1],
+    seconds: lineSeconds(l.s.text),
+    sets   : null,
+  }));
+  scene.replies.forEach((r, j) => {
+    const line = str(n + 3 * j + 1);
+    const answer = str(n + 3 * j + 2);
+    replies.push({
+      id     : replyId(k - 1 + j),
+      text   : line.id,
+      type   : 'REPLY_STANDARD',
+      entries: [k + j],
+      seconds: lineSeconds(line.text),
+      sets   : sets.get(r.choice)!,
+    });
+    entries.push({
+      id       : entryId(k + j),
+      text     : answer.id,
+      seconds  : lineSeconds(answer.text),
+      sets     : null,
+      skippable: false,
+      replies  : [],
+    });
+  });
+
+  return {
+    level               : o.host.level,
+    template            : o.host.template,
+    templateConversation: o.host.conversation,
+    package             : o.pkg,
+    name                : `${o.pkg.slice(0, -2)}_dlg`,
+    resRefId            : o.resRefId,
+    sequence            : o.host.sequence,
+    after               : o.host.after,
+    afterOutput         : o.host.output,
+    startLike           : o.host.startLike,
+    conditional         : o.conditional,
+    played              : o.played,
+    diagnostics         : o.diagnostics,
+    entries,
+    replies,
+  };
+}
