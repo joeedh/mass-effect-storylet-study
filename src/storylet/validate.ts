@@ -245,10 +245,33 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
   // scenes: an email is sent once, and only LE3's are compiled
   for (const st of content.storylets.values()) {
     if (st.scene === null) continue;
-    if (st.repeatable) {
-      r.errors.push(`${st.source}:${st.id}: an email is sent once, so its storylet can't repeat`);
+    const at = `${st.source}:${st.id}`;
+    if ('email' in st.scene) {
+      if (st.repeatable) {
+        r.errors.push(`${at}: an email is sent once, so its storylet can't repeat`);
+      }
+      if (st.game !== 'me3') r.errors.push(`${at}: emails compile to LE3 only`);
+      continue;
     }
-    if (st.game !== 'me3') r.errors.push(`${st.source}:${st.id}: emails compile to LE3 only`);
+    // A conversation plays once, when the player starts it, and each wheel choice is one of
+    // the storylet's choices.
+    if (st.repeatable) {
+      r.errors.push(`${at}: a conversation plays once, so its storylet can't repeat`);
+    }
+    if (st.game !== 'me3') r.errors.push(`${at}: conversations compile to LE3 only`);
+    if (st.trigger !== 'player') {
+      r.errors.push(`${at}: a conversation's storylet needs trigger: player`);
+    }
+    const choices = st.choices.map((c) => c.id).sort();
+    const replies = st.scene.conversation.replies.map((rp) => rp.choice).sort();
+    if (choices.join(',') !== replies.join(',')) {
+      r.errors.push(
+        `${at}: the conversation's replies (${replies.join(', ')}) must be the storylet's choices (${choices.join(', ')})`,
+      );
+    }
+    if (st.outcomes.length) {
+      r.errors.push(`${at}: a conversation's storylet has choices, not outcomes`);
+    }
   }
 
   // catalog binding

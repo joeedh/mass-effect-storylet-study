@@ -107,6 +107,14 @@ conditions:
     ref: me3.cond.216
     path: 'me3:Geth_Quarian.GthGlobals.NORGTH_Writing.Check_Tali_Admiral'
     code: 'me2.bool.40 == true && (me2.bool.2933 == true || me2.bool.2935 == true || me2.bool.2936 == true)'
+  me3.rannoch.tali_present:
+    ref: me3.cond.178
+    path: 'me3:Utility.Henchmen.ME2.Tali_is_present'
+    code: 'me2.bool.40 == true'
+  me3.normandy.time_for_tali_r2:
+    ref: me3.cond.847
+    path: 'me3:Global.Henchmen.Tali.Normandy.Time_for_R2'
+    code: 'me3.bool.17838 == true && me3.bool.19696 == false'
   me3.rannoch.legion_is_hologram:
     ref: me3.cond.213
     path: 'me3:Geth_Quarian.GthGlobals.NORGTH_Writing.Check_Is_Legion_Hologram'
@@ -231,6 +239,11 @@ vars:
     { ref: me3.bool.17788, path: 'me3:Geth_Quarian.Gth002.Final_Decision.Quarians_Dead' }
   me3.rannoch.peace_chance:
     { ref: me3.int.10212, path: 'me3:Geth_Quarian.Gth002.Geth_2_Writing.Peace_Chance_Score' }
+  me3.squad.tali.in_party: { ref: me3.bool.17838, path: 'me3:Utility.Henchmen.In_Party.Tali' }
+  me3.squad.tali.selectable:
+    { ref: me3.bool.17839, path: 'me3:Utility.Henchmen.Is_Selectable.Tali' }
+  me3.normandy.tali.had_r2:
+    { ref: me3.bool.19696, path: 'me3:Global.Henchmen.Tali.Normandy.Had_R2' }
   me3.coup.shepard_shot_ashley:
     { ref: me3.bool.18199, path: 'me3:Catalyst.Cat003.500_Showdown.Ash_Shot' }
   me3.coup.shepard_shot_kaidan:

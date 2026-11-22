@@ -232,3 +232,38 @@ as much as that needs:
 - The storylet records that it fired with an explicit effect (`me3.mod.tali_mail = 1`),
   mirroring the game setting the mail int when it sends. `seen()` isn't bound to the int:
   the compiler doesn't accept `seen()`, and nothing here needs it to.
+
+## Post-v3: `scene.conversation`
+
+Step 7b compiles an unvoiced conversation into LE3: Tali, after Rannoch ends in peace
+(`docs/plans/2026-11-21-tali-conversation.md`). `scene` now takes a `conversation:` in
+place of an `email:`.
+
+- **Shape:** `with:` names the NPC. `lines:` alternate `{<with>: ...}` and
+  `{shepard: ...}`, the NPC's first and last. `replies:` maps each of the storylet's
+  choice ids to `{wheel, paraphrase, line, answer}`. That is the game's own structure: an
+  NPC line is an entry, a Shepard line between two of them is an auto-continue reply (as
+  in Tali's R2), and the wheel follows the last entry. Two NPC lines in a row have no
+  vanilla structure behind them, so the loader rejects them.
+- **The wheel:** `wheel` is BioWare's reply category, which fixes the slot: `agree` upper
+  right, `disagree` lower right, `friendly` upper left, `hostile` lower left, `neutral`
+  middle right. Two replies can't share a slot (the game hides the second).
+- **The effects stay in the storylet:** each choice's `effects` are what its reply's node
+  writes, and the storylet's own effects what the start writes (the played bool). The
+  scene holds only text, so the engine ignores it. Seeded runs where the conversation
+  fires are identical with and without it, final state included.
+- **Validator rules:** the storylet must be ME3, `trigger: player`, not repeatable, and
+  have choices but no outcomes. Its replies must be exactly its choices.
+- **Text:** lines are single paragraphs. The loader collapses YAML's wrapping, as it does
+  an email's body.
+
+Modelling the conversation's condition (9001) needed two variables the content didn't
+have, both now bound and their writers modelled:
+
+- Tali in the squad (`me3.squad.tali.in_party`), set by the dreadnought's new
+  `tali_rejoins` outcome through transition 250, gated by the lifted
+  `me3.rannoch.tali_present` (178);
+- her R2 (`me3.normandy.tali.had_r2`), set by a new `me3.rannoch.tali_after_rannoch`
+  through transition 2035, gated by the lifted 847.
+
+Without them the storylet could never fire in simulation.

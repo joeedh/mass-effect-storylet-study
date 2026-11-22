@@ -182,6 +182,90 @@ describe('email scenes', () => {
   });
 });
 
+describe('conversation scenes', () => {
+  const talk = (
+    extra = '',
+    replies = 'a: {wheel: agree, paraphrase: Yes., line: "Yes,\\n  Tali.", answer: Good.}',
+  ) => `
+      game: me3
+      storylets:
+        - id: me3.x.talk
+          ${extra}
+          choices: [{id: a}]
+          scene:
+            conversation:
+              with: tali
+              lines:
+                - tali: "Hello,\\n  Shepard."
+                - shepard: Hi.
+                - tali: How are you?
+              replies: {${replies}}
+  `;
+
+  it('loads lines and replies, unwrapped', () => {
+    const content = contentFrom(talk());
+    assert.deepEqual(content.errors, []);
+    assert.deepEqual(content.storylets.get('me3.x.talk')!.scene, {
+      conversation: {
+        with   : 'tali',
+        lines: [
+          { speaker: 'owner', text: 'Hello, Shepard.' },
+          { speaker: 'shepard', text: 'Hi.' },
+          { speaker: 'owner', text: 'How are you?' },
+        ],
+        replies: [
+          { choice: 'a', wheel: 'agree', paraphrase: 'Yes.', line: 'Yes, Tali.', answer: 'Good.' },
+        ],
+      },
+    });
+    assert.deepEqual(validate(content, { runs: 0 }).errors, []);
+  });
+
+  it('rejects lines that do not alternate, bad wheels and shared slots', () => {
+    const content = contentFrom(`
+      game: me3
+      storylets:
+        - id: me3.x.order
+          scene:
+            conversation:
+              with: tali
+              lines: [{tali: One.}, {tali: Two.}, {garrus: Three.}]
+              replies: {a: {wheel: up, paraphrase: P, line: L, answer: A}}
+        - id: me3.x.even
+          scene:
+            conversation:
+              with: tali
+              lines: [{tali: One.}, {shepard: Two.}]
+              replies:
+                a: {wheel: agree, paraphrase: P, line: L, answer: A}
+                b: {wheel: agree, paraphrase: P, line: L}
+        - id: me3.x.both
+          scene: {email: {title: Hi, body: Yo}, conversation: {}}
+    `);
+    const msgs = content.errors.join('\n');
+    assert.match(
+      msgs,
+      /me3\.x\.order: scene conversation: line 3 must be \{tali: \.\.\.\} or \{shepard: \.\.\.\}/,
+    );
+    assert.match(msgs, /me3\.x\.order: scene conversation: reply a: wheel must be/);
+    assert.match(msgs, /me3\.x\.even: scene conversation: lines must alternate/);
+    assert.match(msgs, /me3\.x\.even: scene conversation: two replies share a wheel slot/);
+    assert.match(msgs, /me3\.x\.even: scene conversation: reply b: answer must be non-empty text/);
+    assert.match(msgs, /me3\.x\.both: a scene is an email or a conversation, not both/);
+  });
+
+  it('plays once, from the player, with a reply for each choice', () => {
+    const errs = (extra: string, replies?: string): string =>
+      validate(contentFrom(talk(extra, replies)), { runs: 0 }).errors.join('\n');
+    assert.match(errs('repeatable: true'), /a conversation plays once/);
+    assert.match(errs('trigger: auto'), /needs trigger: player/);
+    assert.match(
+      errs('', 'b: {wheel: agree, paraphrase: P, line: L, answer: A}'),
+      /replies \(b\) must be the storylet's choices \(a\)/,
+    );
+  });
+});
+
 describe('TLK ids', () => {
   it('must stay below 2^27', () => {
     const bad = contentFrom(`

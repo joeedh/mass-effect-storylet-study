@@ -276,7 +276,17 @@ storylets:
     requires: 'me3.order.Cat003 > 0 && me3.order.Gth001 == 0'
     effects:
       - 'me3.rannoch.peace_chance += (me2.legion.heretics_rewritten ? 1 : 0) + (me2.squad.tali.loyal ? 1 : 0)'
-    notes: ME2 history seeds the peace chance (Peace_Chance_Score) that Priority Rannoch later checks.
+    outcomes:
+      - {
+          id: tali_rejoins,
+          when: 'me3.rannoch.tali_present',
+          effects: ['me3.squad.tali.in_party = true', 'me3.squad.tali.selectable = true'],
+          transitions: [me3.trans.250],
+        }
+    notes: >-
+      ME2 history seeds the peace chance (Peace_Chance_Score) that Priority Rannoch later
+      checks. Tali rejoins in the Normandy's Tali_Intro Kismet, which runs Set_Tali_True when
+      she is present from ME2.
     tags: [cross-game]
     evidence: ['me3:Geth_Quarian.Gth001', 'me3:Geth_Quarian.GthGlobals']
 
@@ -338,6 +348,22 @@ storylets:
       chance accrual is approximate; Check_Peace_Chance itself is lifted.
     tags: [cross-game, death]
     evidence: ['me3:Geth_Quarian.Gth002']
+
+  - id: me3.rannoch.tali_after_rannoch
+    title: 'Normandy: Tali after Rannoch'
+    area: me3.rannoch
+    trigger: player
+    summary: >-
+      Back on the Normandy after Rannoch, Tali talks with Shepard in engineering about what
+      happened there.
+    requires: 'me3.order.Gth002 > 0 && me3.normandy.time_for_tali_r2'
+    effects: ['me3.normandy.tali.had_r2 = true']
+    transitions: [me3.trans.2035]
+    notes: >-
+      Tali's R2 conversation (norhen_tali_relationship2), whose start is gated by 847
+      (lifted) and 848. 848's other terms compare mission-progress ints this content doesn't
+      model; its Rannoch term is me3.order.Gth002. Its branches and romance are not modelled.
+    evidence: ['me3:Global.Henchmen.Tali.Normandy']
 
   # --- Cerberus and the Catalyst ---------------------------------------------------------------
   - id: me3.thessia

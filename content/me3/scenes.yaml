@@ -16,12 +16,12 @@ vars:
     doc: >-
       Tali's post-peace conversation has started. Set by the Kismet branch that starts it,
       before it starts, so a failed start can't retry forever.
-  me3.mod.tali_talk_reply_a:
+  me3.mod.tali_talk_home:
     ref: me3.bool.30001
-    doc: Shepard took the first reply in Tali's post-peace conversation.
-  me3.mod.tali_talk_reply_b:
+    doc: In Tali's post-peace conversation, Shepard told her to build a house on Rannoch.
+  me3.mod.tali_talk_war:
     ref: me3.bool.30002
-    doc: Shepard took the second reply in Tali's post-peace conversation.
+    doc: In Tali's post-peace conversation, Shepard reminded her the war isn't over.
 
 conditions:
   me3.mod.time_for_tali_mail:
@@ -75,3 +75,51 @@ storylets:
       email is sent by the Normandy's mail list when me3.cond.9000 holds; the effect mirrors
       the game setting the mail int to 1. Low priority, so it never pre-empts another auto
       storylet.
+
+  - id: me3.scenes.tali_after_peace
+    title: Tali after peace
+    trigger: player
+    requires: 'me3.mod.time_for_tali_talk'
+    effects: ['me3.mod.tali_talk_played = true']
+    summary: >-
+      After Rannoch ends in peace and her own scene in engineering, Tali talks with Shepard
+      about the first landings, and Shepard answers.
+    choices:
+      - {
+          id: home,
+          label: Tell her to build a house on Rannoch,
+          effects: ['me3.mod.tali_talk_home = true'],
+        }
+      - { id: war, label: Remind her the war isn't over, effects: ['me3.mod.tali_talk_war = true'] }
+    scene:
+      conversation:
+        with: tali
+        lines:
+          - tali: >-
+              Shepard. I came down to check the drive core, and I've been standing here for
+              ten minutes thinking about Rannoch.
+          - shepard: Good thoughts, I hope.
+          - tali: >-
+              The landing teams found a valley near the old capital. Grass, Shepard. And one
+              day nobody will need a suit to stand in it.
+        replies:
+          home:
+            wheel: agree
+            paraphrase: Build a house there.
+            line: Save yourself a spot in that valley, Tali. Build a house there.
+            answer: >-
+              With a window. I'd like that. And once this war is over, I'm holding you to a
+              visit.
+          war:
+            wheel: disagree
+            paraphrase: The war isn't over.
+            line: Hold on to that. But don't get comfortable. The Reapers are still out there.
+            answer: >-
+              I know. But for the first time, we have something to go back to. That makes me
+              fight harder, not softer.
+    notes: >-
+      New content, not BioWare's: the first conversation compiled into the game. Unvoiced;
+      the lines are the mod's own TLK strings. A Kismet branch on conditional 847's false
+      output in Tali's engineering level starts it when me3.cond.9001 holds, after setting
+      the played bool, so the storylet's effect mirrors that write. Each wheel choice's
+      node sets its bool, which the choice's effect mirrors.

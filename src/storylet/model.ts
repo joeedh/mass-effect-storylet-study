@@ -104,12 +104,50 @@ export interface EmailScene {
 }
 
 /**
- * What the player sees when a storylet fires in the game, for the compiler. The engine
- * ignores it. Only emails so far (`docs/schema-evolution.md`).
+ * A conversation's wheel slot, by BioWare's reply category: `agree` is upper right,
+ * `disagree` lower right, `friendly` upper left, `hostile` lower left and `neutral` middle
+ * right (LE3's `BioSFHandler_Conversation` config).
  */
-export interface Scene {
-  readonly email: EmailScene;
+export type WheelCategory = 'neutral' | 'agree' | 'disagree' | 'friendly' | 'hostile';
+
+export const WHEEL_CATEGORIES: readonly WheelCategory[] = [
+  'neutral',
+  'agree',
+  'disagree',
+  'friendly',
+  'hostile',
+];
+
+/** One line before the wheel: the conversation's owner's, or Shepard's (no wheel). */
+export interface ConversationLine {
+  readonly speaker: 'owner' | 'shepard';
+  readonly text: string;
 }
+
+/** One wheel choice: the storylet's choice `choice`, its line and the owner's answer. */
+export interface ConversationReply {
+  readonly choice: string;
+  readonly wheel: WheelCategory;
+  readonly paraphrase: string;
+  readonly line: string;
+  readonly answer: string;
+}
+
+/**
+ * An unvoiced conversation with one NPC (`with`, as written in the YAML). Lines alternate,
+ * the owner's first and last, as BioWare's do; then the wheel.
+ */
+export interface ConversationScene {
+  readonly with: string;
+  readonly lines: readonly ConversationLine[];
+  readonly replies: readonly ConversationReply[];
+}
+
+/**
+ * What the player sees when a storylet fires in the game, for the compiler. The engine
+ * ignores it (`docs/schema-evolution.md`).
+ */
+export type Scene = { readonly email: EmailScene } | { readonly conversation: ConversationScene };
 
 export interface Storylet {
   readonly id: string;

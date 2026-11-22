@@ -176,7 +176,10 @@ function loadEmails(raw: unknown, where: string, content: Content): EmailChange[
     const at = `${where}: ${sid}`;
     const st = content.storylets.get(sid);
     if (st === undefined) throw new CompileError(`${at}: unknown storylet`);
-    if (st.scene === null) throw new CompileError(`${at}: the storylet has no email scene`);
+    if (st.scene === null || !('email' in st.scene)) {
+      throw new CompileError(`${at}: the storylet has no email scene`);
+    }
+    const email = st.scene.email;
     if (typeof spec !== 'object' || spec === null || Array.isArray(spec)) {
       throw new CompileError(`${at}: must be a mapping {title, body} of TLK ids`);
     }
@@ -222,8 +225,8 @@ function loadEmails(raw: unknown, where: string, content: Content): EmailChange[
     const stateRef = content.vars.get(states[0]!.target)!.ref;
     out.push({
       storylet : sid,
-      title    : st.scene.email.title,
-      body     : st.scene.email.body,
+      title    : email.title,
+      body     : email.body,
       titleId  : tlkId('title'),
       bodyId   : tlkId('body'),
       condition: cond.name,

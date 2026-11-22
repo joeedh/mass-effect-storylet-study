@@ -41,8 +41,19 @@ import { parse as parseYaml } from 'yaml';
 import type { DocumentOptions, ParseOptions, SchemaOptions, Tags } from 'yaml';
 import { ExprError, parse, parseEffect } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
-import { ALWAYS, Content, isVarType, makeCondition } from './model.ts';
-import type { Choice, IdRange, Outcome, Scene, Storylet, VarDecl } from './model.ts';
+import { ALWAYS, Content, isVarType, makeCondition, WHEEL_CATEGORIES } from './model.ts';
+import type {
+  Choice,
+  ConversationLine,
+  ConversationReply,
+  ConversationScene,
+  IdRange,
+  Outcome,
+  Scene,
+  Storylet,
+  VarDecl,
+  WheelCategory,
+} from './model.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 
@@ -656,11 +667,22 @@ function sceneOf(raw: unknown, where: string, errors: string[]): Scene | null {
     errors.push(`${where}: scene must be a mapping`);
     return null;
   }
-  const unknown = Object.keys(raw).filter((k) => k !== 'email');
+  const unknown = Object.keys(raw).filter((k) => k !== 'email' && k !== 'conversation');
   if (unknown.length) errors.push(`${where}: scene: unknown keys ${sortedKeys(unknown)}`);
+  if (Object.hasOwn(raw, 'conversation')) {
+    if (Object.hasOwn(raw, 'email')) {
+      errors.push(`${where}: a scene is an email or a conversation, not both`);
+    }
+    const conversation = conversationOf(
+      get(raw, 'conversation'),
+      `${where}: scene conversation`,
+      errors,
+    );
+    return conversation === null ? null : { conversation };
+  }
   const email = get(raw, 'email');
   if (!isMap(email)) {
-    errors.push(`${where}: scene needs an email: {title, body}`);
+    errors.push(`${where}: scene needs an email: {title, body} or a conversation`);
     return null;
   }
   const extra = Object.keys(email).filter((k) => k !== 'title' && k !== 'body');
@@ -680,6 +702,88 @@ function sceneOf(raw: unknown, where: string, errors: string[]): Scene | null {
     .filter((p) => p !== '')
     .join('\n\n');
   return { email: { title: field('title'), body } };
+}
+
+/** One line of a conversation: wrapped in the YAML, a single paragraph in the game. */
+function lineText(v: unknown, what: string, errors: string[]): string {
+  if (typeof v !== 'string' || v.trim() === '') {
+    errors.push(`${what} must be non-empty text`);
+    return '';
+  }
+  return v.trim().replace(/\s+/g, ' ');
+}
+
+/**
+ * `conversation: {with, lines, replies}`. `lines` is a list of one-key mappings, `{<with>:
+ * text}` or `{shepard: text}`, alternating and starting and ending with `with`. `replies`
+ * maps each choice id to `{wheel, paraphrase, line, answer}`.
+ */
+function conversationOf(raw: unknown, where: string, errors: string[]): ConversationScene | null {
+  if (!isMap(raw)) {
+    errors.push(`${where} must be a mapping {with, lines, replies}`);
+    return null;
+  }
+  const extra = Object.keys(raw).filter((k) => !['with', 'lines', 'replies'].includes(k));
+  if (extra.length) errors.push(`${where}: unknown keys ${sortedKeys(extra)}`);
+  const owner = get(raw, 'with');
+  if (typeof owner !== 'string' || !/^[a-z][a-z0-9_]*$/.test(owner) || owner === 'shepard') {
+    errors.push(`${where} needs with: the NPC's name, in lower case (not shepard)`);
+    return null;
+  }
+
+  const lines: ConversationLine[] = [];
+  const rawLines = get(raw, 'lines');
+  if (!Array.isArray(rawLines) || rawLines.length === 0) {
+    errors.push(`${where} needs lines: a list of {${owner}: ...} and {shepard: ...}`);
+  } else {
+    rawLines.forEach((l: unknown, i) => {
+      const keys = isMap(l) ? Object.keys(l) : [];
+      if (!isMap(l) || keys.length !== 1 || (keys[0] !== owner && keys[0] !== 'shepard')) {
+        errors.push(`${where}: line ${i + 1} must be {${owner}: ...} or {shepard: ...}`);
+        return;
+      }
+      const speaker = keys[0] === owner ? 'owner' : 'shepard';
+      lines.push({ speaker, text: lineText(l[keys[0]], `${where}: line ${i + 1}`, errors) });
+    });
+    const alternates = lines.every((l, i) => l.speaker === (i % 2 === 0 ? 'owner' : 'shepard'));
+    if (lines.length === rawLines.length && (!alternates || lines.length % 2 === 0)) {
+      errors.push(`${where}: lines must alternate, starting and ending with ${owner}`);
+    }
+  }
+
+  const replies: ConversationReply[] = [];
+  const rawReplies = get(raw, 'replies');
+  if (!isMap(rawReplies) || Object.keys(rawReplies).length === 0) {
+    errors.push(`${where} needs replies: a mapping of choice ids`);
+  } else {
+    for (const [choice, r] of Object.entries(rawReplies)) {
+      const rw = `${where}: reply ${choice}`;
+      if (!isMap(r)) {
+        errors.push(`${rw} must be a mapping {wheel, paraphrase, line, answer}`);
+        continue;
+      }
+      const bad = Object.keys(r).filter(
+        (k) => !['wheel', 'paraphrase', 'line', 'answer'].includes(k),
+      );
+      if (bad.length) errors.push(`${rw}: unknown keys ${sortedKeys(bad)}`);
+      const wheel = get(r, 'wheel');
+      if (!WHEEL_CATEGORIES.includes(wheel as WheelCategory)) {
+        errors.push(`${rw}: wheel must be ${WHEEL_CATEGORIES.join('|')}`);
+      }
+      replies.push({
+        choice,
+        wheel     : wheel as WheelCategory,
+        paraphrase: lineText(get(r, 'paraphrase'), `${rw}: paraphrase`, errors),
+        line      : lineText(get(r, 'line'), `${rw}: line`, errors),
+        answer    : lineText(get(r, 'answer'), `${rw}: answer`, errors),
+      });
+    }
+    const wheels = replies.map((r) => r.wheel);
+    if (new Set(wheels).size !== wheels.length) {
+      errors.push(`${where}: two replies share a wheel slot`);
+    }
+  }
+  return { with: owner, lines, replies };
 }
 
 /** Load parsed documents: every file's declarations first, then every file's storylets. */

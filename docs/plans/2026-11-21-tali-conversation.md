@@ -117,8 +117,10 @@ host is Tali's own level files, and the scene is Tali after peace.
   on its mod bool (30001, 30002). No transitions, no PlotManager add-in.
 - **The scene** (`content/me3/scenes.yaml`): `me3.scenes.tali_after_peace`,
   `trigger: player`. Its effects include `me3.bool.30003 = true`, so simulation matches
-  the Kismet. Two choices each set their bool. The text is ours: Tali speaks two or three
-  lines, Shepard picks a reply, Tali answers it.
+  the Kismet. Two choices each set their bool. The text is ours: Tali's lines alternate
+  with Shepard's, her first and last, then Shepard picks a reply and Tali answers it.
+  (Changed in step 3 from "Tali speaks two or three lines": consecutive lines by one
+  speaker have no vanilla structure; R2 alternates.)
 - **Schema: `scene: {conversation: ...}`** alongside `email`:
     - the speaker;
     - the opening lines;
@@ -433,3 +435,19 @@ the save dumps.
   record except for rewritten TOCs (none names the mod), `GamerSettings.ini` and the
   proxy's log, as in 7a. All 38 saves match the record after `Local_Profile` was restored
   from the zip.
+- 2026-11-22: **step 3 done.**
+    - **Schema:** `scene.conversation` (`with`, alternating `lines`, `replies` keyed by
+      choice id with `wheel`, `paraphrase`, `line` and `answer`), with validator rules and
+      tests. Recorded in `docs/schema-evolution.md`.
+    - **Storylet:** `me3.scenes.tali_after_peace`, with choices `home` (30001,
+      `me3.mod.tali_talk_home`) and `war` (30002, `me3.mod.tali_talk_war`). The reply
+      bools are renamed from `reply_a` and `reply_b`.
+    - **New model:** the storylet couldn't fire in simulation, because nothing wrote
+      Tali's in-party bool (17838) or `Had_R2` (19696). Now the dreadnought's
+      `tali_rejoins` outcome (transition 250, gated by the lifted 178) and a new
+      `me3.rannoch.tali_after_rannoch` (transition 2035, gated by the lifted 847) write
+      them. `meplot lifted` finds both conditions and both transitions the same as the
+      game's.
+    - **Simulation:** with all 148 storylets firing, seeded runs where the conversation
+      fires (7, 8 and 13, choosing peace) are identical with and without its `scene`. The
+      new storylets change other seeds' runs, as any new storylet does.
