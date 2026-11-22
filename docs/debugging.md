@@ -399,10 +399,27 @@ means file order is deciding.
     - The entry's text (624427) and the paraphrase (624435) were taken from R2's first
       entry. Neither is in any INT TLK, base or DLC; R2's opening line has voice but no
       subtitle.
-- **Likely cause:** an entry with neither text nor audio is skipped without firing its
-  node, and a single reply with no paraphrase is chosen without a wheel.
-- **Fix:** use strings that exist; the second probe uses the mod's own TLK strings.
-  claudenote: confirm or correct the cause after probe 2.
+- **Cause:** an entry with neither text nor audio is skipped without firing its node.
+  Confirmed by probe 2: the same build with the mod's own strings ran the entry (30007)
+  and showed its subtitle.
+- **Fix:** use strings that exist in a loaded TLK.
+
+### An unvoiced line stayed up until skipped, with no wheel
+
+- **Symptom:** in probe 2, Tali's line (3 s of `InterpData`) stayed on screen for 45 s,
+  until the player pressed skip, and no wheel appeared. Shepard's reply then ended by
+  itself after its 6 s.
+- **How it was found:** the diagnostic bools timed each node: 30007 when the entry
+  started, 30001 when the player skipped, 30004 6.05 s later. The conversation controller
+  (`SFXGame.BioConversationController`) has the config
+  `m_bAutoAdvanceSkippableLinesWithNoVO = FALSE` and `m_fShowRepliesOffset = 2.0`. Every
+  entry in R2 has `bSkippable = True`; replies have no such flag set.
+- **Cause:** a skippable line with no VO never ends by itself, and the wheel is timed
+  against the line's VO. Skipping a line with one reply takes that reply, so no wheel was
+  needed.
+- **Fix:** `add-conversation` writes unvoiced entries with `bSkippable = False` (the
+  spec's `skippable`), so they end with their `InterpData` as replies do. claudenote:
+  confirm after probe 3 (two replies), and say whether the wheel shows.
 
 ### `compile --allow-modded` doesn't see a mod DLC's `.cnd`
 

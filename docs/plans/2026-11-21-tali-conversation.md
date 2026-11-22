@@ -411,3 +411,11 @@ the save dumps.
   line and the paraphrase were R2 strings that no TLK holds (`docs/debugging.md`). Probe 2
   is the same build with the mod's own strings, 61250010 to 61250012, added by the new
   `add-strings` command.
+- 2026-11-22: **probe 2 run** (twice, on reloads of `Save_0038`). Every node ran: 30003,
+  30007, 30001 and 30004 in order. Both lines showed as conversation subtitles. Tali's
+  line waited until skipped, with no wheel: a skippable line with no VO never ends
+  (`docs/debugging.md`). Shepard's reply ended after its 6 s, so a reply's length is its
+  `InterpData`. Shepard walked to R2's mark by the drive core; Tali stayed at her console,
+  and the camera stayed in the normal view.
+- 2026-11-22: **probe 3 built:** the entry unskippable, and two replies, "You earned it"
+  (AGREE, 30001) and "Don't get comfortable" (DISAGREE, 30002), the scene's own shape.
