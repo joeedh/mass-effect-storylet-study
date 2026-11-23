@@ -551,6 +551,14 @@ means file order is deciding.
     - With an empty ME1 table, a new LE3 game starts with only two ME1 values set (Save
       the Council, chose Anderson), presumably derived from LE2's variables. A career
       further on had nine, so LE3 fills more in later.
+- ME3's plot database keeps cut missions beside live ones, and their pieces can still run.
+  Kal'Reegar's mission (`Geth_Quarian.GthN7b`) has no level, and its landable conditional
+  (59) is compiled as `false`. Yet its `Quest_Accepted` transition (129) runs from a
+  Normandy line, Tali's Gth002 talk checks its `Quest_Done`, and its combat transitions
+  1435-1438 run from replies in Genesis 2's `dlc_dhme1proto_dlg` (reply 90), which reuses
+  them. So a transition that runs doesn't make its plot live. Coverage calls a mission cut
+  when its order int has no Kismet reference in a loaded package (`ME3_CUT` in
+  `src/storylet/porting.ts`, and its test).
 - LE3 copies a few values at import, between variables the catalog doesn't link
   (`plot info` lists the rules; type 1 is int, 2 is bool). Childhood, Reputation and the
   player's sex go from the ME1 range (`me3.int.10001`, `10002`, `me3.bool.14639`) and from

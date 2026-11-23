@@ -6,10 +6,13 @@
  * - ME1: Plot nodes that directly own journal entries (JournalGoal); ME1 files quests that way.
  * - ME2: the mission plots under the mission regions (Act_1-3, Acquisition/Legacy/Loyalty/N7
  *   missions); ME2 keeps its journal in Global.Journals.
- * - ME3: plots named by a mission code in Global.Game_Progress.Mission_Completion_Order (Kro002,
- *   Gth001, ...); ME3 keeps journals in Global.Critpath_Journals/Side_Journals.
+ * - ME3: plots named by a mission code in one of the three Mission_Completion_Order lists
+ *   (the base game's, Leviathan and the Citadel DLC's, and Omega's), directly under a region
+ *   of that list;
+ *   ME3 keeps journals in Global.Critpath_Journals/Side_Journals.
  *
  * A quest plot is *bound* when a storylet variable or evidence entry points into its subtree.
+ * A *cut* plot (ME3_CUT) is shown but not counted: the game never plays it.
  */
 import type { Catalog, Element } from '../meplot/catalog.ts';
 import { isPlotVar } from './model.ts';
@@ -26,12 +29,83 @@ const ME2_MISSION_REGIONS = new Set([
   'N7_Missions',
 ]);
 
+/** ME3's mission lists, and the regions whose plots each list's codes name. */
+const ME3_MISSION_LISTS: readonly { list: string; region: (label: string) => boolean }[] = [
+  {
+    list  : 'me3:Global.Game_Progress.Mission_Completion_Order',
+    region: (r) => !r.startsWith('DLC_'),
+  },
+  {
+    list  : 'me3:DLC_Shared.Game_Progress.Mission_Completion_Order',
+    region: (r) => r === 'DLC_EXP_Pack001' || r === 'DLC_EXP_Pack003',
+  },
+  {
+    list  : 'me3:DLC_EXP_Pack002.Global.Game_Progress.Mission_Completion_Order',
+    region: (r) => r === 'DLC_EXP_Pack002',
+  },
+];
+
+/**
+ * ME3 quest plots the game never plays, by path, and why. Each mission's order int has a
+ * Kismet reference in a loaded package; these plots' ints have none (tests/porting.test.ts
+ * re-derives the list from the game data). docs/plans/2026-11-22-me3-breadth.md has the
+ * triage.
+ */
+export const ME3_CUT: ReadonlyMap<string, string> = new Map([
+  [
+    'Omega.OmgHub',
+    "the base game's Omega hub: the Omega DLC's same-named packages replace its levels",
+  ],
+  ['Omega.OmgZae', 'no level, and none of its 38 transitions runs'],
+  [
+    'Geth_Quarian.GthN7b',
+    "Kal'Reegar's mission: no level, and its landable conditional (59) is `false`",
+  ],
+  ['Cerberus.CerN7a', 'an empty plot node'],
+  ['Cerberus.CerN7b', 'an empty plot node'],
+  ['Omega.OmgMor', 'an empty plot node'],
+  ['DLC_EXP_Pack002.Omg02b', 'no level, and its one transition never runs'],
+]);
+
+/** ME3's quest plots, each with the mission code's order int that names it. */
+export function me3MissionPlots(catalog: Catalog): { plot: Element; order: Element }[] {
+  const db = catalog.dbs.get('me3');
+  if (db === undefined) return [];
+  const out: { plot: Element; order: Element }[] = [];
+  const plots = [...db.elements.values()].filter(
+    (e) => e.typeName === 'Plot' && e.importRegion === null,
+  );
+  for (const { list, region } of ME3_MISSION_LISTS) {
+    for (const listEl of catalog.resolvePath(list)) {
+      for (const c of listEl.children) {
+        const order = db.elements.get(c)!;
+        if (order.kind !== 'int') continue;
+        for (const plot of plots) {
+          // A mission plot sits directly under its region. Deeper plots can share its label:
+          // the galaxy map's Lev002, the Citadel hub's Cat002 briefing.
+          const r = db.regionOf(plot);
+          if (
+            plot.label === order.label &&
+            db.elements.get(plot.parentEid) === r &&
+            region(r.label)
+          ) {
+            out.push({ plot, order });
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
 export interface PlotCoverage {
   readonly game: string;
   readonly ref: string;
   readonly path: string;
   readonly goals: readonly string[];
   readonly boundBy: ReadonlySet<string>;
+  /** Why the game never plays it, for a cut plot. */
+  readonly cut: string | null;
 }
 
 /** Every Plot ancestor (in the owning game's DB) of the element with `ref`. */
@@ -72,13 +146,7 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
       }
     }
   }
-  let me3Codes = new Set<string>();
-  const me3 = catalog.dbs.get('me3');
-  if (me3 !== undefined) {
-    for (const el of catalog.resolvePath('me3:Global.Game_Progress.Mission_Completion_Order')) {
-      me3Codes = new Set(el.children.map((c) => me3.elements.get(c)!.label));
-    }
-  }
+  const me3Plots = new Set(me3MissionPlots(catalog).map((m) => m.plot));
   const out = new Map<string, PlotCoverage[]>();
   for (const [game, db] of catalog.dbs) {
     const rows: PlotCoverage[] = [];
@@ -93,7 +161,7 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
         const parent = db.elements.get(el.parentEid);
         if (!(parent === region && ME2_MISSION_REGIONS.has(region.label))) continue;
       } else if (game === 'me3') {
-        if (!me3Codes.has(el.label) || el.label.startsWith('MP')) continue;
+        if (!me3Plots.has(el) || el.label.startsWith('MP')) continue;
       } else if (!goals.length) {
         continue;
       }
@@ -106,6 +174,7 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
         path: el.path,
         goals,
         boundBy: touched.get(el.ref) ?? new Set(),
+        cut    : game === 'me3' ? (ME3_CUT.get(el.path) ?? null) : null,
       });
     }
     out.set(
@@ -119,9 +188,18 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
 export function coverageMarkdown(cov: ReadonlyMap<string, readonly PlotCoverage[]>): string {
   const lines = ['# Porting coverage (quest plots bound by storylets)', ''];
   for (const [game, rows] of cov) {
-    const bound = rows.filter((r) => r.boundBy.size).length;
-    lines.push(`## ${game}: ${bound}/${rows.length} quest plots bound`, '');
+    const live = rows.filter((r) => r.cut === null);
+    const bound = live.filter((r) => r.boundBy.size).length;
+    const cut = rows.length - live.length;
+    lines.push(
+      `## ${game}: ${bound}/${live.length} quest plots bound${cut ? `, ${cut} cut` : ''}`,
+      '',
+    );
     for (const r of rows) {
+      if (r.cut !== null) {
+        lines.push(`- [-] \`${r.path}\`: cut, ${r.cut}`);
+        continue;
+      }
       const mark = r.boundBy.size ? 'x' : ' ';
       const extra = r.goals.length ? ` (${r.goals.length} journal goals)` : '';
       lines.push(`- [${mark}] \`${r.path}\`${extra}`);

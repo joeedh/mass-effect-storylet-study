@@ -103,7 +103,10 @@ forward slashes.
 - **`used`:** when several files share a name, the game loads the copy from the DLC with
   the highest mount priority. That copy is `used: true`; the others are listed with
   `used: false`. In LE2, for example, the game loads a DLC copy of `BioP_Nor.pcc` whose
-  Kismet the base copy lacks.
+  Kismet the base copy lacks. In LE3 the Omega DLC (mount 3200) replaces the base game's
+  `BioP_OmgHub`, `BioD_OmgHub`, `BioA_OmgHub` and `BioD_OmgHub_LOC_INT`, left over from an
+  Omega once planned for the base game. Its plot, `Omega.OmgHub`, appears only in those
+  replaced copies (`docs/plans/2026-11-22-me3-breadth.md`).
 - **`dlc` and `mountPriority`** are absent for base-game files.
 
 ### conditionals.json

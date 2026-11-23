@@ -94,10 +94,11 @@ outcomes bound to the game transitions that make their effects, and 48 documente
 
 ## Roadmap
 
-- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 22/54, ME3 24/33
-  (`pnpm storylet coverage`). ME1's count includes many small side quests. Side quests, N7
-  missions, ME3 romances and the Citadel/Omega DLCs are next. They are mostly content work
-  on the existing schema.
+- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 22/54, ME3 24/39
+  (`pnpm storylet coverage`). ME1's count includes many small side quests. ME3's counts
+  the Leviathan, Omega and Citadel DLC missions (14 of the 39), and leaves out 7 cut plots
+  the game never plays. Side quests, N7 missions, ME3 romances and the DLC are next. They
+  are mostly content work on the existing schema.
 - **Close the `story.*` gaps.** Shiala, Fist, Sidonis, Kasumi's graybox, Shepard's sex in
   ME1. Look for later-game conditionals that read them, as was done for Legion and Mordin.
 - **Who calls what.** The game data exports now record which conversation line or Kismet
