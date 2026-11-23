@@ -311,35 +311,50 @@ surveyed all of LE3's files. Its findings:
       the probes' 61250010-61250014;
     - `BioD_Nor_405Engineering.pcc`, built by `add-conversation` from
       `build/mod/talitalks/conversation-spec.json`.
-- **The conversation** (`me3.scenes.tali_after_peace`):
+- **Two builds, made up front:** `build/mod/talitalks/out/` with `stage: owner` (sha256
+  `d5eb76a32648…`) and `out-copy/` with `stage: copy` (`977105a57fd8…`). Both pass the
+  read-back, and both add 80 exports and 10 imports to Leviathan's file, changing only
+  847's check, the `Tali` sequence and the shader cache.
+- **The conversation** (`me3.scenes.tali_after_peace`), with the bool each node sets:
 
-    | Node                                           | Line                                                  | Length |
-    | ---------------------------------------------- | ----------------------------------------------------- | ------ |
-    | entry 9001101                                  | Tali: "Shepard. I came down to check the drive core…" | 8.5 s  |
-    | reply 9001201, auto-continue                   | Shepard: "Good thoughts, I hope."                     | 2.5 s  |
-    | entry 9001102, the wheel                       | Tali: "The landing teams found a valley…"             | 9.1 s  |
-    | reply 9001202, agree: "Build a house there."   | Shepard: "Save yourself a spot…" (sets 30001)         | 5.2 s  |
-    | entry 9001103                                  | Tali: "With a window…"                                | 6.6 s  |
-    | reply 9001203, disagree: "The war isn't over." | Shepard: "Hold on to that…" (sets 30002)              | 6.1 s  |
-    | entry 9001104                                  | Tali: "I know. But for the first time…"               | 7.9 s  |
+    | Node                                           | Line                                                  | Length | Sets  |
+    | ---------------------------------------------- | ----------------------------------------------------- | ------ | ----- |
+    | entry 9001101                                  | Tali: "Shepard. I came down to check the drive core…" | 8.5 s  | 30007 |
+    | reply 9001201, auto-continue                   | Shepard: "Good thoughts, I hope."                     | 2.5 s  | 30011 |
+    | entry 9001102, the wheel                       | Tali: "The landing teams found a valley…"             | 9.1 s  | 30008 |
+    | reply 9001202, agree: "Build a house there."   | Shepard: "Save yourself a spot…"                      | 5.2 s  | 30001 |
+    | entry 9001103                                  | Tali: "With a window…"                                | 6.6 s  | 30009 |
+    | reply 9001203, disagree: "The war isn't over." | Shepard: "Hold on to that…"                           | 6.1 s  | 30002 |
+    | entry 9001104                                  | Tali: "I know. But for the first time…"               | 7.9 s  | 30010 |
 
-- **Diagnostics:** the start sets 30003 before it starts. Its Out sets 30004, Failed 30005
-  and PreLoad Done 30006.
-- **New in game since the probes:** an auto-continue reply, an entry after a reply, a
-  conversation ending on an entry, line lengths other than 3 s and 6 s, and the owner-only
-  staging.
+    30001 and 30002 are the storylet's choices. 30007-30011 are diagnostics.
+
+- **Start diagnostics:** the start sets 30003 before it starts. Its Out sets 30004, Failed
+  30005 and PreLoad Done 30006.
+- **New in game since the probes:**
+    - an auto-continue reply;
+    - an entry after a reply;
+    - a conversation ending on an entry;
+    - line lengths other than 3 s and 6 s;
+    - the owner-only staging.
+
+    Each has vanilla precedent (Review, below).
+
 - **Staging: `stage: owner` first.** With R2's bindings (`copy`, proven by the probes),
   Shepard walks to R2's mark by the drive core while Tali stays at her console. With only
-  `Owner` bound, nothing should move Shepard. If `owner` fails, rebuild with `copy`.
+  `Owner` bound, nothing should move Shepard. Nine vanilla wheel conversations start this
+  way. Any failure under `owner` is rerun with `copy` before the structure is blamed.
 - **The save:** `Save_0038`, the Tali career after Rannoch with peace (848 true, 847
   false, every term of 9001 true but 30003).
 
 ### Procedure
 
+Never save, except in step 9, and then only to a new slot.
+
 1. **Record** the saves (zip) and the game folder, as before. No LE3 mod is installed.
-2. **Build:** `add-strings` and `add-conversation` (with `stage: owner`) into the kit.
-   Hash the `.cnd`, the level file and the INT TLK. Read the TLK back for the nine
-   strings.
+2. **Build:** `add-strings`, and copy `out/BioD_Nor_405Engineering.pcc` (owner) and the
+   `.cnd` into the kit. Hash the `.cnd`, the level file and the INT TLK. Read the TLK back
+   for the nine strings.
 3. **Install** `talitalks`. The installed files must hash as built.
 4. **Start** the game with subtitles on and stop at the main menu. The log should say "all
    hooks installed". Load `Save_0038` and go to engineering, away from Tali.
@@ -348,45 +363,105 @@ surveyed all of LE3's files. Its findings:
    seconds for the use debounce.
 6. **Run 1, the agree reply:**
     - `plot mark run1`, `plot set bool 30003 false`, `plot get bool 30003`.
-    - Talk to Tali, pressing nothing until the wheel. Take "Build a house there."
-    - Expected log: 9001 true; 30003, then 30006; 30001 when the reply starts; 30004 when
-      the conversation ends. Not 30002 or 30005.
-    - Note each line's time on screen against the table, and where Shepard and Tali stand
-      and what the camera does.
-7. **Run 2, the disagree reply:** reload `Save_0038` (the scene plays once). Do the same,
-   and take "The war isn't over." Expect 30002, not 30001.
-8. **The save dependency:**
+    - Talk to Tali. Press nothing until the wheel, then take "Build a house there."
+    - Expected log, with the gaps between writes:
+
+        | Writes                            | Gap                                              |
+        | --------------------------------- | ------------------------------------------------ |
+        | 9001 true; 30003, 30006 and 30007 | 0                                                |
+        | 30011                             | 8.5 s, or less if the auto-continue starts early |
+        | 30008                             | 2.5 s                                            |
+        | 30001, when you choose            | —                                                |
+        | 30009                             | 5.2 s                                            |
+        | 30004                             | 6.6 s                                            |
+
+        Never 30002 or 30005.
+
+    - Note where Shepard and Tali stand, and what the camera does.
+7. **Loop check:** wait out the debounce and talk to Tali again. Expect 9001 false and her
+   usual talk.
+8. **Run 2, the disagree reply:**
+    - Reload `Save_0038` (the scene plays once). `plot get bool` 30001 and 30002: both
+      false, so the reload cleared run 1.
+    - Do as in run 1, and take "The war isn't over." Expect 30002, then 30010 6.1 s later,
+      then 30004 7.9 s after that. Never 30001.
+9. **The save dependency:**
     - After run 2, save to a **new** slot.
     - Quit, delete the mod in Mod Manager, start the game, and load that save. It should
-      load with no missing-content warning.
-    - `plot get bool` 30001-30006: the values written in run 2. Nothing reads them without
-      the mod.
+      load with no missing-content warning. The save is made inside the overridden level,
+      so this is a stronger test than 7a's.
+    - `plot get bool` 30001-30011. Expected true: 30002, 30003, 30004, 30006, 30007,
+      30008, 30010 and 30011. Expected false: 30001, 30005 and 30009. Nothing reads them
+      without the mod.
+    - Talk to Tali: her usual talk, from Leviathan's level.
     - Quit without saving.
-9. **Restore:**
+10. **Restore:**
     - delete the new save;
-    - compare the saves with the record and restore `Local_Profile` from the zip;
-    - check the game folder against the record (rewritten TOCs, `GamerSettings.ini` and
-      the proxy's log are expected; no TOC may name the mod).
+    - compare the saves with the record, and restore `Local_Profile` from the zip;
+    - check the game folder against the record. Rewritten TOCs, `GamerSettings.ini` and
+      the proxy's log are expected; no TOC may name the mod.
 
 ### Pass
 
 - Both runs play the whole conversation: four lines, the wheel with both choices, the
   chosen reply and Tali's answer.
-- Each reply writes only its own bool. 30004 is written after the answer, and 30005 never.
-- Each line stays up for about its length.
+- Each reply writes only its own bool. 30004 comes after the answer, and 30005 never.
+- The gaps between writes match the lengths, to within a second.
 - A save made with the mod loads without it.
 
 ### Fail modes
 
-- **30005 (Failed), or 30003 but no 30006:** the start failed or stalled. If this is the
-  owner-only staging, rebuild with `stage: copy` and rerun from step 6.
-- **The conversation stops after Tali's first line:** the auto-continue reply didn't run.
-  Compare with R2's auto-continue replies (their `nListenerIndex` is -3, as ours is).
-- **No answer after a reply,** or the conversation doesn't end after it: the
-  reply-to-entry link or the replyless entry is wrong.
-- **A line stays up until skipped:** that entry is skippable (check the read-back).
+- **Under `owner`, any failure:** install `out-copy/` and rerun from step 6 before blaming
+  the structure. That includes the conversation playing like an ambient one: no wheel, the
+  player keeps control, or replies taken by themselves.
+- **30005 (Failed), or 30003 but no 30006:** the start failed or stalled.
+- **A line won't end** (every entry is unskippable, so it can't be skipped): wait 30 s,
+  then quit with Alt+F4 or Task Manager, and never save. In the log: 30006 but neither
+  30004 nor 30005, and the last node bool names the line.
+- **The conversation stops after Tali's first line** (30007 but no 30011): the
+  auto-continue link. First suspect: its paraphrase. Ours is the line's own id, where
+  vanilla's are ids no TLK holds. `nListenerIndex` already matches R2's -3.
+- **No answer after a reply** (30001 or 30002 but no 30009 or 30010): the reply-to-entry
+  link.
+- **No end after the answer** (30009 or 30010 but no 30004): the replyless entry.
 - **Shepard or Tali walks off, or the camera is unusable:** note it. Staging is a quality
-  question, not a pass condition, and it goes in the records.
+  question, not a pass condition, and it goes in the records. Our start leaves
+  `m_bLookAtActive` at its default (true), where R2's sets it false.
+
+### Review
+
+By a fresh-context agent, 2026-11-22. It was given this section and pointers to the built
+file, the compiler, the builder and the game. It inspected the build read-only and
+surveyed LE3's level files: 1,945 conversation starts in level files, 3,561 `_LOC_INT`
+conversations.
+
+- **The build matches the spec,** node by node, with the Kismet as planned.
+- **Precedent:**
+    - R2 itself opens entry → auto-continue reply → entry.
+    - Entries reached from replies are common.
+    - 22,938 entries end a conversation, 190 of them unskippable.
+    - Nine non-ambient wheel conversations are started with only `Owner` bound, e.g.
+      `cithub_donnelly_recruit_d_dlg`. So an unbound stage is unlikely to fail the start.
+
+Its findings:
+
+1. **Line timing couldn't be measured from the log** (medium). Resolved: diagnostic bools
+   on every line without one (`diagnostics: nodes`, 30007-30011), and the expected gaps in
+   steps 6 and 8.
+2. **No stall instructions, and an impossible fail mode** (medium): every entry is
+   unskippable. Resolved: the stall instruction and its log signature replace it.
+3. **Owner-only staging confounded the structure tests** (medium). Resolved: both builds
+   are made up front, and any failure under `owner` is rerun with `copy`. Ambient-style
+   play is a fail mode.
+4. **The auto-continue link's paraphrase was 0** (low): no vanilla link of 43,331 uses 0.
+   Resolved: it is the line's own id, and it is the first suspect if the conversation
+   stops there.
+5. **No loop check** (low–medium). Resolved: step 7, and Tali's usual talk in step 9.
+6. **No expected values for the save check** (low). Resolved: listed in step 9. A check
+   before run 2 confirms that the reload cleared run 1.
+7. **The line-length rule** (low): BioWare's voiced lines run at about 13-17 characters a
+   second, and ours are 0.5-1 s longer, which suits read subtitles. No change.
+8. **`m_bLookAtActive`** (low): left at its default. Noted in the fail modes.
 
 ## Risks
 
@@ -569,3 +644,7 @@ the save dumps.
       mark by the drive core while Tali stays at her console. `stage: owner` binds only
       Tali and is untested in game. It's a change-set option (`host: stage`), to be chosen
       in step 7's plan.
+- 2026-11-22: **step 7 planned and reviewed** ("Step 7: the in-game run"). Eight findings,
+  all resolved: per-line diagnostic bools, stall instructions, both staging builds up
+  front, a nonzero paraphrase on the auto-continue link, a loop check, and expected values
+  for the save check.

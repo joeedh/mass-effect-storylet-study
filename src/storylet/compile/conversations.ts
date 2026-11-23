@@ -9,7 +9,7 @@
  *         res_ref: 90010                # its m_nResRefID
  *         node_ids: 9001100             # entries from +1, replies from +101
  *         strings: 61250010             # the first TLK id; the rest follow, in scene order
- *         diagnostics: {out: 30004, failed: 30005, preload_done: 30006}   # optional
+ *         diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30007}   # optional
  *         host:                         # where it starts (paths under BioGame)
  *           level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
  *           template: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering_LOC_INT.pcc
@@ -26,7 +26,9 @@
  *   the start sets before it starts the conversation. Each choice's effects set exactly one
  *   other mod-owned bool to true, which its reply's node sets.
  * - Diagnostics are bools the start's Out, Failed and PreLoad Done outputs set, so a plot
- *   log shows how far it got. They must be mod-owned and bound to no variable.
+ *   log shows how far it got; and, with `nodes`, one bool per line that sets none (each
+ *   entry, then each auto-continue reply), from that id, so the log times every line.
+ *   They must be mod-owned and bound to no variable.
  * - The structure is BioWare's, as the 7b probes found it: the owner's lines are entries,
  *   unskippable because they have no VO (an unvoiced skippable line waits to be skipped). A
  *   Shepard line between two of them is an auto-continue reply. The last opening entry
@@ -73,7 +75,7 @@ export interface ConversationSpec {
     readonly id: number;
     readonly text: number;
     readonly seconds: number;
-    readonly sets: null;
+    readonly sets: number | null;
     readonly skippable: false;
     readonly replies: readonly {
       readonly reply: number;
@@ -244,15 +246,23 @@ export function loadConversations(
     }
 
     let diagnostics: ConversationSpec['diagnostics'] = null;
+    let nodeSets: number | null = null;
     if (spec['diagnostics'] !== undefined) {
       const d = spec['diagnostics'];
       if (!isMap(d)) {
-        throw new CompileError(`${at}: diagnostics must be {out, failed, preload_done}`);
+        throw new CompileError(`${at}: diagnostics must be {out, failed, preload_done, nodes}`);
       }
-      keysOnly(d, ['out', 'failed', 'preload_done'], `${at}: diagnostics`);
+      keysOnly(d, ['out', 'failed', 'preload_done', 'nodes'], `${at}: diagnostics`);
       const ids = (['out', 'failed', 'preload_done'] as const).map((k) =>
         intOf(d, k, `${at}: diagnostics`),
       );
+      if (d['nodes'] !== undefined) {
+        nodeSets = intOf(d, 'nodes', `${at}: diagnostics`);
+        // Every entry and auto-continue reply: the owner's lines, the answers, Shepard's lines.
+        const owners = scene.lines.filter((l) => l.speaker === 'owner').length;
+        const count = owners + scene.replies.length + (owners - 1);
+        ids.push(...Array.from({ length: count }, (_, i) => nodeSets! + i));
+      }
       const bound = new Set([...content.vars.values()].map((v) => v.ref));
       for (const id of ids) {
         const ref = `me3.bool.${id}`;
@@ -267,7 +277,9 @@ export function loadConversations(
           );
         }
       }
-      if (new Set(ids).size !== 3) throw new CompileError(`${at}: diagnostic bools must differ`);
+      if (new Set(ids).size !== ids.length) {
+        throw new CompileError(`${at}: diagnostic bools must differ`);
+      }
       diagnostics = { out: ids[0]!, failed: ids[1]!, preloadDone: ids[2]! };
     }
 
@@ -292,6 +304,7 @@ export function loadConversations(
         conditional: Number(cond.ref.split('.')[2]),
         played,
         diagnostics,
+        nodeSets,
       }),
     };
   });
@@ -317,6 +330,7 @@ function buildSpec(
     conditional: number;
     played: number;
     diagnostics: ConversationSpec['diagnostics'];
+    nodeSets: number | null;
   },
 ): ConversationSpec {
   const str = (i: number): { id: number; text: string } => strings[i]!;
@@ -338,7 +352,8 @@ function buildSpec(
     skippable: false,
     replies:
       i < k - 1
-        ? [{ reply: i, paraphrase: 0, category: CATEGORY.neutral }]
+        ? // No wheel shows it. Vanilla links use ids no TLK holds, never 0; ours is the line.
+          [{ reply: i, paraphrase: shepard[i]!.s.id, category: CATEGORY.neutral }]
         : scene.replies.map((r, j) => ({
             reply     : k - 1 + j,
             paraphrase: str(n + 3 * j).id,
@@ -373,6 +388,14 @@ function buildSpec(
       replies  : [],
     });
   });
+
+  if (o.nodeSets !== null) {
+    let next = o.nodeSets;
+    entries.forEach((e, i) => (entries[i] = { ...e, sets: next++ }));
+    replies.forEach((r, i) => {
+      if (r.type === 'REPLY_AUTOCONTINUE') replies[i] = { ...r, sets: next++ };
+    });
+  }
 
   return {
     level               : o.host.level,

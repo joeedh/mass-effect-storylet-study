@@ -418,7 +418,7 @@ describe('conversations', () => {
         e.replies.map((r) => [r.reply, r.paraphrase, r.category]),
       ]),
       [
-        [9001101, 510, false, [[0, 0, 'REPLY_CATEGORY_DEFAULT']]],
+        [9001101, 510, false, [[0, 511, 'REPLY_CATEGORY_DEFAULT']]],
         [
           9001102,
           512,
@@ -481,6 +481,24 @@ describe('conversations', () => {
           talk('me3.t.talk', '    diagnostics: {out: 30001, failed: 30005, preload_done: 30006}\n'),
           TALK,
         ),
+      /diagnostic bool 30001 must be mod-owned and otherwise unused/,
+    );
+  });
+
+  test('gives every line without a bool its own, with nodes', () => {
+    const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
+    const sp = loadChangeSet(talk('me3.t.talk', d), TALK).conversations[0]!.spec;
+    // The four entries, then the auto-continue reply; the wheel replies keep theirs.
+    assert.deepEqual(
+      sp.entries.map((e) => e.sets),
+      [30020, 30021, 30022, 30023],
+    );
+    assert.deepEqual(
+      sp.replies.map((r) => r.sets),
+      [30024, 30001, 30002],
+    );
+    assert.throws(
+      () => loadChangeSet(talk('me3.t.talk', d.replace('30020', '30001')), TALK),
       /diagnostic bool 30001 must be mod-owned and otherwise unused/,
     );
   });
