@@ -63,6 +63,124 @@ vars:
   me2.import.bdts_hostages_saved:
     ref: me2.bool.5361
     path: 'me2:ME1_Plots_for_ME2.DLC_UNC.UNC52.Plot_Finished.Humans_Rescued'
+  # ME1's Citadel side quests, by their ME1 state (step 8h). The importer is native code;
+  # these follow the region's names. Biased_Reporter's Walked_Away and Shepard_Looked_*
+  # have no clear ME1 source and stay unmapped.
+  me2.import.consort_complete:
+    {
+      ref: me2.bool.5376,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Asari_Companion.Plot_Complete',
+    }
+  me2.import.consort_boon:
+    {
+      ref: me2.bool.5596,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Asari_Companion.Received_Boon',
+    }
+  me2.import.reporter_punched:
+    {
+      ref: me2.bool.3716,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Biased_Reporter.Punched_Her',
+    }
+  me2.import.rp104_endorsement:
+    {
+      ref: me2.bool.5597,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.Endorsement',
+    }
+  me2.import.rp104_no_support:
+    {
+      ref: me2.bool.5598,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.No_Support',
+    }
+  me2.import.rp105a_completed:
+    {
+      ref: me2.bool.5371,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Quest_Completed',
+    }
+  me2.import.rp105a_gave_info:
+    {
+      ref: me2.bool.5372,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Quest_Completed.Gave_Info',
+    }
+  me2.import.rp110_complete:
+    {
+      ref: me2.bool.5368,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete',
+    }
+  me2.import.rp110_got_body:
+    {
+      ref: me2.bool.5369,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete.Got_Body',
+    }
+  me2.import.rp110_convinced_husband:
+    {
+      ref: me2.bool.5611,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete.Convinced_Husband',
+    }
+  me2.import.rp111_spoke_to_mom:
+    {
+      ref: me2.bool.5352,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Spoke_to_Mom',
+    }
+  me2.import.rp112_resolved:
+    {
+      ref: me2.bool.5347,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved',
+    }
+  me2.import.rp112_talked_her_down:
+    {
+      ref: me2.bool.5348,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved.Talked_Her_Down',
+    }
+  me2.import.rp112_bait_and_switch:
+    {
+      ref: me2.bool.5349,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved.Bait_and_Switch',
+    }
+  me2.import.rp113_met_finch:
+    {
+      ref: me2.bool.5353,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Met_Finch',
+    }
+  me2.import.rp113_complete:
+    {
+      ref: me2.bool.5354,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete',
+    }
+  me2.import.rp113_killed_finch:
+    {
+      ref: me2.bool.5355,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete.Killed_Finch',
+    }
+  me2.import.keepers_scan_accepted:
+    {
+      ref: me2.bool.5385,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Accepted_Quest',
+    }
+  me2.import.keepers_scan_from_chorban:
+    {
+      ref: me2.bool.5386,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Accepted_Quest.Chorbin_Gave_Quest',
+    }
+  me2.import.keepers_scanned:
+    {
+      ref: me2.int.547,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.NumKeepersScanned',
+    }
+  me2.import.chorban_dealt_with:
+    {
+      ref: me2.bool.5387,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with',
+    }
+  me2.import.chorban_killed:
+    {
+      ref: me2.bool.5388,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with.Killed',
+    }
+  me2.import.chorban_scared_off:
+    {
+      ref: me2.bool.5389,
+      path: 'me2:ME1_Plots_for_ME2.CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with.Scared_Off',
+    }
   me2.import.colonist:
     {
       ref: me2.bool.1535,
@@ -146,6 +264,29 @@ storylets:
       - 'me2.import.fist_left_alive = story.me1.fist_spared'
       - 'me2.import.bdts_finished = me1.unc52.finished'
       - 'me2.import.bdts_hostages_saved = me1.unc52.hostages_rescued'
+      - 'me2.import.consort_complete = me1.consort.complete'
+      - 'me2.import.consort_boon = me1.consort.received_boon'
+      - 'me2.import.reporter_punched = me1.rp103.punched'
+      - 'me2.import.rp104_endorsement = me1.rp104.endorsement'
+      - 'me2.import.rp104_no_support = me1.rp104.no_support'
+      - 'me2.import.rp105a_completed = me1.rp105a.completed'
+      - 'me2.import.rp105a_gave_info = me1.rp105a.gave_info'
+      - 'me2.import.rp110_complete = me1.rp110.complete'
+      - 'me2.import.rp110_got_body = me1.rp110.got_body'
+      - 'me2.import.rp110_convinced_husband = me1.rp110.convinced_husband'
+      - 'me2.import.rp111_spoke_to_mom = me1.rp111.spoke_to_mom'
+      - 'me2.import.rp112_resolved = me1.rp112.resolved'
+      - 'me2.import.rp112_talked_her_down = me1.rp112.talked_her_down'
+      - 'me2.import.rp112_bait_and_switch = me1.rp112.bait_and_switch'
+      - 'me2.import.rp113_met_finch = me1.rp113.met_finch'
+      - 'me2.import.rp113_complete = me1.rp113.complete'
+      - 'me2.import.rp113_killed_finch = me1.rp113.killed_finch'
+      - 'me2.import.keepers_scan_accepted = me1.keepers.scan_accepted'
+      - 'me2.import.keepers_scan_from_chorban = me1.keepers.scan_from_chorban'
+      - 'me2.import.keepers_scanned = me1.keepers.scanned'
+      - 'me2.import.chorban_dealt_with = me1.keepers.chorban_dealt_with'
+      - 'me2.import.chorban_killed = me1.keepers.chorban_killed'
+      - 'me2.import.chorban_scared_off = me1.keepers.chorban_scared_off'
       - 'me2.import.ashley_romance = me1.romance.ashley && me1.romance.consummated'
       - 'me2.import.kaidan_romance = me1.romance.kaidan && me1.romance.consummated'
       - 'me2.import.liara_romance = me1.romance.liara && me1.romance.consummated'

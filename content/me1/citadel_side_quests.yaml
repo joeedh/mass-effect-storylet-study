@@ -1,0 +1,1890 @@
+# ME1's Citadel side quests: the four named quests and the Roleplaying_Plots RP103 to RP115.
+# Each quest closes at the escape, where the game locks them off (5829). See
+# docs/plans/2026-11-23-me1-citadel-side-quests.md.
+game: me1
+area: me1.citadel_side
+
+conditions:
+  me1.keepers.scan_plot_active:
+    ref: me1.cond.1127
+    path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Scan_plot_active'
+    code: 'me1.bool.5317 == true && me1.bool.6346 == false && me1.int.39 < 20'
+  me1.rp103.hackett_call_pending:
+    ref: me1.cond.1389
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Hacket_call_pending'
+    code: '(me1.bool.4776 == true || me1.bool.4765 == true) && me1.bool.6351 == false'
+  me1.rp103.time_for_interview:
+    ref: me1.cond.1086
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Time_for_the_interview'
+    code: 'me1.bool.4765 == false && me1.bool.4776 == false && (me1.bool.2506 == true || me1.bool.2507 == true || me1.bool.2508 == true || me1.bool.2509 == true)'
+  me1.rp103.two_charms:
+    ref: me1.cond.950
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Two_Charms'
+    code: 'me1.int.24 >= 2'
+  me1.rp103.two_intimidates:
+    ref: me1.cond.951
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Two_Intims'
+    code: 'me1.int.25 >= 2'
+  me1.rp104.saracino_present:
+    ref: me1.cond.1403
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.Rioters_Present'
+    code: 'me1.bool.4388 == true && me1.bool.4393 == false'
+  me1.rp105a.emily_available:
+    ref: me1.cond.1353
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Emily_Available'
+    code: '(me1.bool.3916 == false && me1.bool.4944 == false && me1.bool.4414 == false) || (me1.bool.6296 == true && me1.bool.4947 == false)'
+  me1.rp105a.osds_available:
+    ref: me1.cond.1356
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.OSDs_Available'
+    code: 'me1.bool.4414 == true && me1.bool.6296 == false'
+  me1.rp105b.emily_available_again:
+    ref: me1.cond.1400
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Emily_available_again'
+    code: 'me1.bool.4948 == true && (me1.bool.2508 == true || me1.bool.2507 == true || me1.bool.2506 == true) && me1.bool.4971 == false'
+  me1.rp107.keeler_present:
+    ref: me1.cond.1381
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Keeler_Is_Present'
+    code: 'me1.bool.4388 == true && me1.bool.4783 == false'
+  me1.rp110.samesh_available:
+    ref: me1.cond.1371
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Samesh_available'
+    code: 'me1.bool.3721 == true && me1.bool.4821 == false && me1.bool.4822 == false && me1.bool.5903 == false'
+  me1.rp111.zabaleta_available:
+    ref: me1.cond.1346
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Zabaleta_Available'
+    code: '(me1.bool.2508 == true || me1.bool.2507 == true || me1.bool.2506 == true) && me1.int.1 == 1 && me1.bool.4927 == false'
+  me1.rp112.time_to_start:
+    ref: me1.cond.1397
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Time_to_start_plot'
+    code: 'me1.int.1 == 2 && (me1.bool.2508 == true || me1.bool.2507 == true || me1.bool.2506 == true) && me1.bool.4844 == false && me1.bool.4388 == false'
+  me1.rp113.finch_should_appear:
+    ref: me1.cond.1387
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Finch_Should_Appear'
+    code: 'me1.int.1 == 3 && me1.bool.4847 == false && ( me1.bool.2507 == true || me1.bool.2508 == true || me1.bool.2506 == true )'
+  me1.rp113.finch_should_interrupt:
+    ref: me1.cond.1390
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Finch_Should_Interrupt'
+    code: 'me1.bool.6353 == true || me1.bool.6354 == true'
+  me1.rp114.npcs_available:
+    ref: me1.cond.1385
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP114_More_Human_than_Human.NPCs_available'
+    code: '(me1.bool.2508 == true || me1.bool.2507 == true || me1.bool.2506 == true) && me1.bool.4877 == false'
+  me1.rp115.admiral_should_appear:
+    ref: me1.cond.1398
+    path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Admiral_Should_Appear'
+    code: 'me1.bool.4388 == false && ( me1.bool.2508 == true || me1.bool.2507 == true || me1.bool.2506 == true ) && me1.bool.4834 == false'
+vars:
+  me1.consort.accepted:
+    { ref: me1.bool.4027, path: 'me1:CH1_Star_Citadel.Asari_Companion.Accepted_Quest' }
+  me1.consort.complete:
+    { ref: me1.bool.5853, path: 'me1:CH1_Star_Citadel.Asari_Companion.Plot_Complete' }
+  me1.consort.failed:
+    { ref: me1.bool.4028, path: 'me1:CH1_Star_Citadel.Asari_Companion.Plot_failed' }
+  me1.consort.heard_quest:
+    { ref: me1.bool.4026, path: 'me1:CH1_Star_Citadel.Asari_Companion.Heard_Quest' }
+  me1.consort.helping_septimus:
+    { ref: me1.bool.4030, path: 'me1:CH1_Star_Citadel.Asari_Companion.Helping_Septimus' }
+  me1.consort.received_boon:
+    { ref: me1.bool.4032, path: 'me1:CH1_Star_Citadel.Asari_Companion.Received_Boon' }
+  me1.consort.septimus_good:
+    { ref: me1.bool.4029, path: 'me1:CH1_Star_Citadel.Asari_Companion.Septimus_Good' }
+  me1.consort.spoken_to:
+    { ref: me1.bool.4025, path: 'me1:CH1_Star_Citadel.Asari_Companion.Spoken_to' }
+  me1.consort.summoned:
+    { ref: me1.bool.4024, path: 'me1:CH1_Star_Citadel.Asari_Companion.Asari_Summoned' }
+  me1.consort.xeltan_convinced:
+    { ref: me1.bool.4031, path: 'me1:CH1_Star_Citadel.Asari_Companion.Xeltan_Convinced' }
+  me1.keepers.accepted:
+    { ref: me1.bool.3878, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Accepted_Quest' }
+  me1.keepers.chorban_ambient_seen:
+    {
+      ref: me1.bool.5328,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Seen_Ambient_with_Avina',
+    }
+  me1.keepers.chorban_dealt_with:
+    { ref: me1.bool.3879, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with' }
+  me1.keepers.chorban_hostile:
+    { ref: me1.bool.6292, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Chorban_Is_Hostile' }
+  me1.keepers.chorban_killed:
+    { ref: me1.bool.3880, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with.Killed' }
+  me1.keepers.chorban_left_peacefully:
+    {
+      ref: me1.bool.7234,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with.Left_Peacefully',
+    }
+  me1.keepers.chorban_scared_off:
+    { ref: me1.bool.3881, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Chorban_dealt_with.Scared_Off' }
+  me1.keepers.heard_quest:
+    { ref: me1.bool.3876, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Heard_Quest' }
+  me1.keepers.jahleed_arrested:
+    { ref: me1.bool.3886, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Jahleed_Dealt_with.Arrested' }
+  me1.keepers.jahleed_bribed:
+    {
+      ref: me1.bool.3883,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Jahleed_Dealt_with.Accepted_Bribe',
+    }
+  me1.keepers.jahleed_dealt_with:
+    { ref: me1.bool.3882, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Jahleed_Dealt_with' }
+  me1.keepers.jahleed_friendly:
+    {
+      ref: me1.bool.6982,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Jahleed_Dealt_with.Jahleed_Friendly',
+    }
+  me1.keepers.jahleed_persuaded:
+    { ref: me1.bool.3885, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Jahleed_Dealt_with.Persuaded' }
+  me1.keepers.jahleed_trigger:
+    { ref: me1.bool.3983, path: 'me1:CH1_Star_Citadel.Keeper_Secret.JahleedTrigger' }
+  me1.keepers.scan_accepted:
+    {
+      ref: me1.bool.5317,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Accepted_Quest',
+    }
+  me1.keepers.scan_from_chorban:
+    {
+      ref: me1.bool.6922,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Accepted_Quest.Chorbin_Gave_Quest',
+    }
+  me1.keepers.scan_from_jahleed:
+    {
+      ref: me1.bool.6921,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Accepted_Quest.Jahleed_Gave_Quest',
+    }
+  me1.keepers.scan_heard:
+    { ref: me1.bool.5316, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Heard_Quest' }
+  me1.keepers.scan_terminated:
+    {
+      ref: me1.bool.6346,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.Plot_Terminated',
+    }
+  me1.keepers.scanned:
+    {
+      ref: me1.int.39,
+      path: 'me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers.NumKeepersScanned',
+    }
+  me1.keepers.talked_to_chorban:
+    { ref: me1.bool.4035, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Talked_to_Chorban' }
+  me1.keepers.talked_to_jahleed:
+    { ref: me1.bool.3875, path: 'me1:CH1_Star_Citadel.Keeper_Secret.Talked_to' }
+  me1.rita.accepted:
+    { ref: me1.bool.3890, path: 'me1:CH1_Star_Citadel.Help_my_sister.Accepted_Quest' }
+  me1.rita.agreed_to_help_chellick:
+    { ref: me1.bool.3895, path: 'me1:CH1_Star_Citadel.Help_my_sister.Agreed_to_Help_Chellick' }
+  me1.rita.bumped_into_chellick:
+    { ref: me1.bool.3892, path: 'me1:CH1_Star_Citadel.Help_my_sister.Bumped_into_Chellick' }
+  me1.rita.dealt_with_jax:
+    { ref: me1.bool.3896, path: 'me1:CH1_Star_Citadel.Help_my_sister.Dealt_with_Jax' }
+  me1.rita.got_shipment:
+    { ref: me1.bool.3897, path: 'me1:CH1_Star_Citadel.Help_my_sister.Dealt_with_Jax.Got_Shipment' }
+  me1.rita.heard_quest:
+    { ref: me1.bool.3889, path: 'me1:CH1_Star_Citadel.Help_my_sister.Heard_Quest' }
+  me1.rita.jenna_released:
+    { ref: me1.bool.3899, path: 'me1:CH1_Star_Citadel.Help_my_sister.Jenna_Released' }
+  me1.rita.killed_jax:
+    { ref: me1.bool.3898, path: 'me1:CH1_Star_Citadel.Help_my_sister.Dealt_with_Jax.Killed_Jax' }
+  me1.rita.persuaded_chellick:
+    { ref: me1.bool.3894, path: 'me1:CH1_Star_Citadel.Help_my_sister.Persuaded_Chellick' }
+  me1.rita.plot_done: { ref: me1.bool.4022, path: 'me1:CH1_Star_Citadel.Help_my_sister.Plot_Done' }
+  me1.rita.reward_for_sparing_jax:
+    { ref: me1.bool.6313, path: 'me1:CH1_Star_Citadel.Help_my_sister.Reward_for_not_killing_Jax' }
+  me1.rita.spoke_to_jenna:
+    { ref: me1.bool.3891, path: 'me1:CH1_Star_Citadel.Help_my_sister.Spoke_to_Jenna' }
+  me1.rita.spoke_with_chellick:
+    { ref: me1.bool.3893, path: 'me1:CH1_Star_Citadel.Help_my_sister.Spoke_with_Chellick' }
+  me1.rita.spoken_to: { ref: me1.bool.3888, path: 'me1:CH1_Star_Citadel.Help_my_sister.Spoken_to' }
+  me1.rp103.charms:
+    {
+      ref: me1.int.24,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Number_of_Charms',
+    }
+  me1.rp103.complete:
+    {
+      ref: me1.bool.4776,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Interview_Complete',
+    }
+  me1.rp103.excused_himself:
+    {
+      ref: me1.bool.4767,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Interview_Closed.Excused_Himself',
+    }
+  me1.rp103.hackett_called:
+    {
+      ref: me1.bool.6351,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Got_Hackets_Call',
+    }
+  me1.rp103.interview_closed:
+    {
+      ref: me1.bool.4765,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Interview_Closed',
+    }
+  me1.rp103.intimidates:
+    {
+      ref: me1.int.25,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Number_of_Intimidates',
+    }
+  me1.rp103.persuades:
+    {
+      ref: me1.int.23,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Number_of_Persuades',
+    }
+  me1.rp103.punched:
+    {
+      ref: me1.bool.4768,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Interview_Closed.Shepards_Punch_Out',
+    }
+  me1.rp103.refused:
+    {
+      ref: me1.bool.4766,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Interview_Closed.Refused_Interview',
+    }
+  me1.rp103.revealed_saren:
+    {
+      ref: me1.bool.4769,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate.Revealed_Saren',
+    }
+  me1.rp104.complete:
+    {
+      ref: me1.bool.4831,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.Conversation_Complete',
+    }
+  me1.rp104.endorsement:
+    {
+      ref: me1.bool.4838,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.Endorsement',
+    }
+  me1.rp104.no_support:
+    {
+      ref: me1.bool.5905,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.No_Support',
+    }
+  me1.rp104.spoke_once:
+    {
+      ref: me1.bool.4832,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy.Spoke_Once',
+    }
+  me1.rp105a.completed:
+    {
+      ref: me1.bool.4947,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Quest_Completed',
+    }
+  me1.rp105a.found_osd:
+    {
+      ref: me1.bool.6296,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Found_Fist_OSD',
+    }
+  me1.rp105a.gave_info:
+    {
+      ref: me1.bool.4948,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Quest_Completed.Gave_Info',
+    }
+  me1.rp105a.persuade_bonus:
+    {
+      ref: me1.bool.7094,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Persuade_Bonus',
+    }
+  me1.rp105a.received:
+    {
+      ref: me1.bool.4944,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Received_Quest',
+    }
+  me1.rp105a.refused:
+    {
+      ref: me1.bool.4949,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose.Quest_Completed.Refused_to_Help',
+    }
+  me1.rp105b.abandoned:
+    {
+      ref: me1.bool.4975,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Quest_Completed.Abandoned_Quest',
+    }
+  me1.rp105b.bugs_set:
+    {
+      ref: me1.bool.4970,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Set_Bugs_in_Room',
+    }
+  me1.rp105b.completed:
+    {
+      ref: me1.bool.4971,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Quest_Completed',
+    }
+  me1.rp105b.convinced_emily:
+    {
+      ref: me1.bool.4973,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Quest_Completed.Convinced_Emily',
+    }
+  me1.rp105b.got_quest:
+    {
+      ref: me1.bool.4969,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Got_Quest',
+    }
+  me1.rp105b.planted:
+    {
+      ref: me1.bool.4972,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Quest_Completed.Planted_Bugs',
+    }
+  me1.rp105b.tricked_emily:
+    {
+      ref: me1.bool.4974,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You.Quest_Completed.Tricked_Emily',
+    }
+  me1.rp106.ambient_fired:
+    {
+      ref: me1.bool.5962,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.AmbientFired',
+    }
+  me1.rp106.convinced_hanar:
+    {
+      ref: me1.bool.4749,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Ended_Argument.Convinced_hanar',
+    }
+  me1.rp106.convinced_turian:
+    {
+      ref: me1.bool.4751,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Ended_Argument.Convinced_turian',
+    }
+  me1.rp106.end_convinced_hanar:
+    {
+      ref: me1.bool.6769,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Plot_Finished.End_conHanar',
+    }
+  me1.rp106.end_convinced_turian:
+    {
+      ref: me1.bool.6770,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Plot_Finished.End_conTurian',
+    }
+  me1.rp106.end_paid:
+    {
+      ref: me1.bool.6771,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Plot_Finished.End_pay',
+    }
+  me1.rp106.ended_argument:
+    {
+      ref: me1.bool.4748,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Ended_Argument',
+    }
+  me1.rp106.finished:
+    {
+      ref: me1.bool.4752,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Plot_Finished',
+    }
+  me1.rp106.learned_of_plot:
+    {
+      ref: me1.bool.4745,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Learned_of_Plot',
+    }
+  me1.rp106.paid_for_permit:
+    {
+      ref: me1.bool.4750,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Ended_Argument.Paid_for_permit',
+    }
+  me1.rp106.talked_with_hanar:
+    {
+      ref: me1.bool.4747,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Learned_of_Plot.Talked_with_hanar',
+    }
+  me1.rp106.talked_with_turian:
+    {
+      ref: me1.bool.4746,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet.Learned_of_Plot.Talked_with_turian',
+    }
+  me1.rp107.completed:
+    {
+      ref: me1.bool.4783,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Completed_plot',
+    }
+  me1.rp107.drug_request:
+    {
+      ref: me1.bool.4778,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Got_Drug_Request',
+    }
+  me1.rp107.right_drug:
+    {
+      ref: me1.bool.4784,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Completed_plot.Gave_right_drug',
+    }
+  me1.rp107.spoke_to_keeler:
+    {
+      ref: me1.bool.6344,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Keeler_Spoke_To',
+    }
+  me1.rp107.treatment:
+    {
+      ref: me1.bool.4786,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Completed_plot.Talked_into_treatment',
+    }
+  me1.rp107.will_get_help:
+    {
+      ref: me1.bool.4787,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Keeler_will_get_help',
+    }
+  me1.rp107.wrong_drug:
+    {
+      ref: me1.bool.4785,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix.Completed_plot.Gave_wrong_drug',
+    }
+  me1.rp109.bar_green:
+    {
+      ref: me1.bool.6339,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One.Bar_Green',
+    }
+  me1.rp109.done:
+    {
+      ref: me1.bool.5901,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One.Plot_Done',
+    }
+  me1.rp109.found_ai:
+    {
+      ref: me1.bool.4816,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One.Found_AI',
+    }
+  me1.rp109.signal_1:
+    {
+      ref: me1.bool.4813,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One.Found_signal_1',
+    }
+  me1.rp109.signal_2:
+    {
+      ref: me1.bool.4814,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One.Found_signal_2',
+    }
+  me1.rp109.signal_3:
+    {
+      ref: me1.bool.4815,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One.Found_signal_3',
+    }
+  me1.rp110.abandoned:
+    {
+      ref: me1.bool.4822,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete.Abandoned_Quest',
+    }
+  me1.rp110.complete:
+    {
+      ref: me1.bool.4819,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete',
+    }
+  me1.rp110.convinced_husband:
+    {
+      ref: me1.bool.4821,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete.Convinced_Husband',
+    }
+  me1.rp110.got_body:
+    {
+      ref: me1.bool.4820,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Quest_Complete.Got_Body',
+    }
+  me1.rp110.met_diplomat:
+    {
+      ref: me1.bool.4824,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Met_Diplomat',
+    }
+  me1.rp110.received:
+    {
+      ref: me1.bool.4818,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Received_Quest',
+    }
+  me1.rp110.told_about_tests:
+    {
+      ref: me1.bool.4833,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Told_Samesh_about_Tests',
+    }
+  me1.rp110.told_samesh:
+    {
+      ref: me1.bool.5903,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields.Told_Samesh',
+    }
+  me1.rp111.blew_off:
+    {
+      ref: me1.bool.4929,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Resolution.Blow_Off',
+    }
+  me1.rp111.bought_drink:
+    {
+      ref: me1.bool.4928,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Resolution.Buy_Drink',
+    }
+  me1.rp111.rehab:
+    {
+      ref: me1.bool.4931,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Resolution.Rehab',
+    }
+  me1.rp111.resolution:
+    {
+      ref: me1.bool.4927,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Resolution',
+    }
+  me1.rp111.sandwich:
+    {
+      ref: me1.bool.4930,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Resolution.How_About_A_Sandwich',
+    }
+  me1.rp111.spoke_to_mom:
+    {
+      ref: me1.bool.4926,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Spoke_to_Mom',
+    }
+  me1.rp111.spoke_to_zabaleta:
+    {
+      ref: me1.bool.4925,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War.Spoke_to_Zabaleta',
+    }
+  me1.rp112.bait_and_switch:
+    {
+      ref: me1.bool.4862,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved.Bait_and_Switch',
+    }
+  me1.rp112.girard_saved:
+    {
+      ref: me1.bool.4868,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Girard_Saved',
+    }
+  me1.rp112.girard_suicide:
+    {
+      ref: me1.bool.4866,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Girard_Suicide',
+    }
+  me1.rp112.killed:
+    {
+      ref: me1.bool.4864,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved.Killed',
+    }
+  me1.rp112.left_once:
+    {
+      ref: me1.bool.4865,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Left_Once',
+    }
+  me1.rp112.notified:
+    {
+      ref: me1.bool.4844,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Notified',
+    }
+  me1.rp112.resolved:
+    {
+      ref: me1.bool.4860,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved',
+    }
+  me1.rp112.suicide:
+    {
+      ref: me1.bool.4863,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved.Suicide',
+    }
+  me1.rp112.talked_her_down:
+    {
+      ref: me1.bool.4861,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Resolved.Talked_Her_Down',
+    }
+  me1.rp112.talked_to_girard:
+    {
+      ref: me1.bool.4858,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me.Talked_to_Girard',
+    }
+  me1.rp113.complete:
+    {
+      ref: me1.bool.4849,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete',
+    }
+  me1.rp113.convinced_finch:
+    {
+      ref: me1.bool.4852,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete.Convinced_Finch',
+    }
+  me1.rp113.finch_confronts:
+    {
+      ref: me1.bool.6354,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Finch_ConfrontsShepard',
+    }
+  me1.rp113.freed_prisoner:
+    {
+      ref: me1.bool.4850,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete.Freed_Prisoner',
+    }
+  me1.rp113.killed_finch:
+    {
+      ref: me1.bool.4855,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete.Killed_Finch',
+    }
+  me1.rp113.met_finch:
+    {
+      ref: me1.bool.4847,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Met_Finch',
+    }
+  me1.rp113.met_guard:
+    {
+      ref: me1.bool.6375,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.met_turian_guard',
+    }
+  me1.rp113.paid_finch:
+    {
+      ref: me1.bool.4854,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Plot_Complete.Paid_Finch',
+    }
+  me1.rp113.ratted_out:
+    {
+      ref: me1.bool.6353,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green.Finch_WasRattedOut',
+    }
+  me1.rp114.abandoned:
+    {
+      ref: me1.bool.4880,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP114_More_Human_than_Human.Completed_Plot.Abandoned_Quest',
+    }
+  me1.rp114.complete:
+    {
+      ref: me1.bool.4877,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP114_More_Human_than_Human.Completed_Plot',
+    }
+  me1.rp114.convinced_michael:
+    {
+      ref: me1.bool.4879,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP114_More_Human_than_Human.Completed_Plot.Convinced_Michael',
+    }
+  me1.rp114.convinced_sarah:
+    {
+      ref: me1.bool.4878,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP114_More_Human_than_Human.Completed_Plot.Convinced_Sarah',
+    }
+  me1.rp115.admiral_has_spoken:
+    {
+      ref: me1.bool.6358,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Admiral_Has_Spoken',
+    }
+  me1.rp115.complete:
+    {
+      ref: me1.bool.4834,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Plot_Complete',
+    }
+  me1.rp115.convinced_admiral:
+    {
+      ref: me1.bool.6875,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Plot_Complete.Convinced_Admiral',
+    }
+  me1.rp115.denied:
+    {
+      ref: me1.bool.4835,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Plot_Complete.Denied_Inspection',
+    }
+  me1.rp115.inspection_complete:
+    {
+      ref: me1.bool.4836,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Plot_Complete.Inspection_Complete',
+    }
+  me1.rp115.inspection_started:
+    {
+      ref: me1.bool.4837,
+      path: 'me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection.Start_Inspection',
+    }
+  me1.schells.accepted:
+    { ref: me1.bool.3902, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Accepted_Quest' }
+  me1.schells.completed:
+    { ref: me1.bool.3906, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Quest_Completed' }
+  me1.schells.gave_to_doran:
+    { ref: me1.bool.3990, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Resolved.Gave_to_Doran' }
+  me1.schells.got_caught:
+    { ref: me1.bool.3989, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Resolved.Got_caught' }
+  me1.schells.got_tool:
+    { ref: me1.bool.4005, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Got_Tool' }
+  me1.schells.heard_quest:
+    { ref: me1.bool.3901, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Heard_Quest' }
+  me1.schells.recorded_wins:
+    { ref: me1.bool.3988, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Resolved.Recorded_Wins' }
+  me1.schells.resolved:
+    { ref: me1.bool.3987, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Resolved' }
+  me1.schells.spoken_to:
+    { ref: me1.bool.3900, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.Spoken_to' }
+  me1.schells.tossed:
+    { ref: me1.bool.3985, path: 'me1:CH1_Star_Citadel.Gamblatronomatic.SchellsTossedTrigger' }
+
+storylets:
+  # --- The consort (Asari_Companion, Talk_to_Xeltan) -------------------------------------
+  - id: me1.citadel.consort.offer
+    title: 'Citadel: The consort'
+    summary: >-
+      Sha'ira, the Consort, receives Shepard through her attendant and asks for a favour: a
+      turian general who once saw her is making a public spectacle of his grief.
+    requires: 'me1.citadel.council_meeting_one && !me1.consort.spoken_to && !me1.citadel.escape_over'
+    effects:
+      - 'me1.consort.summoned = true'
+      - 'me1.consort.spoken_to = true'
+      - 'me1.consort.heard_quest = true'
+    transitions: [me1.trans.2208, me1.trans.2724, me1.trans.2210]
+    choices:
+      - { id: accept, effects: ['me1.consort.accepted = true'], transitions: [me1.trans.2211] }
+      - { id: refuse, effects: ['me1.consort.failed = true'], transitions: [me1.trans.2213] }
+    notes: >-
+      Nelyna (sta20_asari_employee03) books the appointment (2208); Sha'ira
+      (sta20_asari_companion) gives the plot. Deferring the offer changes no state and isn't
+      modeled; refusing twice fails the plot (2213). Nelyna's appointment flag (2207) only
+      feeds chatter.
+    evidence: ['me1:CH1_Star_Citadel.Asari_Companion']
+
+  - id: me1.citadel.consort.septimus
+    title: 'Citadel: General Septimus'
+    summary: >-
+      In Chora's Den, the drunk General Septimus rails at the Consort. Shepard can talk him
+      round and send him home, or give up on him.
+    requires: 'me1.consort.accepted && !me1.consort.septimus_good && !me1.consort.failed && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: send_home,
+          label: Talk him round,
+          effects: ['me1.consort.septimus_good = true'],
+          transitions: [me1.trans.2212],
+        }
+      - {
+          id: send_home_and_help,
+          label: Talk him round and offer more help,
+          effects: ['me1.consort.septimus_good = true', 'me1.consort.helping_septimus = true'],
+          transitions: [me1.trans.2212, me1.trans.2214],
+        }
+      - {
+          id: walk_away,
+          label: Give up on him,
+          effects: ['me1.consort.failed = true'],
+          transitions: [me1.trans.2213],
+        }
+    notes: >-
+      sta60_septimus_dlg. Charm (4), intimidation (4) or a plain reply all reach
+      Septimus_Good (2212), with no morality; the routes differ only in wording. Offering
+      more help (2214) opens Xeltan's complaint.
+    evidence: ['me1:CH1_Star_Citadel.Asari_Companion']
+
+  - id: me1.citadel.consort.xeltan
+    title: "Citadel: Xeltan's complaint"
+    summary: >-
+      Xeltan, an elcor diplomat, has a grievance with Septimus. Shepard brings him the
+      evidence that settles it.
+    requires: 'me1.consort.helping_septimus && !me1.consort.xeltan_convinced && !me1.citadel.escape_over'
+    effects: ['me1.consort.xeltan_convinced = true', 'me1.player.paragon += 1']
+    transitions: [me1.trans.2215]
+    notes: >-
+      sta20_xeltan_dlg; the convincing reply needs Helping_Septimus (4030) and runs
+      ParagonMinor (4029), modeled as +1.
+    evidence: ['me1:CH1_Star_Citadel.Asari_Companion.Talk_to_Xeltan']
+
+  - id: me1.citadel.consort.payoff
+    title: "Citadel: The Consort's gift"
+    summary: >-
+      Shepard reports back to Sha'ira, who thanks Shepard, and, if Xeltan's complaint was
+      settled too, offers a gift of her own.
+    requires: 'me1.consort.septimus_good && !me1.consort.complete && !me1.citadel.escape_over'
+    effects: ['me1.consort.complete = true']
+    transitions: [me1.trans.4278]
+    outcomes:
+      - {
+          id: boon,
+          when: 'me1.consort.xeltan_convinced',
+          effects: ['me1.consort.received_boon = true'],
+          transitions: [me1.trans.2216],
+        }
+    notes: >-
+      sta20_asari_companion_dlg: entry 21 checks Xeltan_Convinced (4031) before the boon
+      (2216). The stance replies around it (ParagonMinor or RenegadeMinor) are flavour and
+      aren't modeled. ME2 imports the boon and ME3 reads Plot_Complete. The boon's other
+      setter, in UNC84, is a console debug event.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Asari_Companion']
+
+  # --- Rita's sister (Help_my_sister) -----------------------------------------------------
+  - id: me1.citadel.rita.offer
+    title: "Citadel: Rita's sister"
+    summary: >-
+      Rita, a waitress in Flux, asks Shepard to get her sister Jenna out of trouble with
+      C-Sec.
+    requires: 'me1.citadel.council_meeting_one && !me1.rita.accepted && !me1.citadel.escape_over'
+    effects:
+      - 'me1.rita.spoken_to = true'
+      - 'me1.rita.heard_quest = true'
+      - 'me1.rita.accepted = true'
+    transitions: [me1.trans.2064, me1.trans.2065, me1.trans.2066]
+    notes: >-
+      sta60_rita_dlg. Declining changes no state and isn't modeled.
+    evidence: ['me1:CH1_Star_Citadel.Help_my_sister']
+
+  - id: me1.citadel.rita.chellick
+    title: 'Citadel: Chellick'
+    summary: >-
+      Jenna points Shepard to Chellick, the C-Sec officer who is holding her as an informant.
+      Shepard can persuade him to let her go, help him with the smuggler he is after, or
+      both.
+    requires: 'me1.rita.accepted && !me1.rita.spoke_with_chellick && !me1.citadel.escape_over'
+    effects:
+      - 'me1.rita.spoke_to_jenna = true'
+      - 'me1.rita.bumped_into_chellick = true'
+      - 'me1.rita.spoke_with_chellick = true'
+    transitions: [me1.trans.2067, me1.trans.2068, me1.trans.2069]
+    choices:
+      - {
+          id: release_jenna,
+          label: Persuade him to release Jenna,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rita.persuaded_chellick = true',
+              'me1.rita.jenna_released = true',
+              'me1.rita.plot_done = true',
+            ],
+          transitions: [me1.trans.2070, me1.trans.2074, me1.trans.2206],
+        }
+      - {
+          id: release_and_help,
+          label: Persuade him and help him anyway,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rita.persuaded_chellick = true',
+              'me1.rita.jenna_released = true',
+              'me1.rita.agreed_to_help_chellick = true',
+            ],
+          transitions: [me1.trans.2070, me1.trans.2074, me1.trans.2071],
+        }
+      - {
+          id: help,
+          label: Help him catch the smuggler,
+          effects: ['me1.rita.agreed_to_help_chellick = true'],
+          transitions: [me1.trans.2071],
+        }
+    notes: >-
+      Jenna (sta60_jenna, 2067), a Chora's Den trigger (2068), then Chellick (sta30_chellik,
+      2069). Persuading needs charm 7 (ParagonMinor) or intimidation 6 (RenegadeMinor); the
+      paths differ, so the model gives no morality.
+    evidence: ['me1:CH1_Star_Citadel.Help_my_sister']
+
+  - id: me1.citadel.rita.jax
+    title: 'Citadel: Jax'
+    summary: >-
+      Chellick's smuggler, Jax, waits in the Markets with a weapons shipment. Shepard takes
+      the shipment or kills him.
+    requires: 'me1.rita.agreed_to_help_chellick && !me1.rita.dealt_with_jax && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: take_shipment,
+          effects: ['me1.rita.got_shipment = true', 'me1.rita.dealt_with_jax = true'],
+          transitions: [me1.trans.2072],
+        }
+      - {
+          id: kill_jax,
+          effects: ['me1.rita.killed_jax = true', 'me1.rita.dealt_with_jax = true'],
+          transitions: [me1.trans.2073],
+        }
+    notes: sta60_jax_dlg, which runs no morality.
+    evidence: ['me1:CH1_Star_Citadel.Help_my_sister']
+
+  - id: me1.citadel.rita.payoff
+    title: "Citadel: Chellick's thanks"
+    summary: >-
+      Back at C-Sec, Chellick closes his case and lets Jenna go if he hasn't already.
+    requires: 'me1.rita.dealt_with_jax && !me1.rita.plot_done && !me1.citadel.escape_over'
+    effects: ['me1.rita.plot_done = true']
+    transitions: [me1.trans.2206]
+    outcomes:
+      - {
+          id: jenna_released,
+          when: '!me1.rita.jenna_released',
+          effects: ['me1.rita.jenna_released = true'],
+          transitions: [me1.trans.2074],
+        }
+      - {
+          id: spared_jax,
+          when: 'me1.rita.got_shipment',
+          effects: ['me1.rita.reward_for_sparing_jax = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.4847],
+        }
+      - { id: killed_jax, when: 'me1.rita.killed_jax', effects: ['me1.player.renegade += 1'] }
+    notes: >-
+      sta30_chellik_dlg. The shipment path runs ParagonMedium and the killing path
+      RenegadeMedium, modeled as +1. ME3 reads Jenna_Released.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Help_my_sister']
+
+  # --- Schells the gambler (Gamblatronomatic) ---------------------------------------------
+  - id: me1.citadel.schells.offer
+    title: 'Citadel: Schells the gambler'
+    summary: >-
+      Thrown out of Flux, the gambler Schells offers Shepard a device for beating the Quasar
+      machines, so that Shepard can prove they are rigged.
+    requires: 'me1.rita.accepted && !me1.schells.accepted && !me1.citadel.escape_over'
+    effects:
+      - 'me1.schells.tossed = true'
+      - 'me1.schells.spoken_to = true'
+      - 'me1.schells.heard_quest = true'
+      - 'me1.schells.accepted = true'
+      - 'me1.schells.got_tool = true'
+    transitions: [me1.trans.2170, me1.trans.2077, me1.trans.2078, me1.trans.2079, me1.trans.2186]
+    notes: >-
+      The cutscene's gate (cond 802) reads Flux Kismet flags; the only one that matters is
+      PlayerHasLeftFluxArea (7068), which Kismet sets only once Rita's quest is accepted. The
+      model uses that acceptance. Declining changes no state.
+    evidence: ['me1:CH1_Star_Citadel.Gamblatronomatic']
+
+  - id: me1.citadel.schells.resolve
+    title: "Citadel: Schells's device"
+    summary: >-
+      Shepard plays the Quasar machines with Schells's device, and decides how it ends.
+    requires: 'me1.schells.accepted && !me1.schells.completed && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: record_wins,
+          label: Win enough and report back,
+          effects:
+            [
+              'me1.schells.recorded_wins = true',
+              'me1.schells.resolved = true',
+              'me1.schells.got_tool = false',
+              'me1.schells.completed = true',
+            ],
+          transitions: [me1.trans.2171, me1.trans.2187, me1.trans.2083],
+        }
+      - {
+          id: get_caught,
+          label: Keep winning until Doran notices,
+          effects:
+            [
+              'me1.schells.got_caught = true',
+              'me1.schells.resolved = true',
+              'me1.schells.got_tool = false',
+              'me1.schells.completed = true',
+            ],
+          transitions: [me1.trans.2172, me1.trans.2187, me1.trans.2083],
+        }
+      - {
+          id: turn_in,
+          label: Hand the device to Doran,
+          effects:
+            [
+              'me1.schells.gave_to_doran = true',
+              'me1.schells.resolved = true',
+              'me1.schells.got_tool = false',
+              'me1.schells.completed = true',
+            ],
+          transitions: [me1.trans.2173, me1.trans.2187, me1.trans.2083],
+        }
+    notes: >-
+      Five wins (cond 677) let Shepard report back; at seven Doran stops the game
+      (sta60_trig_doran_reacts). Kismet counts the wins in int 12 directly; the count isn't
+      modeled. No morality.
+    evidence: ['me1:CH1_Star_Citadel.Gamblatronomatic']
+
+  # --- The Keepers (Keeper_Secret, Scan_the_Keepers) --------------------------------------
+  - id: me1.citadel.keepers.jahleed
+    title: "Citadel: Jahleed's fears"
+    summary: >-
+      Jahleed, a frightened volus at C-Sec, says the researcher Chorban knows something
+      about him and asks Shepard to deal with it.
+    requires: 'me1.citadel.council_meeting_one && !me1.keepers.accepted && !me1.citadel.escape_over'
+    effects:
+      - 'me1.keepers.jahleed_trigger = true'
+      - 'me1.keepers.talked_to_jahleed = true'
+      - 'me1.keepers.heard_quest = true'
+      - 'me1.keepers.accepted = true'
+    transitions: [me1.trans.2168, me1.trans.2056, me1.trans.2057, me1.trans.2058]
+    notes: sta30_jahleed_dlg. Declining changes no state.
+    evidence: ['me1:CH1_Star_Citadel.Keeper_Secret']
+
+  - id: me1.citadel.keepers.chorban_offer
+    title: "Citadel: Chorban's research"
+    summary: >-
+      On the Presidium, Chorban, a salarian researcher, asks Shepard to scan the Keepers for
+      him.
+    requires: 'me1.citadel.council_meeting_one && !me1.citadel.player_is_spectre && !me1.keepers.accepted && !me1.keepers.scan_accepted && !me1.citadel.escape_over'
+    effects:
+      - 'me1.keepers.chorban_ambient_seen = true'
+      - 'me1.keepers.scan_heard = true'
+      - 'me1.keepers.scan_from_chorban = true'
+      - 'me1.keepers.scan_accepted = true'
+    transitions: [me1.trans.3664, me1.trans.3646, me1.trans.5530]
+    notes: >-
+      sta20_chorban_dlg. He is on the Presidium only before Jahleed's quest is accepted (conds
+      1129 to 1131), and his accept reply needs Shepard not to be a Spectre yet.
+    evidence: ['me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers']
+
+  - id: me1.citadel.keepers.chorban
+    title: 'Citadel: Chorban'
+    summary: >-
+      Shepard finds Chorban in the Markets. He turns hostile, and Shepard decides what
+      becomes of him and his research.
+    requires: 'me1.keepers.accepted && !me1.keepers.chorban_dealt_with && !me1.citadel.escape_over'
+    effects:
+      - 'me1.keepers.chorban_hostile = true'
+      - 'me1.keepers.talked_to_chorban = true'
+      - 'me1.keepers.chorban_dealt_with = true'
+    transitions: [me1.trans.4802, me1.trans.2219, me1.trans.4813]
+    choices:
+      - {
+          id: kill,
+          requires: '!me1.keepers.scan_accepted',
+          effects: ['me1.keepers.chorban_killed = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.2059],
+        }
+      - {
+          id: scare_off,
+          effects: ['me1.keepers.chorban_scared_off = true'],
+          transitions: [me1.trans.2060],
+        }
+      - {
+          id: take_over_scanning,
+          requires: '!me1.keepers.scan_accepted',
+          effects:
+            [
+              'me1.keepers.scan_from_chorban = true',
+              'me1.keepers.scan_accepted = true',
+              'me1.keepers.chorban_left_peacefully = true',
+            ],
+          transitions: [me1.trans.5530, me1.trans.5945],
+        }
+      - {
+          id: let_him_go,
+          requires: 'me1.keepers.scan_accepted',
+          effects:
+            [
+              'me1.keepers.chorban_left_peacefully = true',
+              'me1.keepers.scan_terminated = true',
+              'me1.player.paragon += 1',
+            ],
+          transitions: [me1.trans.5945, me1.trans.4931],
+        }
+    notes: >-
+      sta60_chorban_dlg: the first conversation always ends hostile (4802); Kismet runs
+      Chorban_dealt_with (4813) after the second. Killing him runs RenegadeMedium; letting
+      him go when he already gave Shepard the scanning job runs ParagonMedium, both modeled
+      as +1.
+    evidence: ['me1:CH1_Star_Citadel.Keeper_Secret']
+
+  - id: me1.citadel.keepers.jahleed_resolution
+    title: 'Citadel: Jahleed again'
+    summary: >-
+      With Chorban dealt with, Shepard returns to Jahleed, whose secret turns out to be his
+      own. Shepard can arrest him, take his bribe, or talk him round.
+    requires: 'me1.keepers.chorban_dealt_with && !me1.keepers.jahleed_dealt_with && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: friendly,
+          requires: 'me1.keepers.scan_accepted && !me1.keepers.scan_terminated && !me1.keepers.chorban_killed',
+          effects: ['me1.keepers.jahleed_friendly = true', 'me1.keepers.jahleed_dealt_with = true'],
+          transitions: [me1.trans.5617],
+        }
+      - {
+          id: arrest,
+          requires: '!(me1.keepers.scan_accepted && !me1.keepers.scan_terminated && !me1.keepers.chorban_killed)',
+          effects: ['me1.keepers.jahleed_arrested = true', 'me1.keepers.jahleed_dealt_with = true'],
+          transitions: [me1.trans.2063],
+        }
+      - {
+          id: bribe,
+          requires: '!(me1.keepers.scan_accepted && !me1.keepers.scan_terminated && !me1.keepers.chorban_killed)',
+          effects: ['me1.keepers.jahleed_bribed = true', 'me1.keepers.jahleed_dealt_with = true'],
+          transitions: [me1.trans.2061],
+        }
+      - {
+          id: persuade,
+          requires: 'me1.player.persuasive && !(me1.keepers.scan_accepted && !me1.keepers.scan_terminated && !me1.keepers.chorban_killed)',
+          effects:
+            ['me1.keepers.jahleed_persuaded = true', 'me1.keepers.jahleed_dealt_with = true'],
+          transitions: [me1.trans.2062],
+        }
+      - {
+          id: bribe_and_take_scanning,
+          requires: '!me1.keepers.scan_accepted && !me1.keepers.scan_terminated',
+          effects:
+            [
+              'me1.keepers.jahleed_bribed = true',
+              'me1.keepers.jahleed_dealt_with = true',
+              'me1.keepers.scan_from_jahleed = true',
+              'me1.keepers.scan_accepted = true',
+            ],
+          transitions: [me1.trans.2061, me1.trans.5529],
+        }
+    notes: >-
+      sta30_jahleed_dlg. When Shepard took over the scanning and Chorban lives, Jahleed is
+      friendly with no choice (5617). Persuasion needs charm 7 (ParagonMedium) or
+      intimidation 6 (RenegadeMinor); the paths differ, so no morality. After a bribe or
+      persuasion Jahleed can hand over the scanning job (5529); the model offers it after
+      the bribe.
+    evidence: ['me1:CH1_Star_Citadel.Keeper_Secret']
+
+  - id: me1.citadel.keepers.scan
+    title: 'Citadel: Scanning the Keepers'
+    summary: >-
+      Shepard scans the Keepers scattered around the Citadel for clues to their origin.
+    requires: 'me1.keepers.scan_plot_active && !me1.citadel.escape_over'
+    effects: ['me1.keepers.scanned = 20']
+    notes: >-
+      Scan_plot_active (1127) lifted. Kismet (MarkKeeperAsScanned) sets one bool per keeper
+      and int 39 directly, not through a transition; 20 scans complete the quest. The model
+      scans all twenty in one storylet. ME2 imports the count.
+    evidence: ['me1:CH1_Star_Citadel.Keeper_Secret.Scan_the_Keepers']
+
+  # --- RP103, the reporter -------------------------------------------------------------------
+  - id: me1.citadel.rp103.interview
+    title: 'Citadel: The interview'
+    summary: >-
+      Khalisah al-Jilani, a reporter on the Presidium, ambushes Shepard with hostile
+      questions about the Spectre appointment.
+    requires: 'me1.rp103.time_for_interview && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: refuse,
+          effects: ['me1.rp103.refused = true', 'me1.rp103.interview_closed = true'],
+          transitions: [me1.trans.3078],
+        }
+      - {
+          id: excuse_himself,
+          label: Walk away mid-interview,
+          effects:
+            [
+              'me1.rp103.excused_himself = true',
+              'me1.rp103.interview_closed = true',
+              'me1.player.paragon += 1',
+            ],
+          transitions: [me1.trans.3079],
+        }
+      - {
+          id: punch,
+          label: Punch her,
+          effects:
+            [
+              'me1.rp103.punched = true',
+              'me1.rp103.interview_closed = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3080],
+        }
+      - {
+          id: charm,
+          label: Charm the audience,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp103.persuades += 2',
+              'me1.rp103.charms += 2',
+              'me1.rp103.revealed_saren = true',
+              'me1.rp103.complete = true',
+            ],
+          transitions: [me1.trans.3081, me1.trans.3096],
+        }
+      - {
+          id: intimidate,
+          label: Face her down,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp103.persuades += 2',
+              'me1.rp103.intimidates += 2',
+              'me1.rp103.revealed_saren = true',
+              'me1.rp103.complete = true',
+            ],
+          transitions: [me1.trans.3081, me1.trans.3096],
+        }
+      - {
+          id: answer,
+          label: Answer plainly,
+          effects: ['me1.rp103.complete = true'],
+          transitions: [me1.trans.3096],
+        }
+    notes: >-
+      sta30_khalisah_dlg, cond 1086 lifted. Excusing himself runs ParagonMinor and the punch
+      RenegadeMinor, modeled as +1. Each question can be charmed (3082) or intimidated
+      (3094), each adding one to ints 23 to 25; the model's two persuasive choices add two of
+      one kind, which is what Hackett's call reacts to, so those transitions are named here
+      rather than bound. Naming Saren (3081) is one reply of the
+      last question. The game has no lockoff for this quest; it closes at the escape here like
+      the others. ME3 reads the punch; ME2 imports it.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate']
+
+  - id: me1.citadel.rp103.hackett
+    title: 'Normandy: Hackett on the interview'
+    trigger: auto
+    summary: >-
+      Admiral Hackett calls the Normandy with his opinion of the interview.
+    requires: 'me1.rp103.hackett_call_pending && !me1.citadel.escape_over'
+    effects: ['me1.rp103.hackett_called = true']
+    transitions: [me1.trans.4937]
+    outcomes:
+      - { id: charmed, when: 'me1.rp103.two_charms', effects: ['me1.player.paragon += 1'] }
+      - {
+          id: intimidated,
+          when: '!me1.rp103.two_charms && me1.rp103.two_intimidates',
+          effects: ['me1.player.renegade += 1'],
+        }
+    notes: >-
+      nor20_trig01_4estate_hackett_dlg, cond 1389 lifted. The call takes the first matching
+      branch: refused, excused, punched, two charms (ParagonMedium), two intimidations
+      (RenegadeMedium), a mixed pair, or a default.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP103_Fourth_Estate']
+
+  # --- RP104, Saracino ---------------------------------------------------------------------
+  - id: me1.citadel.rp104.saracino
+    title: 'Citadel: Saracino'
+    summary: >-
+      While the Normandy is grounded, Charles Saracino of the Terra Firma party is working a
+      crowd of protesters, and asks Shepard for a public endorsement.
+    requires: 'me1.rp104.saracino_present && !me1.rp104.complete && !me1.citadel.escape_over'
+    effects: ['me1.rp104.spoke_once = true', 'me1.rp104.complete = true']
+    transitions: [me1.trans.3150, me1.trans.3151]
+    choices:
+      - {
+          id: endorse,
+          effects: ['me1.rp104.endorsement = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3158],
+        }
+      - {
+          id: decline_politely,
+          effects: ['me1.rp104.no_support = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.4341],
+        }
+      - { id: refuse, effects: ['me1.rp104.no_support = true'], transitions: [me1.trans.4341] }
+    notes: >-
+      sta20_terra_firma_dlg, cond 1403 lifted: Saracino and the protesters are placed only
+      while grounded (RP104_OurOwnWorstEnemy Kismet). Endorsing runs RenegadeMinor and one
+      refusal ParagonMinor, modeled as +1. A private "I'd vote for you" flag (3157) only
+      changes a line. ME2 imports both outcomes.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP104_Worst_Enemy']
+
+  # --- RP105a and RP105b, Emily Wong --------------------------------------------------------
+  - id: me1.citadel.rp105a.emily
+    title: 'Citadel: Emily Wong'
+    summary: >-
+      Emily Wong, a reporter, asks Shepard to bring her anything from Fist's files that
+      would expose him.
+    requires: 'me1.citadel.council_meeting_one && me1.rp105a.emily_available && !me1.rp105a.received && !me1.citadel.fist_defeated && !me1.citadel.escape_over'
+    effects: ['me1.rp105a.received = true']
+    transitions: [me1.trans.3270]
+    notes: >-
+      sta20_reporter_dlg, cond 1353 lifted (its first branch: before Spectre status and
+      before Fist). That branch is true from ME1's start; Council meeting one keeps it on
+      the Citadel.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose']
+
+  - id: me1.citadel.rp105a.fist_terminal
+    title: "Citadel: Fist's terminal"
+    summary: Shepard copies the records from the terminal in Fist's office.
+    requires: 'me1.rp105a.osds_available && !me1.citadel.escape_over'
+    effects: ['me1.rp105a.found_osd = true']
+    transitions: [me1.trans.4816]
+    notes: >-
+      RP105ComputerTerminal Kismet, cond 1356 lifted (Fist defeated, data not found). It
+      doesn't need Emily's request, and stays usable after the quarian ambush; the "missed"
+      flag (4827) only updates the journal.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose']
+
+  - id: me1.citadel.rp105a.hand_in
+    title: "Citadel: Fist's records"
+    summary: >-
+      With Fist's records in hand, Shepard decides whether Emily gets them.
+    requires: 'me1.rp105a.emily_available && me1.rp105a.found_osd && !me1.citadel.escape_over'
+    effects: ['me1.rp105a.received = true']
+    transitions: [me1.trans.3270]
+    choices:
+      - {
+          id: give,
+          effects: ['me1.rp105a.gave_info = true', 'me1.rp105a.completed = true'],
+          transitions: [me1.trans.3273],
+        }
+      - {
+          id: haggle,
+          label: Give them for a better price,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp105a.persuade_bonus = true',
+              'me1.rp105a.gave_info = true',
+              'me1.rp105a.completed = true',
+            ],
+          transitions: [me1.trans.5774, me1.trans.3273],
+        }
+      - {
+          id: keep,
+          effects: ['me1.rp105a.refused = true', 'me1.rp105a.completed = true'],
+          transitions: [me1.trans.3274],
+        }
+    notes: >-
+      sta20_reporter_dlg, cond 1353's second branch. Handing the records over unasked runs
+      Received_Quest first (3270). Haggling passes by charm 1 (no morality) or intimidation 2
+      (RenegadeMinor), so the model gives none. ME2 imports the outcome.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP105a_Expose']
+
+  - id: me1.citadel.rp105b.offer
+    title: 'Citadel: Emily Wong again'
+    summary: >-
+      Emily has a new story, and asks Shepard to plant listening devices in a suspect's
+      room for her.
+    requires: 'me1.rp105b.emily_available_again && !me1.rp105b.got_quest && !me1.citadel.escape_over'
+    choices:
+      - { id: accept, effects: ['me1.rp105b.got_quest = true'], transitions: [me1.trans.3293] }
+      - {
+          id: decline,
+          effects: ['me1.rp105b.abandoned = true', 'me1.rp105b.completed = true'],
+          transitions: [me1.trans.3298],
+        }
+    notes: sta20_reporter_dlg, cond 1400 lifted (the records given and a main world done).
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You']
+
+  - id: me1.citadel.rp105b.resolve
+    title: 'Citadel: The bugs'
+    summary: >-
+      Shepard plants the devices and reports back, or talks Emily out of the story, or
+      tricks her into dropping it.
+    requires: 'me1.rp105b.got_quest && !me1.rp105b.completed && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: plant,
+          effects:
+            [
+              'me1.rp105b.bugs_set = true',
+              'me1.rp105b.planted = true',
+              'me1.rp105b.completed = true',
+            ],
+          transitions: [me1.trans.3301, me1.trans.3302],
+        }
+      - {
+          id: convince,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp105b.convinced_emily = true',
+              'me1.rp105b.completed = true',
+              'me1.player.paragon += 1',
+            ],
+          transitions: [me1.trans.3296],
+        }
+      - {
+          id: trick,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp105b.tricked_emily = true',
+              'me1.rp105b.completed = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3297],
+        }
+      - {
+          id: give_up,
+          effects: ['me1.rp105b.abandoned = true', 'me1.rp105b.completed = true'],
+          transitions: [me1.trans.3298],
+        }
+    notes: >-
+      The bugs are planted by Kismet (RP105B, 3301), then reported in sta20_reporter_dlg
+      (3302, with an optional ParagonMinor reply the model leaves out). Convincing her
+      (charm 4) runs ParagonMedium and tricking her (intimidation 5) RenegadeMedium, modeled
+      as +1.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP105b_Dont_Mean_to_Bug_You']
+
+  # --- RP106, the Presidium prophet -----------------------------------------------------------
+  - id: me1.citadel.rp106.prophet
+    title: 'Citadel: The Presidium prophet'
+    summary: >-
+      A hanar preaches on the Presidium without a permit, and a turian C-Sec officer wants
+      him gone. Shepard hears both and settles it.
+    requires: 'me1.citadel.council_meeting_one && !me1.rp106.ended_argument && !me1.citadel.escape_over'
+    effects:
+      - 'me1.rp106.ambient_fired = true'
+      - 'me1.rp106.talked_with_hanar = true'
+      - 'me1.rp106.learned_of_plot = true'
+    transitions: [me1.trans.4428, me1.trans.3057]
+    choices:
+      - {
+          id: convince_hanar,
+          label: Persuade the hanar to stop,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp106.convinced_hanar = true',
+              'me1.rp106.ended_argument = true',
+              'me1.rp106.end_convinced_hanar = true',
+              'me1.rp106.finished = true',
+            ],
+          transitions: [me1.trans.3059, me1.trans.5352],
+        }
+      - {
+          id: pay_permit,
+          label: Pay for the hanar's permit,
+          effects:
+            [
+              'me1.rp106.paid_for_permit = true',
+              'me1.rp106.ended_argument = true',
+              'me1.rp106.end_paid = true',
+              'me1.rp106.finished = true',
+            ],
+          transitions: [me1.trans.3060, me1.trans.5354],
+        }
+      - {
+          id: convince_turian,
+          label: Persuade the turian to let him preach,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp106.convinced_turian = true',
+              'me1.rp106.ended_argument = true',
+              'me1.rp106.end_convinced_turian = true',
+              'me1.rp106.finished = true',
+            ],
+          transitions: [me1.trans.3061, me1.trans.5353],
+        }
+    notes: >-
+      sta20_hanar_religious_dlg and sta20_turian_religious_dlg. Talking to the hanar (3057)
+      and to the turian (3058) are exclusive substates of Learned_of_Plot, recording who
+      Shepard heard last; the model has Shepard hear the hanar. Each persuasion passes by
+      charm (ParagonMedium) or intimidation (RenegadeMedium), so the model gives no
+      morality. The permit costs 150 credits, which the model doesn't track. The epilogue
+      substate (5352 to 5354) comes from talking to whoever remains; it sets Plot_Finished,
+      whose own transition (3062) never runs.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP106_Presidium_Prophet']
+
+  # --- RP107, Keeler --------------------------------------------------------------------------
+  - id: me1.citadel.rp107.keeler
+    title: 'Citadel: Keeler'
+    summary: >-
+      While the Normandy is grounded, Keeler, a diplomatic negotiator, asks Shepard to get
+      him a drug to steady himself before a negotiation.
+    requires: 'me1.rp107.keeler_present && !me1.citadel.escape_over'
+    effects: ['me1.rp107.spoke_to_keeler = true', 'me1.rp107.drug_request = true']
+    transitions: [me1.trans.4929, me1.trans.3098]
+    choices:
+      - {
+          id: right_drug,
+          effects: ['me1.rp107.right_drug = true', 'me1.rp107.completed = true'],
+          transitions: [me1.trans.3102],
+        }
+      - {
+          id: wrong_drug,
+          effects:
+            [
+              'me1.rp107.wrong_drug = true',
+              'me1.rp107.completed = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3103],
+        }
+      - {
+          id: treatment,
+          label: Talk him into getting help,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp107.will_get_help = true',
+              'me1.rp107.treatment = true',
+              'me1.rp107.completed = true',
+            ],
+          transitions: [me1.trans.3104, me1.trans.3112],
+        }
+    notes: >-
+      sta20_negotiator_dlg; Keeler is placed only while grounded (cond 1381 lifted,
+      RP107_NegotiatorsFix Kismet). The drugs come from Dr Michel's store; the export doesn't
+      show how buying one sets Have_Drug_Stimulant or Have_Drug_Depressant, so the purchase
+      isn't a storylet. The wrong drug runs RenegadeMedium (+1); the treatment passes by
+      intimidation 7 (RenegadeMinor) or charm 8 (ParagonMedium), so no morality; the right
+      drug runs ParagonMinor only if he agreed to get help, which the model leaves out.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP107_Negotiators_Fix']
+
+  # --- RP109, the rogue AI ----------------------------------------------------------------------
+  - id: me1.citadel.rp109.rogue_ai
+    title: 'Citadel: Carry the one'
+    summary: >-
+      Strange signals around the Citadel lead Shepard to a rogue AI hidden in a machine on
+      the Presidium. Shepard destroys it or shuts it down before it detonates.
+    requires: 'me1.citadel.council_meeting_one && !me1.rp109.done && !me1.citadel.escape_over'
+    effects:
+      - 'me1.rp109.signal_1 = true'
+      - 'me1.rp109.signal_2 = true'
+      - 'me1.rp109.signal_3 = true'
+      - 'me1.rp109.found_ai = true'
+    transitions: [me1.trans.3134, me1.trans.3133, me1.trans.3132, me1.trans.3131]
+    choices:
+      - { id: shoot, effects: ['me1.rp109.done = true'], transitions: [me1.trans.4333] }
+      - {
+          id: override,
+          effects: ['me1.rp109.bar_green = true', 'me1.rp109.done = true'],
+          transitions: [me1.trans.4919, me1.trans.4333],
+        }
+    notes: >-
+      Three signals (Flux, the Wards, the Presidium; conds 1357 to 1359), then the machine
+      (STA20_05). Overriding it is a timed minigame; the colour bands (4918 to 4921) are
+      only reward tiers, and the model takes the first. No morality.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP109_Carry_the_One']
+
+  # --- RP110, Samesh Bhatia ---------------------------------------------------------------------
+  - id: me1.citadel.rp110.samesh
+    title: 'Citadel: Samesh Bhatia'
+    summary: >-
+      Samesh Bhatia, whose wife died on Eden Prime, wants her body back, and the Alliance
+      won't release it.
+    requires: 'me1.rp110.samesh_available && !me1.rp110.received && !me1.citadel.escape_over'
+    effects: ['me1.rp110.received = true']
+    transitions: [me1.trans.3136]
+    notes: sta20_samesh_dlg, cond 1371 lifted (after the quarian is saved).
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields']
+
+  - id: me1.citadel.rp110.bosker
+    title: 'Citadel: Bosker'
+    summary: >-
+      Bosker, the Alliance official holding the body, can be persuaded to release it.
+    requires: 'me1.rp110.received && !me1.rp110.met_diplomat && !me1.rp110.complete && !me1.citadel.escape_over'
+    effects: ['me1.rp110.met_diplomat = true']
+    transitions: [me1.trans.3137]
+    choices:
+      - {
+          id: release_body,
+          requires: 'me1.player.persuasive',
+          effects: ['me1.rp110.got_body = true', 'me1.rp110.complete = true'],
+          transitions: [me1.trans.3139],
+        }
+      - { id: leave }
+    notes: >-
+      sta20_bosker_dlg. Charm 2 (ParagonMedium) or intimidation 2 (RenegadeMedium) releases
+      the body; the paths differ, so no morality.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields']
+
+  - id: me1.citadel.rp110.resolve
+    title: 'Citadel: Samesh again'
+    summary: >-
+      Shepard goes back to Samesh with the body's release, or tells him why the Alliance is
+      keeping it.
+    requires: 'me1.rp110.met_diplomat && !me1.rp110.told_samesh && !me1.rp110.convinced_husband && !me1.rp110.abandoned && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: tell_him,
+          requires: 'me1.rp110.got_body',
+          effects: ['me1.rp110.told_samesh = true'],
+          transitions: [me1.trans.4334],
+        }
+      - {
+          id: convince,
+          label: Persuade him to let it go,
+          requires: 'me1.player.persuasive && !me1.rp110.got_body',
+          effects:
+            [
+              'me1.rp110.told_about_tests = true',
+              'me1.rp110.convinced_husband = true',
+              'me1.rp110.complete = true',
+            ],
+          transitions: [me1.trans.3152, me1.trans.3140],
+        }
+      - {
+          id: give_up,
+          requires: '!me1.rp110.got_body',
+          effects:
+            [
+              'me1.rp110.told_about_tests = true',
+              'me1.rp110.abandoned = true',
+              'me1.rp110.complete = true',
+            ],
+          transitions: [me1.trans.3152, me1.trans.3141],
+        }
+    notes: >-
+      sta20_samesh_dlg. Convincing him passes by charm 3 (ParagonMedium) or intimidation 3
+      (RenegadeMedium), so no morality. ME2 imports the outcome.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP110_In_Flanders_Fields']
+
+  # --- RP111, Zabaleta (spacer) -----------------------------------------------------------------
+  - id: me1.citadel.rp111.zabaleta
+    title: 'Citadel: Zabaleta'
+    summary: >-
+      Zabaleta, an old crewmate of Shepard's mother, is drinking himself to death in the
+      Wards and asks for money.
+    requires: 'me1.rp111.zabaleta_available && !me1.rp111.spoke_to_zabaleta && !me1.citadel.escape_over'
+    effects: ['me1.rp111.spoke_to_zabaleta = true']
+    transitions: [me1.trans.3247]
+    notes: >-
+      sta20_zabaleta_dlg, cond 1346 lifted (spacer background, a main world done). Giving him
+      20 credits on this first meeting (3269, ParagonMinor) isn't modeled.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War']
+
+  - id: me1.citadel.rp111.call_home
+    title: "Normandy: Shepard's mother"
+    summary: Shepard calls home from the Normandy and asks about Zabaleta.
+    requires: 'me1.rp111.spoke_to_zabaleta && !me1.rp111.spoke_to_mom && !me1.citadel.escape_over'
+    effects: ['me1.rp111.spoke_to_mom = true']
+    transitions: [me1.trans.3248]
+    notes: >-
+      nor20_trig03_callhome_dlg, from the Normandy's comm terminal. The call is the step that
+      opens Zabaleta's resolution.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War']
+
+  - id: me1.citadel.rp111.resolve
+    title: 'Citadel: Zabaleta again'
+    summary: Knowing his story, Shepard decides how to help Zabaleta, if at all.
+    requires: 'me1.rp111.spoke_to_mom && me1.rp111.zabaleta_available && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: sandwich,
+          label: Buy him a meal,
+          effects:
+            ['me1.rp111.sandwich = true', 'me1.rp111.resolution = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.3251],
+        }
+      - {
+          id: rehab,
+          label: Talk him into rehab,
+          requires: 'me1.player.persuasive',
+          effects: ['me1.rp111.rehab = true', 'me1.rp111.resolution = true'],
+          transitions: [me1.trans.3252],
+        }
+      - {
+          id: buy_drink,
+          effects: ['me1.rp111.bought_drink = true', 'me1.rp111.resolution = true'],
+          transitions: [me1.trans.3249],
+        }
+      - {
+          id: blow_off,
+          effects: ['me1.rp111.blew_off = true', 'me1.rp111.resolution = true'],
+          transitions: [me1.trans.3250],
+        }
+    notes: >-
+      sta20_zabaleta_dlg. The meal runs ParagonMedium (+1). Rehab passes by charm 4
+      (ParagonMedium) or intimidation 5 (RenegadeMedium), so no morality; blowing him off
+      runs RenegadeMinor on one reply only, so none. The meal and the drink need 20 credits,
+      which the model doesn't track. ME2 imports Spoke_to_Mom.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP111_Drink_Before_the_War']
+
+  # --- RP112, Talitha (colonist) --------------------------------------------------------------
+  - id: me1.citadel.rp112.notified
+    title: 'Citadel: A survivor of Mindoir'
+    summary: >-
+      C-Sec asks for Shepard's help: a woman who survived the batarian raid on Mindoir is
+      holding a gun in the Wards.
+    requires: 'me1.rp112.time_to_start'
+    effects: ['me1.rp112.notified = true']
+    transitions: [me1.trans.3164]
+    notes: >-
+      sta20_trig04_remember_me_dlg, cond 1397 lifted (colonist background, a main world done,
+      not grounded).
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me']
+
+  - id: me1.citadel.rp112.talitha
+    title: 'Citadel: Talitha'
+    summary: >-
+      Talitha, armed and terrified, remembers the raid as Shepard does. Shepard has to get
+      close enough to end the standoff without anyone dying.
+    requires: 'me1.rp112.notified && !me1.rp112.resolved && !me1.citadel.escape_over'
+    effects: ['me1.rp112.talked_to_girard = true']
+    transitions: [me1.trans.3173]
+    choices:
+      - {
+          id: talk_down,
+          effects:
+            [
+              'me1.rp112.talked_her_down = true',
+              'me1.rp112.resolved = true',
+              'me1.player.paragon += 1',
+            ],
+          transitions: [me1.trans.3174],
+        }
+      - {
+          id: sedate,
+          label: Talk her close and sedate her,
+          effects:
+            [
+              'me1.rp112.bait_and_switch = true',
+              'me1.rp112.resolved = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3175],
+        }
+      - {
+          id: push_too_hard,
+          label: Push too hard,
+          effects:
+            [
+              'me1.rp112.suicide = true',
+              'me1.rp112.resolved = true',
+              'me1.rp112.girard_suicide = true',
+            ],
+          transitions: [me1.trans.3177, me1.trans.3180],
+        }
+      - { id: walk_away, effects: ['me1.rp112.left_once = true'], transitions: [me1.trans.3179] }
+    notes: >-
+      sta30_talitha_dlg, after Girard (sta30_girard_dlg, 3173). Talitha's steps and tension
+      (ints 28 and 29) decide which endings are open; the model offers them as choices.
+      Talking her down runs ParagonMedium and sedating her RenegadeMedium, modeled as +1.
+      After her death, Girard's conversation runs his suicide (3180) at once. Leaving the
+      Citadel with the quest open lapses it (5981) or costs Girard (3180) in the airlock's
+      Kismet; the model doesn't model departures.
+    tags: [death]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me']
+
+  - id: me1.citadel.rp112.girard
+    title: 'Citadel: Girard'
+    summary: >-
+      Shepard goes back to Girard, the C-Sec officer in charge, to report how it ended, or,
+      having walked away, to end it the hard way.
+    requires: '(((me1.rp112.talked_her_down || me1.rp112.bait_and_switch) && !me1.rp112.girard_saved) || (me1.rp112.left_once && !me1.rp112.resolved)) && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: report,
+          requires: 'me1.rp112.talked_her_down || me1.rp112.bait_and_switch',
+          effects: ['me1.rp112.girard_saved = true'],
+          transitions: [me1.trans.3181],
+        }
+      - {
+          id: kill_her,
+          label: Have her shot,
+          requires: 'me1.rp112.left_once && !me1.rp112.resolved',
+          effects:
+            ['me1.rp112.killed = true', 'me1.rp112.resolved = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3178],
+        }
+    notes: >-
+      sta30_girard_dlg. After walking away, one reply (RenegadeMedium, +1) ends it with
+      Talitha killed (3178). ME2 imports the resolution.
+    tags: [cross-game, death]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP112_I_Remember_Me']
+
+  # --- RP113, Finch (earthborn) ---------------------------------------------------------------
+  - id: me1.citadel.rp113.finch
+    title: 'Citadel: Finch'
+    summary: >-
+      Finch, a gang member from Shepard's old streets on Earth, wants Shepard's help with a
+      prisoner held by C-Sec.
+    requires: 'me1.rp113.finch_should_appear && !me1.citadel.escape_over'
+    effects: ['me1.rp113.met_finch = true']
+    transitions: [me1.trans.3165]
+    notes: sta60_trig_gangmember_dlg, cond 1387 lifted (earthborn background, a main world done).
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green']
+
+  - id: me1.citadel.rp113.guard
+    title: 'Citadel: The turian guard'
+    summary: >-
+      The turian guard holding the prisoner listens to Shepard. Shepard can talk the
+      prisoner free, tell the guard about Finch, or refuse to get involved.
+    requires: 'me1.rp113.met_finch && !me1.rp113.complete && !me1.rp113.met_guard && !me1.citadel.escape_over'
+    effects: ['me1.rp113.met_guard = true']
+    transitions: [me1.trans.5014]
+    choices:
+      - {
+          id: free_prisoner,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp113.freed_prisoner = true',
+              'me1.rp113.complete = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3166],
+        }
+      - {
+          id: rat_out,
+          label: Tell the guard about Finch,
+          effects: ['me1.rp113.ratted_out = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.4943],
+        }
+      - { id: refuse, effects: ['me1.rp113.finch_confronts = true'], transitions: [me1.trans.4944] }
+    notes: >-
+      sta60_turianguard_dlg, cond 1388. Freeing the prisoner passes by charm 8 or
+      intimidation 8, both running RenegadeMedium (+1); telling on Finch runs ParagonMinor
+      (+1).
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green']
+
+  - id: me1.citadel.rp113.confrontation
+    title: 'Citadel: Finch confronts Shepard'
+    summary: >-
+      Finch turns up to confront Shepard. Shepard talks him down, pays him off, or kills him.
+    requires: 'me1.rp113.finch_should_interrupt && !me1.rp113.complete && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: convince,
+          requires: 'me1.player.persuasive',
+          effects: ['me1.rp113.convinced_finch = true', 'me1.rp113.complete = true'],
+          transitions: [me1.trans.3167],
+        }
+      - {
+          id: kill,
+          effects:
+            [
+              'me1.rp113.killed_finch = true',
+              'me1.rp113.complete = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3169],
+        }
+      - {
+          id: pay,
+          effects: ['me1.rp113.paid_finch = true', 'me1.rp113.complete = true'],
+          transitions: [me1.trans.3168],
+        }
+    notes: >-
+      sta60_turianguard_dlg, restarted with Finch present (cond 1390 lifted). Convincing him
+      passes by charm 6 (ParagonMedium) or intimidation 6 (RenegadeMedium), so no morality;
+      killing him runs RenegadeMedium (+1). Paying needs 500 credits (cond 1393), which the
+      model doesn't track. ME2 imports the outcome.
+    tags: [cross-game, death]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP113_Memories_of_Green']
+
+  # --- RP114, Sarah and Michael -------------------------------------------------------------
+  - id: me1.citadel.rp114.family
+    title: 'Citadel: The family argument'
+    summary: >-
+      On the Presidium, a mother and son argue over whether their mother should get synthetic
+      implants. Shepard takes a side, or leaves them to it.
+    requires: 'me1.rp114.npcs_available && !me1.citadel.escape_over'
+    choices:
+      - {
+          id: side_with_sarah,
+          requires: 'me1.player.persuasive',
+          effects: ['me1.rp114.convinced_sarah = true', 'me1.rp114.complete = true'],
+          transitions: [me1.trans.3194],
+        }
+      - {
+          id: side_with_michael,
+          requires: 'me1.player.persuasive',
+          effects: ['me1.rp114.convinced_michael = true', 'me1.rp114.complete = true'],
+          transitions: [me1.trans.3195],
+        }
+      - {
+          id: walk_away,
+          effects: ['me1.rp114.abandoned = true', 'me1.rp114.complete = true'],
+          transitions: [me1.trans.3196],
+        }
+    notes: >-
+      sta20_family_argue_dlg, cond 1385 lifted. Each side passes by charm or intimidation
+      with different morality, so no morality in the model. ME3 reads Completed_Plot.
+    tags: [cross-game]
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP114_More_Human_than_Human']
+
+  # --- RP115, the admiral ---------------------------------------------------------------------
+  - id: me1.citadel.rp115.admiral
+    title: 'Citadel: Snap inspection'
+    summary: >-
+      An Alliance admiral demands to inspect Shepard's crew. Shepard refuses, submits, or
+      talks the admiral round entirely.
+    requires: 'me1.rp115.admiral_should_appear && !me1.rp115.admiral_has_spoken'
+    effects: ['me1.rp115.admiral_has_spoken = true']
+    transitions: [me1.trans.4955]
+    choices:
+      - {
+          id: deny,
+          effects:
+            ['me1.rp115.denied = true', 'me1.rp115.complete = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3153],
+        }
+      - {
+          id: allow,
+          effects:
+            [
+              'me1.rp115.inspection_started = true',
+              'me1.rp115.inspection_complete = true',
+              'me1.rp115.complete = true',
+            ],
+          transitions: [me1.trans.3156, me1.trans.3154],
+        }
+      - {
+          id: convince,
+          label: Allow it and win the admiral over,
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp115.inspection_started = true',
+              'me1.rp115.convinced_admiral = true',
+              'me1.rp115.complete = true',
+            ],
+          transitions: [me1.trans.3156, me1.trans.5484],
+        }
+    notes: >-
+      sta30_snap_inspection_dlg, cond 1398 lifted (not grounded, a main world done). Denying
+      runs RenegadeMinor (+1). Four persuasions in a row (int 27, counted by 3155) give
+      Convinced_Admiral (5484); fewer give Inspection_Complete. The last persuasion runs
+      ParagonMinor or RenegadeMinor, so no morality.
+    evidence: ['me1:CH1_Star_Citadel.Roleplaying_Plots.RP115_Snap_Inspection']

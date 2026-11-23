@@ -381,3 +381,7 @@ them.
   derived from the game data, and Bring Down the Sky is ported. ME1 coverage reads 22
   of 83. Next in step 8: ME1's side quests in three steps (8h the Citadel, 8i Feros,
   Noveria and the squad, 8j the uncharted worlds), each with its own plan.
+- 2026-11-23: **step 8h done** (`2026-11-23-me1-citadel-side-quests.md`). The Citadel's 19
+  side-quest plots are ported in 40 storylets, and the escape from the grounded Normandy
+  is a player storylet, so the two quests placed only while grounded can be played. ME1
+  coverage reads 41 of 83. Next in step 8: 8i, Feros, Noveria and the squad.

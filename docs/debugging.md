@@ -559,6 +559,20 @@ means file order is deciding.
   `tests/trilogy.test.ts` that nothing fires after the Catalyst. Give every player
   storylet that can stay available a closing gate.
 
+### Bring Down the Sky played while the Normandy was grounded
+
+- **Symptom:** step 8h made `me1.citadel.escape` a player storylet, so that quests placed
+  only while grounded could be played. Bring Down the Sky's finale then fired between the
+  grounding and the escape in 7 of 149 runs, and its engineers in 2.
+- **Found by:** listing every storylet between `me1.citadel.grounded` and
+  `me1.citadel.escape` over 400 seeds, as step 8h's plan review predicted.
+- **Cause:** the auto escape had always fired the moment the ship was grounded, so no
+  closing gate was ever needed. The galaxy map is locked while grounded.
+- **Fix:** `!me1.citadel.grounded` on the two storylets, `!me1.citadel.escape_over` on
+  Conrad, and tests in `tests/trilogy.test.ts`: only Citadel storylets while grounded, and
+  nothing from an earlier game once the next has begun. Turning an auto storylet into a
+  player one opens a window; audit what becomes available in it.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).
@@ -648,6 +662,15 @@ means file order is deciding.
   such as `BIOG_2DA_UNC_GalaxyMap_X`), unlike LE2's, which are object properties. 974 is
   `Utility.Functions.True` and 975 `False`. Print them with the exporter's `twoda`
   command.
+- LE1's Citadel side quests lock off at the escape, not at the grounding. Their lockoff
+  flags come from one transition (5829) in the Normandy airlock's Kismet, which needs
+  `Timer_begins`, set only by Anderson's escape conversation. The lockoffs only update the
+  journal. Two quests (RP104, RP107) are placed only while grounded. Found in step 8h's
+  review.
+- In the ME1 outlines, `⇒` entries such as `Asari_Companion.Plot_Complete` (4766) are
+  consequence-map rewards (XP, credits, salvage), and the `←` list beside a state can name
+  one with its numeric argument (`me1.trans.4840=6`). `meplot effects` shows which map an
+  id is from; only the state-transition map's entries set plot state.
 - Kismet writes in debug sequences look like play writes in the export. Found while
   planning step 8d: a first survey took `Hub_Load_ID`'s 1 and 5 for play values, but they
   sit in `SetupDebugLoad`. In play, the galaxy map writes 6. Other examples:

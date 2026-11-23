@@ -248,3 +248,19 @@ A fresh-context agent reviewed the first draft. Its findings, and how each was r
 
 - 2026-11-23: planned and reviewed; research by three agents, spot-checked; ten review
   findings, all resolved.
+- 2026-11-23: **done.**
+    - **Escape window:** `me1.citadel.escape` is a player storylet. Bring Down the Sky's
+      engineers and finale close at grounding and Conrad at the escape; before that, BDtS
+      fired while grounded in 9 of 149 runs. Two new tests in `tests/trilogy.test.ts`:
+      only Citadel storylets while grounded, and nothing from an earlier game once the
+      next has begun.
+    - **Content:** `content/me1/citadel_side_quests.yaml`, 40 storylets. The ME2 import
+      carries 23 Citadel outcomes.
+    - **Changed on the way:** RP103's counter transitions (3082, 3094) add one per
+      question, so they are named in notes; RP106 sets only the hanar's substate, because
+      the two talk flags are exclusive siblings. `meplot lifted` flagged both.
+    - **Checks:** validate reports 0 errors and all 245 storylets fire. `meplot lifted`:
+      155 same, 2 mod, no differences. Coverage reads ME1 at 41 of 83. 310 tests pass; all
+      20 seeded runs reach the Catalyst. Over 500 ME1 runs, outcomes move within a few
+      points: Wrex survives Virmire in 12.6% (10.2% before) and Saren is convinced in
+      50.2% (47.6%).
