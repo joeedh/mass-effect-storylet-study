@@ -437,7 +437,8 @@ conversations.
 
 - **The build matches the spec,** node by node, with the Kismet as planned.
 - **Precedent:**
-    - R2 itself opens entry → auto-continue reply → entry.
+    - R2 itself opens entry → auto-continue reply → entry. (The run found this reply is a
+      silent pass-through; see Status.)
     - Entries reached from replies are common.
     - 22,938 entries end a conversation, 190 of them unskippable.
     - Nine non-ambient wheel conversations are started with only `Owner` bound, e.g.
@@ -648,3 +649,39 @@ the save dumps.
   all resolved: per-line diagnostic bools, stall instructions, both staging builds up
   front, a nonzero paraphrase on the auto-continue link, a loop check, and expected values
   for the save check.
+- 2026-11-22: **step 7 run** ("Step 7: the in-game run"), with the `owner` build.
+    - **The baseline was skipped.** PlotHarness can't `plot set` bool 30003: it lies past
+      the end of the save's plot table (25,120 bools). Reads there return the default,
+      false, which is what run 1 needs, and the loop check tests the same thing.
+    - **Run 1:** everything played but Shepard's opening line, "Good thoughts, I hope."
+      Tali's second line started 8.51 s after her first, and 30011 was never written.
+      Rerun with the `copy` build (Shepard walked to the drive core), then with the reply
+      unskippable (a one-off builder option, since removed): the same each time.
+    - **Cause:** an auto-continue reply is a silent pass-through. None of LE3's 21,179
+      auto-continue reply strings is in any TLK, and R2's Shepard lines without a wheel
+      are standard replies with no paraphrase text (`docs/debugging.md`). The Review's
+      precedent was wrong: R2 opens entry, pass-through, entry.
+    - **Fix:** the compiler makes Shepard's opening lines standard replies whose
+      paraphrase is the id after the scene's strings, which no TLK holds (61250019 here).
+      The rebuilt level is `b5c17671`.
+    - **PreLoad Done (30006) never fired,** in this run or in the probes. Expected true in
+      the plan; it isn't a failure.
+- 2026-11-22: **step 7 passed** with the fixed build, `stage: owner`.
+    - **Run 1** ("Build a house there."): 30003 and 30007, then 30011 8.51 s later, 30008
+      2.54 s after that, 30001 when chosen, 30009 5.23 s later and 30004 6.63 s after
+      that. Never 30002 or 30005.
+    - **Loop check:** 9001 false, and Tali's usual talk.
+    - **Run 2** ("The war isn't over."), after a reload that cleared run 1: the same
+      opening gaps, then 30002, 30010 6.13 s later and 30004 7.95 s after that. Never
+      30001, 30005 or 30009.
+    - **Save dependency:** a save made after run 2 loaded with the mod deleted, with no
+      warning. 30002-30004, 30007, 30008, 30010 and 30011 read true; 30001, 30005, 30006
+      and 30009 false. Tali's usual talk played, from Leviathan's level.
+    - **Staging:** with `owner`, Shepard and Tali stayed at her console, and the camera
+      cut to close-ups. `owner` stays the change set's choice.
+    - **Restored:** the test save deleted, all 38 saves match the record after
+      `Local_Profile` was restored from the zip, and the game folder matches except for
+      rewritten TOCs (none names the mod), `GamerSettings.ini` and the proxy's log.
+- 2026-11-22: **step 8 done.** `docs/compiling.md` (new conversations, and the run),
+  `docs/modding.md`, `docs/gamedata.md`, `docs/debugging.md` and
+  `docs/schema-evolution.md`, and both plans.

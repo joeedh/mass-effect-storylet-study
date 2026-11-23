@@ -160,7 +160,10 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
   }
   const tlkIds = [
     ...emails.flatMap((e) => [e.titleId, e.bodyId]),
-    ...conversations.flatMap((c) => c.strings.map((x) => x.id)),
+    ...conversations.flatMap((c) => [
+      ...c.strings.map((x) => x.id),
+      ...(c.silent === null ? [] : [c.silent]),
+    ]),
   ];
   if (new Set(tlkIds).size !== tlkIds.length) {
     throw new CompileError(`${where}: the emails and conversations use a TLK id twice`);
@@ -420,7 +423,10 @@ export function writeModSources(
       ...changes.conversations.flatMap((c) => c.strings),
     ];
     if (strings.length > 0) write('tlk-strings.xml', tlkStrings(strings));
-    const top = Math.max(...strings.map((x) => x.id));
+    const top = Math.max(
+      ...strings.map((x) => x.id),
+      ...changes.conversations.flatMap((c) => (c.silent === null ? [] : [c.silent])),
+    );
     if (changes.emails.length > 0) {
       write('bioui-maillist.xml', emailMailList(changes.emails));
       lines.push(
@@ -452,6 +458,9 @@ export function writeModSources(
         '',
         `Conversation (${c.storylet}):`,
         `  ${sp.package}.${sp.name}: ${sp.entries.length} entries, ${sp.replies.length} replies, strings ${c.strings[0]!.id}-${c.strings.at(-1)!.id}`,
+        ...(c.silent === null
+          ? []
+          : [`  ${c.silent}: the paraphrase of Shepard's opening lines; keep it out of every TLK`]),
         `  started in ${sp.level}, sequence ${sp.sequence}, from ${sp.after}'s ${sp.afterOutput} output when ${sp.conditional} (${c.condition}) holds`,
         `  sets ${sp.played} before it starts; its replies set ${sets.join(', ')}`,
         ...(sp.diagnostics === null

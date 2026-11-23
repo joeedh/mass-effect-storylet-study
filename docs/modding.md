@@ -240,6 +240,25 @@ and the fix is to restore the game files and reinstall in order.
       arrived, loaded without the mod and with no warning. The int stays in the save.
     - Building it: `storylet compile` for a change set's `emails:` (`docs/compiling.md`),
       then me-gamedata-export's `add-emails`.
+- **A DLC mod can add a conversation with a wheel, unvoiced, by shipping its own copy of
+  the level that starts it** (proved in game, 2026-11-22;
+  `plans/2026-11-21-tali-conversation.md`).
+    - The conversation goes in the level file, in its own `_D` package, and its start
+      (`SFXSeqAct_StartConversation`) points straight at it. It needs no LOC file. Its
+      strings go in the mod's TLKs.
+    - The start is spliced onto an existing check in the level's Kismet, behind the mod's
+      own conditional, and sets a played bool first, so the conversation plays once.
+    - Unvoiced lines: entries must be unskippable, or they wait to be skipped. A line
+      lasts its `InterpData`. Shepard's lines without a wheel are standard replies with no
+      paraphrase text; auto-continue replies are silent pass-throughs
+      (`docs/debugging.md`).
+    - Each node's Kismet can set bools, which is how the choices and the diagnostics reach
+      the plot table. Bools past the save's table are grown by the game's setter.
+    - A save made inside the overridden level loaded without the mod and with no warning.
+    - Only one installed mod can override a level file.
+    - Building it: `storylet compile` for a change set's `conversations:`
+      (`docs/compiling.md`), then me-gamedata-export's `add-strings` and
+      `add-conversation`.
 - **The console cheat `BioTransition <id> <argument>`** runs a transition directly. With
   the bink proxy, `~` opens the console. Useful for testing a transition without its
   scene.
@@ -368,6 +387,9 @@ pnpm meplot plot diff before.json after.json --bound   # --bound: only storylet 
   conversations, which run natively.
 - A value changed and changed back within one tick.
 - What causes an LE3 conversation's writes: the log gives only the map and time.
+- Bools past the end of the save's plot table: `plot get` returns the default, false, and
+  `plot set` refuses, since the game's setter isn't known to grow the table. Writes the
+  game makes there are logged as usual.
 
 ### In-game checklist
 

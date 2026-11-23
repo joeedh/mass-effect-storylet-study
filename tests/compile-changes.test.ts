@@ -408,8 +408,9 @@ describe('conversations', () => {
     assert.equal(sp.played, 30003);
     assert.equal(sp.diagnostics, null);
     assert.equal(sp.stage, 'copy');
-    // Tali's lines are entries; Shepard's between them an auto-continue reply; the wheel
-    // is on the last opening entry, and each reply leads to its answer.
+    // Tali's lines are entries; Shepard's between them a standard reply whose paraphrase,
+    // 519, has no string; the wheel is on the last opening entry, and each reply leads to
+    // its answer.
     assert.deepEqual(
       sp.entries.map((e) => [
         e.id,
@@ -418,7 +419,7 @@ describe('conversations', () => {
         e.replies.map((r) => [r.reply, r.paraphrase, r.category]),
       ]),
       [
-        [9001101, 510, false, [[0, 511, 'REPLY_CATEGORY_DEFAULT']]],
+        [9001101, 510, false, [[0, 519, 'REPLY_CATEGORY_DEFAULT']]],
         [
           9001102,
           512,
@@ -435,12 +436,13 @@ describe('conversations', () => {
     assert.deepEqual(
       sp.replies.map((r) => [r.id, r.text, r.type, r.entries, r.sets]),
       [
-        [9001201, 511, 'REPLY_AUTOCONTINUE', [1], null],
+        [9001201, 511, 'REPLY_STANDARD', [1], null],
         [9001202, 514, 'REPLY_STANDARD', [2], 30001],
         [9001203, 517, 'REPLY_STANDARD', [3], 30002],
       ],
     );
     assert.equal(sp.replies[0]!.seconds, 2.5);
+    assert.equal(conv!.silent, 519);
     assert.equal(lineSeconds('x'.repeat(150)), 11);
 
     const compiled = compileChangeSet(c, TALK, PLOT, LE3);
@@ -461,7 +463,7 @@ describe('conversations', () => {
     );
     assert.match(
       fs.readFileSync(path.join(dir, 'README.txt'), 'utf8'),
-      /Internal Name TLK ID above 518/,
+      /519: the paraphrase of Shepard's opening lines[^]*Internal Name TLK ID above 519/,
     );
   });
 
@@ -488,7 +490,7 @@ describe('conversations', () => {
   test('gives every line without a bool its own, with nodes', () => {
     const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
     const sp = loadChangeSet(talk('me3.t.talk', d), TALK).conversations[0]!.spec;
-    // The four entries, then the auto-continue reply; the wheel replies keep theirs.
+    // The four entries, then Shepard's opening line; the wheel replies keep theirs.
     assert.deepEqual(
       sp.entries.map((e) => e.sets),
       [30020, 30021, 30022, 30023],
@@ -518,9 +520,10 @@ describe('conversations', () => {
       /choice home sets bool 30003/,
     ],
     [
+      // 591-599 hold the nine strings; the paraphrase with none would be 600.
       'strings past the range',
-      () => talk('me3.t.talk', '', (y) => y.replace('strings: 510', 'strings: 595')),
-      /9 strings from 595 must fit the TLK range 500-599/,
+      () => talk('me3.t.talk', '', (y) => y.replace('strings: 510', 'strings: 591')),
+      /10 string ids from 591 must fit the TLK range 500-599/,
     ],
     [
       'a package not ending in _D',

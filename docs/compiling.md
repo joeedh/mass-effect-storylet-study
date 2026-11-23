@@ -480,6 +480,65 @@ To build the mod:
   entry decompiles as `<Property name="maillist" type="3">`, the same form as Leviathan's
   (`DLC_EXP_Pack001`).
 
+### New conversations (LE3)
+
+A change set's `conversations:` names a storylet with a conversation scene
+(`docs/schema-evolution.md`), its ids, and the level it starts in:
+
+```yaml
+# changes/talitalks.yaml
+conversations:
+    me3.scenes.tali_after_peace:
+        package: talitalks_D # the conversation is talitalks_D.talitalks_dlg
+        res_ref: 90011
+        node_ids: 9001100 # entries from +1, replies from +101
+        strings: 61250010 # the scene's strings in order, then one id with none
+        diagnostics: { out: 30004, failed: 30005, preload_done: 30006, nodes: 30007 }
+        host:
+            level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
+            template: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering_LOC_INT.pcc
+            conversation: norhen_tali_relationship2_d_D.norhen_tali_relationship2_d_dlg
+            sequence: Tali
+            after: { conditional: 847, output: "False" }
+            start_like: norhen_tali_relationship2_d_dlg
+            stage: owner
+```
+
+- **The start:** the storylet's one mod-owned condition is compiled into the `.cnd` and
+  checked on `after`'s output in the host's `sequence`. If it holds, the start sets the
+  storylet's played bool, then starts the conversation; if not, the output goes where it
+  went before.
+- **The bools:** each choice sets one other mod-owned bool, from its reply's node.
+- **Diagnostics** (optional): bools set by the start's outputs, and with `nodes` one per
+  line that sets none, so a plot log shows how far a run got and how long each line
+  lasted. PreLoad Done never fired in game, so it only shows a start that preloads.
+- **The conversation** goes in the level file, next to its start, so nothing is looked up
+  by name. The structure is the game's:
+    - the NPC's lines are entries, unskippable because they are unvoiced (an unvoiced
+      skippable line waits to be skipped);
+    - Shepard's line between two of them is the entry's only reply, a standard one whose
+      paraphrase id has no string, so no wheel shows (`debugging.md`);
+    - the last opening entry carries the wheel, and each reply leads to an answer entry
+      that ends the conversation;
+    - a line lasts its `InterpData`: about 15 characters a second, at least 2.5 s.
+- **`stage`:** `copy` binds the speakers, stage and marks of `start_like`'s start, and
+  `owner` only the NPC. In Tali's engineering, `copy` walks Shepard to R2's mark by the
+  drive core, and `owner` leaves both where they stand. Neither adds a camera.
+- **Ids:** the strings, and the paraphrase id after them, must lie in the `tlk` range, and
+  no id may be used twice in the change set. The paraphrase id must stay out of every TLK.
+
+`compile` writes `tlk-strings.xml` and `conversation-spec.json`. To build the mod:
+
+- Create a starter-kit LE3 mod with an Internal Name TLK ID above every id (the README
+  gives the bound), and put the `.cnd` in its `CookedPCConsole`.
+- `GameDataExport add-strings <CookedPCConsole> tlk-strings.xml` adds the strings to every
+  language's TLK.
+- `GameDataExport add-conversation <ME3 game dir> conversation-spec.json <CookedPCConsole>`
+  copies the host level and adds the conversation and its start. It reads the copy back
+  against the spec and compares it with the host export by export, and fails on any
+  difference outside the splice.
+- The level file replaces the host's, so only one installed mod may override it.
+
 ### Changing transitions
 
 A change set's `transitions:` names game transitions, each with the writes that change.
@@ -562,6 +621,19 @@ group, the one form with no precedent in LE3's own code.
 
 So the compiler's output, including its rewrite of `!`, does what the content's code says
 in the game. Step 3's three changes cover LE1 and LE2 (above).
+
+### A new conversation, played in LE3
+
+`changes/talitalks.yaml` adds a conversation the game never had: Tali, after Rannoch ends
+in peace, on the first visit to engineering
+(`docs/plans/2026-11-21-tali-conversation.md`).
+
+- On the Tali save, talking to her plays her first line, Shepard's, and her second, then
+  the wheel. Each choice plays its line and her answer, writes only its own bool, and ends
+  the conversation.
+- Every line lasted its length to within 0.05 s.
+- Talking to her again plays her usual talk: the played bool closes it.
+- A save made inside the overridden level loads without the mod and keeps the bools.
 
 ### A gating change, played in LE1
 

@@ -343,3 +343,9 @@ them.
   in game: sent when its new conditional held, not sent when it didn't, with our text, and
   a save made with the mod loads without it. 7b, a conversation with choices, needs its
   own plan.
+- 2026-11-22: **step 7b done** (`2026-11-21-tali-conversation.md`). A conversation the
+  game never had, Tali after peace, compiled through a change set into an LE3 DLC mod:
+  unvoiced, with Shepard's line, a wheel of two choices and Tali's answers. It was played
+  in game: it starts once from Tali's engineering Kismet, each choice sets its own bool,
+  every line lasts its length, and a save made with the mod loads without it. Step 7 is
+  done.

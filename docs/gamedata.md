@@ -326,6 +326,10 @@ One record per line: every conversation, with identical copies merged.
 - **`next`:** an entry's `ReplyListNew` indices (replies offered) or a reply's `EntryList`
   (entries that can follow), in order. An index can repeat.
 - **`check`:** a conditional and its argument, or a bool and the value it must have.
+- **`type`:** `REPLY_STANDARD`, `REPLY_AUTOCONTINUE` or `REPLY_DIALOGEND`. An
+  auto-continue reply is a silent pass-through: no LE3 one has a string in any TLK, and
+  the game plays none (`debugging.md`). A Shepard line without a wheel is a standard reply
+  whose paraphrase has no string.
 - **`sequence`:** the conversation's Kismet (`MatineeSequence` in LE2 and LE3,
   `m_pEvtSystemSeq` in LE1), whose `BioSeqEvt_ConvNode` events run after a line, keyed by
   the line's `exportId`.

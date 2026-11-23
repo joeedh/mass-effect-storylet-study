@@ -242,9 +242,10 @@ place of an `email:`.
 - **Shape:** `with:` names the NPC. `lines:` alternate `{<with>: ...}` and
   `{shepard: ...}`, the NPC's first and last. `replies:` maps each of the storylet's
   choice ids to `{wheel, paraphrase, line, answer}`. That is the game's own structure: an
-  NPC line is an entry, a Shepard line between two of them is an auto-continue reply (as
-  in Tali's R2), and the wheel follows the last entry. Two NPC lines in a row have no
-  vanilla structure behind them, so the loader rejects them.
+  NPC line is an entry, a Shepard line between two of them is the entry's only reply, with
+  no paraphrase text so no wheel shows (as in Tali's R2), and the wheel follows the last
+  entry. Two NPC lines in a row have no vanilla structure behind them, so the loader
+  rejects them.
 - **The wheel:** `wheel` is BioWare's reply category, which fixes the slot: `agree` upper
   right, `disagree` lower right, `friendly` upper left, `hostile` lower left, `neutral`
   middle right. Two replies can't share a slot (the game hides the second).

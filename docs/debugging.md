@@ -426,6 +426,31 @@ means file order is deciding.
   probe 3: the unskippable line ended by itself after its 3 s, and the wheel showed both
   replies.
 
+### Shepard's line between two NPC lines never played
+
+- **Symptom:** in step 7b's run, Tali's first line was followed straight by her second.
+  Shepard's line between them, an auto-continue reply with its own string, never showed.
+  The rest of the conversation played.
+- **How it was found:**
+    - The reply's node bool (30011) was never written, and Tali's second line started 8.51
+      s after her first: her line's length, with nothing for Shepard's 2.5 s.
+    - The same with `stage: copy`, and with the reply unskippable, so neither the staging
+      nor skipping was the cause.
+    - The reply matched R2's auto-continue replies field for field. But none of R2's 18
+      auto-continue replies has a string in any TLK, and nor has any of LE3's 21,179
+      distinct auto-continue reply strings. Of its 10,169 standard reply strings, 9,567
+      have text.
+    - R2's Shepard lines without a wheel, such as "How are your people doing?", are
+      standard replies: the entry's only reply, category `DEFAULT`, with a paraphrase id
+      no TLK holds.
+- **Cause:** `REPLY_AUTOCONTINUE` is a silent pass-through. The game follows its link
+  without playing the reply or firing its node. The 7b plan's review had read R2's opening
+  as entry, Shepard line, entry; it is entry, pass-through, entry.
+- **Fix:** the compiler makes Shepard's opening lines standard replies whose paraphrase is
+  an id after the scene's strings that no TLK holds. Confirmed in both runs: 30011 was
+  written 8.51 s after Tali's first line, her second followed 2.5 s later, and no wheel
+  showed for it.
+
 ### `compile --allow-modded` doesn't see a mod DLC's `.cnd`
 
 - **Symptom:** with the email mod installed,
