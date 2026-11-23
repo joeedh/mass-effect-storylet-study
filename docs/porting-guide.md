@@ -23,6 +23,12 @@ with its code rewritten to canonical refs. Look for:
   which earlier-game variables matter, and are the best evidence for what an earlier
   variable means.
 
+Check that the game plays a plot before porting it. Plot databases keep cut missions
+beside live ones, and pieces of them can still run (`docs/debugging.md`). In LE3 a mission
+is live when its `Mission_Completion_Order` int has a Kismet reference in a loaded package
+(`meplot uses me3.int.<id>`). `storylet coverage` lists the cut ones (`ME3_CUT` in
+`src/storylet/porting.ts`) and doesn't count them.
+
 To find what a later game reads from an earlier one:
 
 ```sh
