@@ -407,6 +407,7 @@ describe('conversations', () => {
     assert.equal(sp.conditional, 7001);
     assert.equal(sp.played, 30003);
     assert.equal(sp.diagnostics, null);
+    assert.equal(sp.stage, 'copy');
     // Tali's lines are entries; Shepard's between them an auto-continue reply; the wheel
     // is on the last opening entry, and each reply leads to its answer.
     assert.deepEqual(
@@ -509,6 +510,14 @@ describe('conversations', () => {
       /ending in _D/,
     ],
     ['an unknown key', () => talk('me3.t.talk', '    voice: true\n'), /unknown key voice/],
+    [
+      'an unknown stage',
+      () =>
+        talk('me3.t.talk', '', (y) =>
+          y.replace('start_like: r2_dlg', 'start_like: r2_dlg\n      stage: walk'),
+        ),
+      /host stage must be copy or owner/,
+    ],
   ];
   for (const [what, file, msg] of refused) {
     test(`refuses ${what}`, () => {

@@ -469,3 +469,16 @@ the save dumps.
     - **For step 5:** the spec's paths are under BioGame, so the tool now takes the game
       dir and an output folder. It copies the template's face sets, and replies have a
       `type`.
+- 2026-11-22: **step 5 done.** `add-conversation <ME3 game dir> <spec> <out dir>` builds
+  the compiled spec.
+    - **Read-back:** it checks each node's struct and links, its line, length and bool,
+      and the start branch against the spec.
+    - **Comparison:** it compares the copy with Leviathan's file export by export, and
+      fails on anything removed or changed outside the splice. Tali's build adds 65
+      exports and 10 imports. It changes only 847's check, the `Tali` sequence and the
+      shader cache.
+    - **Face sets:** they now come from the template conversation.
+    - **Staging:** the probes showed `stage: copy` (R2's bindings) walks Shepard to R2's
+      mark by the drive core while Tali stays at her console. `stage: owner` binds only
+      Tali and is untested in game. It's a change-set option (`host: stage`), to be chosen
+      in step 7's plan.

@@ -17,6 +17,8 @@
  *           sequence: Tali
  *           after: {conditional: 847, output: 'False'}
  *           start_like: norhen_tali_relationship2_d_dlg
+ *           stage: copy                 # optional: copy (start_like's speakers, stage and
+ *                                       # marks) or owner (only its owner)
  *
  * - The storylet requires exactly one mod-owned condition: the check spliced onto the host's
  *   conditional output. It is compiled with the change set's conditions.
@@ -44,6 +46,7 @@ export interface ConversationHost {
   readonly after: number;
   readonly output: string;
   readonly startLike: string;
+  readonly stage: 'copy' | 'owner';
 }
 
 /** The spec `GameDataExport add-conversation` reads (see me-gamedata-export's README). */
@@ -58,6 +61,7 @@ export interface ConversationSpec {
   readonly after: number;
   readonly afterOutput: string;
   readonly startLike: string;
+  readonly stage: 'copy' | 'owner';
   readonly conditional: number;
   readonly played: number;
   readonly diagnostics: {
@@ -151,9 +155,13 @@ function hostOf(raw: unknown, at: string): ConversationHost {
   if (!isMap(raw)) throw new CompileError(`${at}: host must be a mapping`);
   keysOnly(
     raw,
-    ['level', 'template', 'conversation', 'sequence', 'after', 'start_like'],
+    ['level', 'template', 'conversation', 'sequence', 'after', 'start_like', 'stage'],
     `${at}: host`,
   );
+  const stage = raw['stage'] ?? 'copy';
+  if (stage !== 'copy' && stage !== 'owner') {
+    throw new CompileError(`${at}: host stage must be copy or owner`);
+  }
   const after = raw['after'];
   if (!isMap(after)) throw new CompileError(`${at}: host after must be {conditional, output}`);
   keysOnly(after, ['conditional', 'output'], `${at}: host after`);
@@ -165,6 +173,7 @@ function hostOf(raw: unknown, at: string): ConversationHost {
     after       : intOf(after, 'conditional', `${at}: host after`),
     output      : strOf(after, 'output', `${at}: host after`),
     startLike   : strOf(raw, 'start_like', `${at}: host`),
+    stage,
   };
 }
 
@@ -376,6 +385,7 @@ function buildSpec(
     after               : o.host.after,
     afterOutput         : o.host.output,
     startLike           : o.host.startLike,
+    stage               : o.host.stage,
     conditional         : o.conditional,
     played              : o.played,
     diagnostics         : o.diagnostics,
