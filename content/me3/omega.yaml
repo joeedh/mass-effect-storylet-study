@@ -1,0 +1,385 @@
+# The Omega DLC (docs/plans/2026-11-23-omega.md). After meeting Aria in Purgatory, her message
+# and a meeting at the Citadel's docks open her fleet on the galaxy map. The trip to Omega runs
+# straight through once it starts: the way in, Aria's bunker, the Talons, the bunker again, the
+# reactor, then Afterlife. So every beat after the way in is auto, at priority 10, and nothing
+# else runs until the DLC ends. The bunker is a hub (Is Hub; its completion order is cleared on
+# exit), so only the four missions take the me3.mission trait.
+#
+# Aria's score (Aria_Path_Redem_Venge) is nudged by about a dozen paragon and renegade lines
+# across the DLC. They are approximated by Shepard's style, at the largest nudge each
+# conversation allows; the reactor and the ending are modelled as the game's own choices.
+game: me3
+area: me3.omega
+
+conditions:
+  me3.omega.time_for_message:
+    ref: me3.cond.2916
+    path: 'me3:DLC_EXP_Pack002.Global.Emails.time_for_message_02'
+    code: 'me3.int.10782 == 0 && me3.int.10213 != 0 && me3.bool.20102 == true'
+    doc: >-
+      After Palaven, once Shepard has met Aria. No call site is recorded: the message system
+      reads it.
+  me3.omega.dock_open:
+    ref: me3.cond.3078
+    path: 'me3:DLC_Shared.DLC.ShowOmegaCitDockOption'
+    code: 'me3.bool.22982 == true && me3.bool.22968 == false && me3.int.10782 >= 2'
+    doc: The galaxy map offers the Citadel's dock once Aria's message is read.
+  me3.omega.fleet_visible:
+    ref: me3.cond.3071
+    path: 'me3:DLC_EXP_Pack002.Omg000.IsAriaFleetVisibleInGM'
+    code: 'me3.bool.22967 == true && me3.bool.23482 == false'
+    doc: Aria's fleet is on the galaxy map from the dock meeting until the DLC ends.
+  me3.omega.time_for_bunker_1:
+    ref: me3.cond.2768
+    path: 'me3:DLC_EXP_Pack002.OmgHub.TactRoom.time_for_omg001_debrief'
+    code: 'me3.int.10747 != 0 && me3.bool.22819 == false'
+  me3.omega.talons_open:
+    ref: me3.cond.2781
+    path: 'me3:DLC_EXP_Pack002.OmgHub.Misc.time_for_guard02a_allow'
+    code: '(me3.bool.22824 == true && me3.int.10748 == 0 )'
+  me3.omega.time_for_bunker_2:
+    ref: me3.cond.2771
+    path: 'me3:DLC_EXP_Pack002.OmgHub.TactRoom.time_for_omg003_brief'
+    code: 'me3.int.10748 != 0 && me3.bool.22825 == false'
+  me3.omega.reactor_open:
+    ref: me3.cond.2800
+    path: 'me3:DLC_EXP_Pack002.OmgHub.Misc.time_for_guard003_allow'
+    code: '( me3.int.10748 != 0 && me3.bool.22825 == true )'
+  me3.omega.path_redemption:
+    ref: me3.cond.3138
+    path: 'me3:DLC_EXP_Pack002.Global.Game_Progress.Path_Redemption'
+    code: 'me3.int.10796 <= -6'
+  me3.omega.path_revenge:
+    ref: me3.cond.3139
+    path: 'me3:DLC_EXP_Pack002.Global.Game_Progress.Path_Revenge'
+    code: 'me3.int.10796 >= 5'
+  me3.omega.time_for_letter_redemption:
+    ref: me3.cond.3424
+    path: 'me3:DLC_EXP_Pack002.Global.Emails.time_for_message_03'
+    code: 'me3.int.10870 == 0 && me3.int.10751 != 0 && me3.int.10796 <= -6'
+  me3.omega.time_for_letter_vengeance:
+    ref: me3.cond.3425
+    path: 'me3:DLC_EXP_Pack002.Global.Emails.time_for_message_04'
+    code: 'me3.int.10869 == 0 && me3.int.10751 != 0 && me3.int.10796 >= 5'
+
+vars:
+  me3.omega.installed:
+    ref: me3.bool.22982
+    path: 'me3:DLC_Shared.DLC.DLC_EXP_Pack002_Downloaded'
+    default: true
+    doc: >-
+      The model assumes the DLC is installed. The game sets this when it mounts the DLC, so
+      it is never written here, and `storylet plotstate` patches the default.
+  me3.omega.message:
+    ref: me3.int.10782
+    path: 'me3:DLC_EXP_Pack002.Global.Emails.email_02'
+    doc: Aria's message. The message system sets it, 2 once read; no transition does.
+  me3.omega.mission_accepted:
+    { ref: me3.bool.22968, path: 'me3:DLC_EXP_Pack002.Omg000.OmgMissionAccepted' }
+  me3.omega.dock_done:
+    { ref: me3.bool.22967, path: 'me3:DLC_EXP_Pack002.Omg000.CitadelIntroCompleted' }
+  me3.omega.bunker_1_debriefed:
+    ref: me3.bool.22819
+    path: 'me3:DLC_EXP_Pack002.OmgHub.TactRoom.had_omg001_mission_debrief'
+  me3.omega.talons_briefed:
+    ref: me3.bool.22824
+    path: 'me3:DLC_EXP_Pack002.OmgHub.TactRoom.had_omg02a2b_mission_brief'
+  me3.omega.reactor_briefed:
+    ref: me3.bool.22825
+    path: 'me3:DLC_EXP_Pack002.OmgHub.TactRoom.had_omg003_mission_brief'
+  me3.omega.bunker_2_debriefed:
+    ref: me3.bool.22843
+    path: 'me3:DLC_EXP_Pack002.OmgHub.TactRoom.had_omgCom_mission_debrief'
+  me3.omega.aria_score:
+    ref: me3.int.10796
+    path: 'me3:DLC_EXP_Pack002.Global.Game_Progress.Aria_Path_Redem_Venge'
+    doc: Aria's path. Redemption lowers it, vengeance raises it.
+  me3.omega.heard_petrovsky_out:
+    { ref: me3.bool.23151, path: 'me3:DLC_EXP_Pack002.Omg003.Writing.Let_All_3_INTs_Pass' }
+  me3.omega.cut_petrovsky_off:
+    { ref: me3.bool.23153, path: 'me3:DLC_EXP_Pack002.Omg003.Writing.Let_1_INT_Pass' }
+  me3.omega.shepard_killed_petrovsky:
+    ref: me3.bool.23995
+    path: 'me3:DLC_EXP_Pack002.Omg004.Writing.General_Killed.Shep_Killed_General'
+  me3.omega.aria_killed_petrovsky:
+    ref: me3.bool.23996
+    path: 'me3:DLC_EXP_Pack002.Omg004.Writing.General_Killed.Aria_Killed_General'
+  me3.omega.complete:
+    ref: me3.bool.23482
+    path: 'me3:DLC_EXP_Pack002.Global.Game_Progress.OmegaDLCComplete'
+    doc: Read by the galaxy map's fleet marker (3071) and the Normandy cabin.
+  me3.omega.complete_for_aria:
+    ref: me3.bool.20100
+    path: 'me3:Citadel.CitHub.Aria_Intro.omega_dlc_complete'
+    doc: The base game's copy, read by four replies of Aria's repeat conversation in Purgatory.
+  me3.omega.letter_redemption:
+    { ref: me3.int.10870, path: 'me3:DLC_EXP_Pack002.Global.Emails.email_03' }
+  me3.omega.letter_vengeance:
+    { ref: me3.int.10869, path: 'me3:DLC_EXP_Pack002.Global.Emails.email_04' }
+  me3.order.{code}:
+    foreach:
+      - { code: Omg001, ref: me3.int.10747 }
+      - { code: Omg02a, ref: me3.int.10748 }
+      - { code: Omg003, ref: me3.int.10750 }
+      - { code: Omg004, ref: me3.int.10751 }
+    ref: '{ref}'
+    path: 'me3:DLC_EXP_Pack002.Global.Game_Progress.Mission_Completion_Order.{code}'
+  story.me3.asset.omega_{name}:
+    foreach: [{ name: eezo_hoard }, { name: raiding_fleet }, { name: petrovsky }]
+    type: int
+    tags: [war_asset]
+    doc: >-
+      Omega's war assets, awarded by the ending's GAW Kismet. The values approximate the
+      game's, which are in a 2DA table.
+
+storylets:
+  - id: me3.omega.message
+    title: "Normandy: Aria's message"
+    trigger: player
+    summary: Aria asks Shepard to meet her at the Citadel's docks about taking Omega back.
+    requires: 'me3.omega.time_for_message && !me3.cronos.done'
+    effects: ['me3.omega.message = 2']
+    notes: >-
+      Gated by the lifted time_for_message_02 (2916), which needs Aria met in Purgatory. If
+      Shepard hasn't met her, the game sends a different message (time_for_message_01, 2915)
+      and holds the DLC until they meet (ShouldTalkToAriaFirst, 3403); the model has no
+      Omega before the meeting instead. Set_Email_Read_True (6118) has no recorded caller.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack002.Global.Emails']
+
+  - id: me3.omega.dock
+    title: "Citadel: Aria's offer"
+    trigger: player
+    summary: >-
+      At the docks, Aria asks Shepard to help her retake Omega from Cerberus. Shepard agrees,
+      and her fleet's rendezvous goes on the galaxy map.
+    requires: 'me3.omega.dock_open && !me3.cronos.done'
+    effects:
+      - 'me3.omega.mission_accepted = true'
+      - 'me3.omega.dock_done = true'
+      - "me3.omega.aria_score += story.shepard.style == 'paragon' ? -1 : (story.shepard.style == 'renegade' ? 1 : 0)"
+    transitions: [me3.trans.5115]
+    notes: >-
+      Gated by the lifted ShowOmegaCitDockOption (3078). The lieutenant's conversation runs
+      5115, and Kismet in BioD_Omg000_CitDock sets CitadelIntroCompleted. The score change
+      approximates Aria's paragon and renegade lines here (1 either way) by Shepard's style.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack002.Omg000']
+
+  - id: me3.omega.way_in
+    title: "Omega: Aria's return"
+    trigger: player
+    traits: [{ me3.mission: { code: Omg001 } }]
+    summary: >-
+      Aria's fleet reaches Omega, and Shepard and Aria fight their way onto the station. They
+      meet Nyreen Kandros, the turian who leads the Talons, a gang resisting Cerberus.
+    requires: 'me3.omega.fleet_visible && !me3.cronos.done'
+    effects:
+      - "me3.omega.aria_score += story.shepard.style == 'paragon' ? -1 : (story.shepard.style == 'renegade' ? 1 : 0)"
+    notes: >-
+      Gated by the lifted IsAriaFleetVisibleInGM (3071). From here the DLC runs straight
+      through: the hub's only exits lead to the next mission. The hangar has an early exit
+      (SFXPointOfInterest_12, which runs LeaveMission); the model treats the mission as
+      starting after it. The score change approximates Nyreen's talk (1 either way).
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack002.Omg001']
+
+  - id: me3.omega.bunker_1
+    title: "Omega: Aria's bunker"
+    trigger: auto
+    priority: 10
+    summary: >-
+      In Aria's hidden bunker, she, Nyreen and Shepard take stock, and plan to bring the
+      Talons into the fight.
+    requires: 'me3.omega.time_for_bunker_1 && !me3.cronos.done'
+    effects:
+      - 'me3.omega.bunker_1_debriefed = true'
+      - 'me3.omega.talons_briefed = true'
+      - "me3.omega.aria_score += story.shepard.style == 'paragon' ? -5 : (story.shepard.style == 'renegade' ? 5 : 0)"
+    transitions: [me3.trans.4946, me3.trans.4956]
+    notes: >-
+      Gated by the lifted time_for_omg001_debrief (2768). BioD_OmgHub_100Debrief001 runs
+      4946, and the hub's Streaming_States runs 4956. The score change approximates the
+      visit's paragon and renegade lines (5 either way: 4 in Aria's intro, 1 in the command
+      room).
+    tags: [side, dlc]
+
+  - id: me3.omega.talons
+    title: 'Omega: the Talons'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Omg02a } }]
+    summary: >-
+      Shepard and Aria fight through to the Talons' base with Nyreen, and the Talons join
+      Aria's side.
+    requires: 'me3.omega.talons_open && !me3.cronos.done'
+    effects:
+      - "me3.omega.aria_score += story.shepard.style == 'paragon' ? -4 : (story.shepard.style == 'renegade' ? 4 : 0)"
+    notes: >-
+      Gated by the lifted time_for_guard02a_allow (2781). The score change approximates the
+      mission's four conversations with paragon and renegade lines (1 each).
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack002.Omg02a']
+
+  - id: me3.omega.bunker_2
+    title: 'Omega: back at the bunker'
+    trigger: auto
+    priority: 10
+    summary: >-
+      Back in the bunker, Aria plans the next blow: shutting down the reactor that powers
+      Cerberus's hold on the station.
+    requires: 'me3.omega.time_for_bunker_2 && !me3.cronos.done'
+    effects:
+      - 'me3.omega.bunker_2_debriefed = true'
+      - 'me3.omega.reactor_briefed = true'
+      - "me3.omega.aria_score += story.shepard.style == 'paragon' ? -2 : (story.shepard.style == 'renegade' ? 2 : 0)"
+    transitions: [me3.trans.4964]
+    notes: >-
+      Gated by the lifted time_for_omg003_brief (2771). BioD_OmgHub_100DebriefCom runs 4964,
+      and Kismet in BioD_OmgHub_210TacRoom_Conv sets the briefing flag (its transition 4955
+      has no recorded caller). The score change approximates the visit's two lines (1
+      each).
+    tags: [side, dlc]
+
+  - id: me3.omega.reactor
+    title: 'Omega: the reactor'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Omg003 } }]
+    summary: >-
+      At the reactor, Petrovsky warns that shutting it down will kill thousands who depend on
+      its power for life support. Aria wants it shut down regardless; Nyreen urges Shepard to
+      reroute the power instead, which takes time while Petrovsky keeps talking.
+    requires: 'me3.omega.reactor_open && me3.order.Omg003 == 0 && !me3.cronos.done'
+    effects:
+      - "me3.omega.aria_score += story.shepard.style == 'paragon' ? -2 : (story.shepard.style == 'renegade' ? 2 : 0)"
+    choices:
+      - {
+          id: shut_down,
+          label: Shut the reactor down,
+          effects: ['me3.omega.aria_score += 3'],
+          transitions: [me3.trans.5932],
+        }
+      - {
+          id: cut_off,
+          label: Reroute the power and cut Petrovsky off,
+          effects: ['me3.omega.cut_petrovsky_off = true', 'me3.omega.aria_score += 2'],
+          transitions: [me3.trans.5287, me3.trans.5687],
+        }
+      - {
+          id: hear_out,
+          label: Reroute the power and hear Petrovsky out,
+          effects: ['me3.omega.heard_petrovsky_out = true', 'me3.omega.aria_score += -3'],
+          transitions: [me3.trans.5285, me3.trans.5931],
+        }
+    notes: >-
+      Gated by the lifted time_for_guard003_allow (2800) and the mission's own order int.
+      omg003_generator_general_m_dlg: shutting down is reply 30, the first interrupt reply
+      27, hearing him out reply 20. Not modelled: a later interrupt (5286, +1), and an
+      Engineer's faster fix (5876, no score change). Only the aftermath conversation reads
+      the flags. The storylet's score change approximates the aftermath's and Afterlife's
+      intro's lines (1 each), applied here because Afterlife's choices read the score as it
+      stands before its own effects.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack002.Omg003']
+
+  - id: me3.omega.afterlife
+    title: 'Omega: Afterlife'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Omg004 } }]
+    summary: >-
+      The push to retake Afterlife costs Nyreen her life: she dies holding off Cerberus's
+      adjutants. Shepard and Aria take the club back, and Petrovsky surrenders. On the
+      redemption path, his fate is Shepard's call; otherwise Aria goes for him, and only
+      Shepard talking her down saves him.
+    requires: 'me3.order.Omg003 != 0 && me3.order.Omg004 == 0 && !me3.cronos.done'
+    choices:
+      - { id: alliance, label: Hand Petrovsky over to the Alliance }
+      - {
+          id: shepard_shoots,
+          label: Shoot Petrovsky,
+          requires: 'me3.omega.path_redemption',
+          effects: ['me3.omega.shepard_killed_petrovsky = true'],
+          transitions: [me3.trans.6192],
+        }
+      - {
+          id: aria_kills,
+          label: Let Aria kill him,
+          requires: '!me3.omega.path_redemption',
+          effects: ['me3.omega.aria_killed_petrovsky = true'],
+          transitions: [me3.trans.6193],
+        }
+    notes: >-
+      Omg003 leads straight into Omg004: the hub has no phase after the reactor.
+      omg004_area6_after1_m_dlg checks Path_Redemption (3138) first. On it, Shepard can hand
+      Petrovsky over or, after a renegade interrupt, shoot him (6192). Off it, Aria kills him
+      (6193) unless Shepard takes two paragon interrupts. Nyreen's death has no alternative
+      (Omg004_NyreenSacrificed).
+    tags: [side, dlc, death]
+    evidence: ['me3:DLC_EXP_Pack002.Omg004']
+
+  - id: me3.omega.verdict
+    title: "Omega: Aria's terms"
+    trigger: auto
+    priority: 10
+    summary: >-
+      With Omega back in her hands, Shepard tells Aria how she ought to rule it. Omega's
+      eezo reserves and Aria's raiding fleet join the war, and so does Petrovsky's
+      knowledge, alive or dead.
+    requires: 'me3.order.Omg004 != 0 && !me3.omega.complete && !me3.cronos.done'
+    effects:
+      - 'me3.omega.complete = true'
+      - 'me3.omega.complete_for_aria = true'
+      - 'story.me3.asset.omega_eezo_hoard = 50'
+      - 'story.me3.asset.omega_raiding_fleet = 75'
+      - 'story.me3.asset.omega_petrovsky = me3.omega.shepard_killed_petrovsky || me3.omega.aria_killed_petrovsky ? 25 : 75'
+    transitions: [me3.trans.2373]
+    choices:
+      - {
+          id: change,
+          label: Tell her to change her ways,
+          requires: 'me3.omega.shepard_killed_petrovsky || (!me3.omega.path_redemption && !me3.omega.path_revenge)',
+          effects: ['me3.omega.aria_score += -24'],
+          transitions: [me3.trans.6018],
+        }
+      - {
+          id: her_way,
+          label: Tell her to run it as she likes,
+          requires: 'me3.omega.shepard_killed_petrovsky',
+          effects: ['me3.omega.aria_score += 24'],
+          transitions: [me3.trans.6017],
+        }
+      - { id: no_change, label: Leave it, requires: '!me3.omega.shepard_killed_petrovsky' }
+    notes: >-
+      The end of omg004_area6_after1_m_dlg, after Petrovsky's fate. After Shepard shoots him,
+      one of the two lines (6018, 6017) must be chosen. On the redemption path with
+      Petrovsky handed over, and wherever Path_Revenge holds, the score doesn't change; off
+      both paths, Shepard may say 6018's line or one that changes nothing. Kismet in
+      BioD_Omg004_950Ending sets OmegaDLCComplete and runs 2373, and its GAW sequence awards
+      the eezo hoard, the raiding fleet, and Petrovsky's asset by whether General_Killed
+      (either substate) holds. Asset values approximate the game's.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack002.Global.Game_Progress']
+
+  - id: me3.omega.letter_redemption
+    title: "Normandy: Aria's letter (redemption)"
+    trigger: player
+    summary: Aria writes to Shepard after Omega, in the spirit of the redemption path.
+    requires: 'me3.omega.time_for_letter_redemption && !me3.cronos.done'
+    effects: ['me3.omega.letter_redemption = 2']
+    notes: >-
+      Gated by the lifted time_for_message_03 (3424); the message system sets the int. A
+      third message two missions later (time_for_message_05, 3426) isn't modelled.
+    tags: [side, dlc]
+
+  - id: me3.omega.letter_vengeance
+    title: "Normandy: Aria's letter (vengeance)"
+    trigger: player
+    summary: Aria writes to Shepard after Omega, in the spirit of the vengeance path.
+    requires: 'me3.omega.time_for_letter_vengeance && !me3.cronos.done'
+    effects: ['me3.omega.letter_vengeance = 2']
+    notes: >-
+      Gated by the lifted time_for_message_04 (3425); the message system sets the int. A
+      third message two missions later (time_for_message_05, 3426) isn't modelled.
+    tags: [side, dlc]

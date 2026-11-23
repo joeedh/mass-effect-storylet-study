@@ -308,6 +308,20 @@ means file order is deciding.
 - **Fix:** in arithmetic, a literal beside an expression that reads a float is a float
   (`readsFloat` in `src/storylet/compile/tree.ts`).
 
+### `meplot lifted` couldn't read Omega's `Path_Redemption`
+
+- **Symptom:** `meplot lifted` reported "le3's code for 3138 is outside the subset" for
+  Omega's `Path_Redemption` (`<= -6`), and the same for 3424, and exited with an error.
+- **Found by:** `meplot gamecode me3.cond.3138` showed `(plot.ints[10796] <= ())`. The
+  bytes end in an int expression with op 1 over the literal 6.
+- **Cause:** the game writes a negative constant as op 1 (negation) over a positive
+  literal. Legendary Explorer's decompiler knows only addition among int expressions and
+  prints any other as `()`. 35 LE3 conditionals have one, all in the Omega and Citadel
+  DLC; `docs/gamedata.md` had listed them as a round-trip gap.
+- **Fix:** me-gamedata-export (`71dab90`) writes each as the literal `i-N`, which the
+  content's parser reads. It recompiles to a literal, not the game's negation, so these 35
+  still don't round-trip byte for byte. Re-export after updating the tool.
+
 ### A mod's transition didn't run, though the mod was loaded (LE3)
 
 - **Symptom:** a DLC mod redefined transition 81 (`Set_Currently_Open_True`) in its own

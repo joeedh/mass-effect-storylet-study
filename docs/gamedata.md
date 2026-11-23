@@ -446,11 +446,15 @@ Recompiling each export's decompiled text, with Legendary Explorer `9e3cdfbee`, 
 - **LE1:** all 1,137 conditionals give the game's exact bytes.
 - **LE2:** all 1,699 do.
 - **LE3:** 3,707 of 3,748 do. The other 41 are all in DLC `.cnd` files:
-    - **35 lose an operand:** an int comparison decompiles as `(plot.ints[10796] <= ())`.
+    - **35 compare with a negated literal:** the game negates an int literal (op 1), which
+      Legendary Explorer's decompiler prints as `()`. Since 2026-11-23 the export writes
+      it as `i-6`, so `(plot.ints[10796] <= i-6)`: the same meaning, but it recompiles to
+      a literal, not the game's bytes.
     - **6 don't compile:** the decompiler writes `== false` where its compiler wants
       `== Bool false`.
-- **All 52 conditionals the content lifts** (`ref: meN.cond.*`) are among the exact
-  matches.
+- **The conditionals the content lifts** (`ref: meN.cond.*`) are all exact matches, except
+  two of Omega's (2026-11-23): `Path_Redemption` (3138) and `time_for_message_03` (3424),
+  which compare with a negated literal.
 
 ## Commands
 

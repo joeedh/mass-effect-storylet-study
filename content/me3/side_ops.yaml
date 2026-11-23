@@ -14,7 +14,6 @@ vars:
         { id: hanar },
         { id: volus },
         { id: batarian },
-        { id: omega },
         { id: kirrahe_team },
         { id: fleet_recovery },
       ]
@@ -29,7 +28,6 @@ storylets:
       - { id: hanar, title: 'Citadel: Hanar Diplomat', after: ProCit, value: 75, extra: 'true' }
       - { id: volus, title: 'Citadel: Volus Ambassador', after: ProCit, value: 75, extra: 'true' }
       - { id: batarian, title: 'Citadel: Batarian Codes', after: ProCit, value: 60, extra: 'true' }
-      - { id: omega, title: 'Omega', after: Kro001, value: 150, extra: 'true' }
       - {
           id: kirrahe_team,
           title: "Citadel: Kirrahe's STG team",
