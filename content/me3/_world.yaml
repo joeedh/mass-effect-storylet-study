@@ -127,6 +127,10 @@ conditions:
     ref: me3.cond.172
     path: 'me3:Utility.Henchmen.ME2.Jacob_is_present'
     code: 'me2.bool.196 == false'
+  me3.citadel.time_for_coup_debrief:
+    ref: me3.cond.420
+    path: 'me3:Normandy.War_Room.Cat.Time_for_Cat003_debrief'
+    code: 'me3.int.10184 != 0 && me3.bool.18751 == false'
   me3.cerjcb.open:
     ref: me3.cond.1309
     path: 'me3:Normandy.Light_Characters.Comm.Side_Missions.Open_CerJcb'
@@ -268,6 +272,8 @@ vars:
     { ref: me3.bool.18187, path: 'me3:Cerberus.CerJcb.Writing_States.Jacob_Flavour_Paragon' }
   me3.cerjcb.jacob_renegade:
     { ref: me3.bool.18090, path: 'me3:Cerberus.CerJcb.Writing_States.Jacob_Flavour_Renegade' }
+  me3.citadel.coup_debriefed:
+    { ref: me3.bool.18751, path: 'me3:Normandy.War_Room.Cat.Had_Cat003_Mission_Debrief' }
   me3.citadel.thessia_briefed: { ref: me3.bool.19301, path: 'me3:Citadel.CitHub.Cat002.Got_Quest' }
   me3.normandy.tali.had_r2:
     { ref: me3.bool.19696, path: 'me3:Global.Henchmen.Tali.Normandy.Had_R2' }

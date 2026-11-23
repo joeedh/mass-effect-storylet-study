@@ -251,6 +251,24 @@ storylets:
     notes: The fate conditions (Ashley_is_Dead/Kaiden_Is_Dead) read ME1's Rescued_Kaidan and these shots.
     tags: [cross-game, death]
 
+  - id: me3.citadel.coup_debrief
+    title: "Citadel: Bailey's wrap-up"
+    area: me3.cerberus
+    trigger: auto
+    priority: -1
+    summary: >-
+      Straight after the coup, Shepard and Commander Bailey talk over its aftermath in the
+      embassies.
+    requires: 'me3.citadel.time_for_coup_debrief'
+    effects: ['me3.citadel.coup_debriefed = true']
+    transitions: [me3.trans.1104]
+    notes: >-
+      cat003_wrapup_bailey_d_dlg, from the Cat003_debrief Kismet in BioD_CitHub_Embassy_Cat003,
+      gated by the lifted Time_for_Cat003_debrief (420); it runs transition 1104. Only 420 and Leviathan's Can_Land_Lev001 (2927) read its bool: the
+      lab is closed between Citadel II and this debrief. Priority -1 puts it after the
+      standoff, which becomes available at the same time.
+    evidence: ['me3:Normandy.War_Room.Cat.Had_Cat003_Mission_Debrief']
+
   - id: me3.citadel.wrex_confrontation
     title: Wrex finds out
     area: me3.cerberus

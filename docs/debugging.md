@@ -559,6 +559,15 @@ means file order is deciding.
   them. So a transition that runs doesn't make its plot live. Coverage calls a mission cut
   when its order int has no Kismet reference in a loaded package (`ME3_CUT` in
   `src/storylet/porting.ts`, and its test).
+- A quest plot with a completion order isn't always a mission. LE3's hubs keep one too:
+  Leviathan's lab (`DLC_Shared...Mission_Completion_Order.Lev001`), like the Citadel and
+  the Normandy, is flagged `Is Hub` in its `BioP_*`'s shared
+  `REF_PlaceOnceInPersistent_ME3` sequence. That sequence's `Mark_Mission_Count` stamps
+  the order with `Mission_Count + 1` on every load and never writes `Mission_Count`, and
+  `BioD_Lev001`'s `Rapid_Transit` sets the order back to 0 on exit. Found while planning
+  step 8b: a first reading of `Mark_Mission_Count` took its `ScalarMathUnit` for an
+  increment of `Mission_Count`, but the sum goes to a local. Before giving a plot the
+  `me3.mission` trait, check its `Is Hub` flag.
 - LE3 copies a few values at import, between variables the catalog doesn't link
   (`plot info` lists the rules; type 1 is int, 2 is bool). Childhood, Reputation and the
   player's sex go from the ME1 range (`me3.int.10001`, `10002`, `me3.bool.14639`) and from
