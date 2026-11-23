@@ -51,6 +51,14 @@ conditions:
     path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_post_Mission4_party_huddle'
     code: 'me3.int.10817 == 4'
 
+  me3.citadel_dlc.party_open:
+    ref: me3.cond.3802
+    path: 'me3:DLC_EXP_Pack003.Apartment.Post_Missions.BuySupplies_Phase_Active'
+    code: 'me3.bool.24638 == true && me3.bool.24565 == false'
+    doc: >-
+      The party's first step, buying supplies on the strip, is open: the wrap-up has
+      introduced the party, and nothing has been bought yet.
+
 vars:
   me3.citadel_dlc.installed:
     ref: me3.bool.23778
@@ -110,6 +118,29 @@ vars:
   me3.citadel_dlc.awarded_normandy_repairs:
     ref: me3.bool.24909
     path: 'me3:DLC_EXP_Pack003.Apartment.Post_Missions.Awarded_Normandy_GAW'
+  me3.citadel_dlc.party_supplies_bought:
+    ref: me3.bool.24565
+    path: 'me3:DLC_EXP_Pack003.Apartment.Customization.Store.Party_Item1_Purchased'
+    doc: Set by the strip's store itself; its transition (6874) has no call site.
+  me3.citadel_dlc.party_started:
+    { ref: me3.bool.24250, path: 'me3:DLC_EXP_Pack003.Apartment.Party_GuestList.Start_Party' }
+  me3.citadel_dlc.party_quiet:
+    ref: me3.bool.24408
+    path: 'me3:DLC_EXP_Pack003.Apartment.Party_Phase1.chose_phase1_relaxed'
+  me3.citadel_dlc.party_loud:
+    ref: me3.bool.24410
+    path: 'me3:DLC_EXP_Pack003.Apartment.Party_Phase1.chose_phase1_rowdy'
+  me3.citadel_dlc.party_finished:
+    { ref: me3.bool.24566, path: 'me3:DLC_EXP_Pack003.Apartment.Party_Aftermath.Party_Finished' }
+  me3.citadel_dlc.aftermath_started:
+    ref: me3.bool.24911
+    path: 'me3:DLC_EXP_Pack003.Apartment.Party_Aftermath.Aftermath_Started'
+  me3.citadel_dlc.aftermath_finished:
+    ref: me3.bool.24636
+    path: 'me3:DLC_EXP_Pack003.Apartment.Party_Aftermath.Aftermath_Finished'
+  me3.citadel_dlc.awarded_team_spirit:
+    ref: me3.bool.24910
+    path: 'me3:DLC_EXP_Pack003.Apartment.Post_Missions.Awarded_TeamSpirit_GAW'
   me3.order.{code}:
     foreach:
       - { code: Cit001, ref: me3.int.10809 }
@@ -312,3 +343,44 @@ storylets:
       opens the apartment's exit; the Alliance credits it also pays are not modelled.
     tags: [side, dlc]
     evidence: ['me3:DLC_EXP_Pack003.CitHot']
+
+  - id: me3.citadel_dlc.party
+    title: "Citadel: Shepard's party"
+    trigger: player
+    summary: >-
+      Shepard buys supplies on the strip, invites the crew, past and present, and throws a
+      party at the apartment, which ends with a group photo. The next morning, the crew
+      wakes up to the mess.
+    requires: 'me3.citadel_dlc.party_open && !me3.cronos.done'
+    effects:
+      - 'me3.citadel_dlc.party_supplies_bought = true'
+      - 'me3.citadel_dlc.party_started = true'
+      - 'me3.citadel_dlc.party_finished = true'
+      - 'me3.citadel_dlc.aftermath_started = true'
+      - 'me3.citadel_dlc.awarded_team_spirit = true'
+      - 'story.me3.asset.citadel_team_spirit = 25'
+      - 'me3.citadel_dlc.aftermath_finished = true'
+    transitions: [me3.trans.6471, me3.trans.6875, me3.trans.7223, me3.trans.7222, me3.trans.6984]
+    choices:
+      - {
+          id: quiet,
+          label: Keep the party quiet,
+          effects: ['me3.citadel_dlc.party_quiet = true'],
+          transitions: [me3.trans.6671],
+        }
+      - {
+          id: loud,
+          label: Let the party get loud,
+          effects: ['me3.citadel_dlc.party_loud = true'],
+          transitions: [me3.trans.6670],
+        }
+    notes: >-
+      Gated by the lifted BuySupplies_Phase_Active (3802). The store sets the supplies flag
+      natively; the guest list runs 6471; each phase 3 runs 6875; the aftermath runs 7223,
+      awards GAWAsset_TeamSpirit with 7222, and ends with 6984. The asset's value
+      approximates the game's, which is in a 2DA table. The choice models phase 1 only:
+      phase 1 also has a reply that sets neither flag, and phases 2 and 3 offer their own
+      quiet or loud choices, none read outside the party. Guests, one-on-ones and the
+      goodbye scene afterwards are not modelled.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Apartment.Party_Aftermath']

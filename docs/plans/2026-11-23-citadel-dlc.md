@@ -272,3 +272,17 @@ finding was high.
       1.4% of runs, against 2.0% before; the ending shares move by at most 1.4 points.
     - Validate warns that team spirit is read but never written, until step 3's party
       writes it.
+- 2026-11-23: **step 3 done.** `me3.citadel_dlc.party`, with its condition and eight
+  variables.
+    - **Checks:** the lifted 3802 and the party's seven bound transitions match the
+      game's. Validate is back to its two old warnings. In 20 seeded runs, each run
+      matches the step-2 one until the wrap-up; 18 throw the party, always after the
+      wrap-up and before Cronos.
+    - **Outcomes** (`--start me3`, 500 runs): every run that retakes the Normandy throws
+      the party, 46% quiet and 54% loud. Mean EMS is 3601, against 3559 before the DLC,
+      all in the 2800-3999 band. The Tuchanka bomb goes off in 1.8% of runs, against 2.0%;
+      the ending shares move by at most 1.6 points.
+- 2026-11-23: **steps 4 and 5 done.** Checks after each step, as above; coverage reads ME3
+  at 39 of 39. Records: `README.md` (its counts and roadmap), `docs/debugging.md` (two
+  plot-database surprises: a mission without its own `BioP_`, and debug-only Kismet
+  writes), and the parent plan.
