@@ -12,7 +12,9 @@
  *   ME3 keeps journals in Global.Critpath_Journals/Side_Journals.
  *
  * A quest plot is *bound* when a storylet variable or evidence entry points into its subtree.
- * A *cut* plot (ME3_CUT) is shown but not counted: the game never plays it.
+ * A plot that isn't counted is shown with the reason: *cut* (ME2_CUT, ME3_CUT), when the game
+ * never plays it, or *not a quest* (ME2_NOT_QUESTS), when it sits among the missions but holds
+ * something else.
  */
 import type { Catalog, Element } from '../meplot/catalog.ts';
 import { isPlotVar } from './model.ts';
@@ -67,6 +69,47 @@ export const ME3_CUT: ReadonlyMap<string, string> = new Map([
   ['DLC_EXP_Pack002.Omg02b', 'no level, and its one transition never runs'],
 ]);
 
+/**
+ * ME2 quest plots the game never plays, by path, and why. No element under them is used in a
+ * loaded package except by the plot manager's own tables, and no journal-activating state of
+ * theirs is set by a transition anything calls (tests/porting.test.ts re-derives the list from
+ * the game data). Kasumi's and Zaeed's real missions are in their DLC regions. The triage is in
+ * docs/plans/2026-11-23-me2-loyalty.md.
+ */
+export const ME2_CUT: ReadonlyMap<string, string> = new Map([
+  ['Acquisition_Missions.Thief_Acquisition', 'a rooftop chase for Kasumi; her DLC replaced it'],
+  [
+    'Acquisition_Missions.Veteran_Acquisition',
+    "a journal for Zaeed's recruitment; his DLC replaced it",
+  ],
+  ['Loyalty_Missions.Thief_Loyalty', "Kasumi's loyalty; her DLC replaced it"],
+  ['Loyalty_Missions.Veteran_Loyalty', "Zaeed's loyalty; his DLC replaced it"],
+  ['Legacy_Missions.<Plot>', 'an unnamed journal with no states'],
+  [
+    'Legacy_Missions.DO_NOT_USE_Geth_Acquisition',
+    "an old journal for Legion's recruitment, marked not to use",
+  ],
+]);
+
+/** ME2 plots under the mission regions that aren't quests, by path, and what they are. */
+export const ME2_NOT_QUESTS: ReadonlyMap<string, string> = new Map([
+  [
+    'Act_2.Presidium_Writer_States',
+    "writer states: four conditionals that one of Anderson's conversations reads",
+  ],
+]);
+
+/** ME2's quest plots: the plots directly under the mission regions. */
+export function me2MissionPlots(catalog: Catalog): Element[] {
+  const db = catalog.dbs.get('me2');
+  if (db === undefined) return [];
+  return [...db.elements.values()].filter((el) => {
+    if (el.typeName !== 'Plot' || el.importRegion !== null) return false;
+    const region = db.regionOf(el);
+    return db.elements.get(el.parentEid) === region && ME2_MISSION_REGIONS.has(region.label);
+  });
+}
+
 /** ME3's quest plots, each with the mission code's order int that names it. */
 export function me3MissionPlots(catalog: Catalog): { plot: Element; order: Element }[] {
   const db = catalog.dbs.get('me3');
@@ -104,8 +147,20 @@ export interface PlotCoverage {
   readonly path: string;
   readonly goals: readonly string[];
   readonly boundBy: ReadonlySet<string>;
-  /** Why the game never plays it, for a cut plot. */
-  readonly cut: string | null;
+  /** Why it isn't counted, for a cut plot or one that isn't a quest. */
+  readonly notCounted: NotCounted | null;
+}
+
+export interface NotCounted {
+  readonly kind: 'cut' | 'not a quest';
+  readonly why: string;
+}
+
+function notCounted(game: string, path: string): NotCounted | null {
+  const cut = (game === 'me3' ? ME3_CUT : game === 'me2' ? ME2_CUT : undefined)?.get(path);
+  if (cut !== undefined) return { kind: 'cut', why: cut };
+  const other = game === 'me2' ? ME2_NOT_QUESTS.get(path) : undefined;
+  return other === undefined ? null : { kind: 'not a quest', why: other };
 }
 
 /** Every Plot ancestor (in the owning game's DB) of the element with `ref`. */
@@ -146,6 +201,7 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
       }
     }
   }
+  const me2Plots = new Set(me2MissionPlots(catalog));
   const me3Plots = new Set(me3MissionPlots(catalog).map((m) => m.plot));
   const out = new Map<string, PlotCoverage[]>();
   for (const [game, db] of catalog.dbs) {
@@ -156,10 +212,8 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
         .map((c) => db.elements.get(c)!)
         .filter((c) => c.typeName === 'JournalGoal')
         .map((c) => c.label);
-      const region = db.regionOf(el);
       if (game === 'me2') {
-        const parent = db.elements.get(el.parentEid);
-        if (!(parent === region && ME2_MISSION_REGIONS.has(region.label))) continue;
+        if (!me2Plots.has(el)) continue;
       } else if (game === 'me3') {
         if (!me3Plots.has(el) || el.label.startsWith('MP')) continue;
       } else if (!goals.length) {
@@ -173,8 +227,8 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
         ref : el.ref,
         path: el.path,
         goals,
-        boundBy: touched.get(el.ref) ?? new Set(),
-        cut    : game === 'me3' ? (ME3_CUT.get(el.path) ?? null) : null,
+        boundBy   : touched.get(el.ref) ?? new Set(),
+        notCounted: notCounted(game, el.path),
       });
     }
     out.set(
@@ -188,16 +242,17 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
 export function coverageMarkdown(cov: ReadonlyMap<string, readonly PlotCoverage[]>): string {
   const lines = ['# Porting coverage (quest plots bound by storylets)', ''];
   for (const [game, rows] of cov) {
-    const live = rows.filter((r) => r.cut === null);
+    const live = rows.filter((r) => r.notCounted === null);
     const bound = live.filter((r) => r.boundBy.size).length;
-    const cut = rows.length - live.length;
+    const cut = rows.filter((r) => r.notCounted?.kind === 'cut').length;
+    const other = rows.length - live.length - cut;
     lines.push(
-      `## ${game}: ${bound}/${live.length} quest plots bound${cut ? `, ${cut} cut` : ''}`,
+      `## ${game}: ${bound}/${live.length} quest plots bound${cut ? `, ${cut} cut` : ''}${other ? `, ${other} not a quest` : ''}`,
       '',
     );
     for (const r of rows) {
-      if (r.cut !== null) {
-        lines.push(`- [-] \`${r.path}\`: cut, ${r.cut}`);
+      if (r.notCounted !== null) {
+        lines.push(`- [-] \`${r.path}\`: ${r.notCounted.kind}, ${r.notCounted.why}`);
         continue;
       }
       const mark = r.boundBy.size ? 'x' : ' ';
