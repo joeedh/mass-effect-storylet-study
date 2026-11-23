@@ -582,6 +582,19 @@ means file order is deciding.
   step 8b: a first reading of `Mark_Mission_Count` took its `ScalarMathUnit` for an
   increment of `Mission_Count`, but the sum goes to a local. Before giving a plot the
   `me3.mission` trait, check its `Is Hub` flag.
+- A mission needn't have a `BioP_` of its own, or end the way other missions do. The
+  Citadel DLC's casino (`Cit002`) plays inside `BioP_CitHot`, which also streams the
+  apartment. The place-once sequence stamps `CitHot`'s int, not `Cit002`'s. On leaving,
+  `Leave_Mission_Logic` sets `order.Cit002` to `Mission_Count` with no +1, so it equals
+  `order.Cit001`. `LeaveMission` only fires later, on leaving for the Archives. Found
+  while planning step 8d. Check how each mission's order int is written before giving it
+  the `me3.mission` trait.
+- Kismet writes in debug sequences look like play writes in the export. Found while
+  planning step 8d: a first survey took `Hub_Load_ID`'s 1 and 5 for play values, but they
+  sit in `SetupDebugLoad`. In play, the galaxy map writes 6. Other examples:
+    - Omega's `OMG_Henchmen` score nudges fire only from `SeqEvent_Console`.
+    - `AwardGAWAssetsForLevel` in Cit003 and `BioD_CitHot` sits in `Debug_Commands`.
+      Before counting a write, trace its sequence back to an event that fires in play.
 - LE3 copies a few values at import, between variables the catalog doesn't link
   (`plot info` lists the rules; type 1 is int, 2 is bool). Childhood, Reputation and the
   player's sex go from the ME1 range (`me3.int.10001`, `10002`, `me3.bool.14639`) and from

@@ -364,3 +364,7 @@ them.
   chain of four missions and two bunker visits, with Aria's redemption/vengeance score,
   the reactor, Petrovsky's fate and Aria's terms. ME3 reads 34 of 39. Next in step 8: the
   Citadel DLC, then ME2 and ME1, each with its own plan.
+- 2026-11-23: **step 8d done** (`2026-11-23-citadel-dlc.md`). The Citadel DLC is ported:
+  Hackett's message, the apartment, the four missions and their briefings as one automatic
+  chain, the clone's fall, the wrap-up and the party, with the DLC's two war assets. ME3
+  reads 39 of 39. Next in step 8: ME2 and ME1, each with its own plan.
