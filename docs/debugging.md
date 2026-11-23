@@ -527,6 +527,24 @@ means file order is deciding.
   and skip setters with more than 20 callers: they are general-purpose (LE1's 3649 records
   every dialogue choice, from 147 places). The report counts the skipped ones.
 
+### A romance went unchosen after loyalty missions gained choices
+
+- **Symptom:** after step 8e gave several ME2 loyalty missions choices,
+  `storylet validate` warned
+  `me2.normandy.romance/thane: never chosen in 300 simulated playthroughs`. Nothing about
+  Thane or the romance had changed.
+- **Found by:** `outcomes --start me2 --expr me2.romance.thane` gave 2% before and 0%
+  after over 500 runs, while Thane's loyalty and Shepard's sex were unchanged. With
+  `--uniform`, 5% of runs chose it; `validate --runs 1000` chose it.
+- **Cause:** the coverage-guided policy weights every available storylet-and-choice pair
+  by how rarely it has been taken, so adding choices anywhere changes the order in which
+  storylets fire. The romance storylet fires once, with whichever loyal squadmates are
+  available at that moment, so a romance whose loyalty mission tends to come late can drop
+  below the sampler's reach. Which ordering change did it here wasn't traced.
+- **Fix:** none needed in the content; it is the sampler, not the model. Before chasing a
+  "never chosen" warning that appears after unrelated choices were added, check it with
+  `--uniform` and with more runs.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).
@@ -589,6 +607,13 @@ means file order is deciding.
   `order.Cit001`. `LeaveMission` only fires later, on leaving for the Archives. Found
   while planning step 8d. Check how each mission's order int is written before giving it
   the `me3.mission` trait.
+- ME3 reads some ME2 state that LE2 never sets. Jacob's father's fate
+  (`Leading_Man_Loyalty.Leader_dealt_with` and its substates marooned, arrested and
+  killed, 359-362) is read by Jacob's ME3 mission, but their setters (411-413) have no
+  caller in LE2. LE2 records only `Father_killed` (3728). Likewise `Zaeed_dead` (6261) is
+  read by nine ME3 conditionals and its setter (5952) is never called. Found in step 8e's
+  review. Before binding a variable because a later game reads it, check that something in
+  the earlier game sets it (`meplot uses` on its setter).
 - Kismet writes in debug sequences look like play writes in the export. Found while
   planning step 8d: a first survey took `Hub_Load_ID`'s 1 and 5 for play values, but they
   sit in `SetupDebugLoad`. In play, the galaxy map writes 6. Other examples:

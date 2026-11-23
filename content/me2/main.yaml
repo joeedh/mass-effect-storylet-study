@@ -13,6 +13,15 @@ vars:
   me2.horizon.met_virmire_survivor:
     ref: me2.bool.1849
     path: 'me2:Act_2.Horizon.Writer_States.AshKaiden_TalkedTo'
+  # Kasumi's and Zaeed's recruitments, in their DLC regions.
+  me2.kasumi.acquired: { ref: me2.bool.6584, path: 'me2:DLC_HEN_MT.MT_Acquisition.Kasumi_Acquired' }
+  me2.kasumi.acquired_journal:
+    { ref: me2.bool.6586, path: 'me2:DLC_HEN_MT.MT_Acquisition.Journal.Kasumi_acquired_j' }
+  me2.kasumi.party_journal:
+    { ref: me2.bool.6648, path: 'me2:DLC_HEN_MT.Party.Journals.Attend_Party_j' }
+  me2.zaeed.acquired: { ref: me2.bool.5576, path: 'me2:DLC_HEN_VT.VT_Acquisition.Zaeed_acquired' }
+  me2.zaeed.acquired_journal:
+    { ref: me2.bool.5940, path: 'me2:DLC_HEN_VT.VT_Acquisition.Journal.Zaeed_acquired_j' }
 
 storylets:
   # --- Act 1 -------------------------------------------------------------------------------
@@ -103,16 +112,35 @@ storylets:
     traits: [me2.mission]
     summary: Bounty hunter Zaeed Massani signs on after helping Shepard free Zorya from the Blue Suns.
     requires: 'me2.progress.cr0_done && !me2.squad.zaeed.recruited'
-    effects: ['me2.squad.zaeed.recruited = true', 'me2.progress.party_size += 1']
+    effects:
+      - 'me2.squad.zaeed.recruited = true'
+      - 'me2.progress.party_size += 1'
+      - 'me2.zaeed.acquired = true'
+      - 'me2.zaeed.acquired_journal = true'
+    transitions: [me2.trans.5366]
+    notes: >-
+      Zaeed's DLC recruits him on Omega (zyavtl_zaeed_acq_d_dlg runs 5366). The base game's
+      Veteran_Acquisition plot is cut.
     tags: [dlc]
+    evidence: ['me2:DLC_HEN_VT.VT_Acquisition']
 
   - id: me2.recruit.kasumi
     title: 'Dossier: The Master Thief'
     area: me2.recruit
     summary: Master thief Kasumi Goto joins in exchange for help with a heist.
     requires: 'me2.progress.cr0_done && !me2.squad.kasumi.recruited'
-    effects: ['me2.squad.kasumi.recruited = true', 'me2.progress.party_size += 1']
+    effects:
+      - 'me2.squad.kasumi.recruited = true'
+      - 'me2.progress.party_size += 1'
+      - 'me2.kasumi.acquired = true'
+      - 'me2.kasumi.acquired_journal = true'
+      - 'me2.kasumi.party_journal = true'
+    transitions: [me2.trans.6182]
+    notes: >-
+      Kasumi's DLC recruits her on the Citadel (citmtl_kasumi_acq_d_dlg runs 6182). The base
+      game's Thief_Acquisition plot, a cut rooftop chase, is cut.
     tags: [dlc]
+    evidence: ['me2:DLC_HEN_MT.MT_Acquisition']
 
   # --- Horizon (CR1) --------------------------------------------------------------------------
   - id: me2.crit.horizon_message

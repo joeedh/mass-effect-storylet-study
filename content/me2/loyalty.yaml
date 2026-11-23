@@ -1,6 +1,7 @@
 # ME2 loyalty missions. Each squadmate has the same flag families in the plot DB
-# (Loyalty_Mission_Opened/Done, Is_Loyal) and a lifted Ready_to_open_<Codename> conditional, so
-# the plain missions are one template. Missions whose decisions matter later are written out.
+# (Loyalty_Mission_Opened/Done, Is_Loyal) and a lifted Ready_to_open_<Codename> conditional.
+# Each mission also binds the decision its plot records, and has evidence on its mission plot
+# (docs/plans/2026-11-23-me2-loyalty.md). Kasumi's and Zaeed's missions are in their DLC regions.
 game: me2
 area: me2.loyalty
 
@@ -34,53 +35,262 @@ vars:
       ref: me2.bool.2936,
       path: 'me2:Loyalty_Missions.Tali_Loyalty.Trial_Resolution.Innocent_Intimidate',
     }
-  story.me2.garrus.spared_sidonis: { type: bool }
-  story.me2.kasumi.kept_graybox: { type: bool }
+  me2.mordin.protege_saved:
+    { ref: me2.bool.2678, path: 'me2:Loyalty_Missions.Professor_Loyalty.Protege_Saved' }
+  me2.mordin.protege_dead:
+    { ref: me2.bool.2050, path: 'me2:Loyalty_Missions.Professor_Loyalty.Protege_Dead' }
+  # Garrus: Sidonis killed (a paragon or renegade substate) or walked away.
+  me2.garrus.sidonis_killed:
+    { ref: me2.bool.2264, path: 'me2:Loyalty_Missions.Garrus_Loyalty.Killed_the_Mole' }
+  me2.garrus.sidonis_killed_renegade:
+    { ref: me2.bool.2265, path: 'me2:Loyalty_Missions.Garrus_Loyalty.Killed_the_Mole.Renegade' }
+  me2.garrus.sidonis_killed_paragon:
+    { ref: me2.bool.2266, path: 'me2:Loyalty_Missions.Garrus_Loyalty.Killed_the_Mole.Paragon' }
+  me2.garrus.sidonis_spared:
+    { ref: me2.bool.2267, path: 'me2:Loyalty_Missions.Garrus_Loyalty.Mole_Walked_Away' }
+  me2.jacob.father_killed:
+    ref: me2.bool.3728
+    path: 'me2:Loyalty_Missions.Leading_Man_Loyalty.Misc_conversation_flags.Father_killed'
+  me2.miranda.complete:
+    { ref: me2.bool.1288, path: 'me2:Loyalty_Missions.Vixen_Loyalty.Vixen_Complete' }
+  me2.miranda.met_oriana:
+    { ref: me2.bool.1791, path: 'me2:Loyalty_Missions.Vixen_Loyalty.Meeting_Oriana.Talked_to_Her' }
+  me2.miranda.left_oriana:
+    { ref: me2.bool.1792, path: 'me2:Loyalty_Missions.Vixen_Loyalty.Meeting_Oriana.Left_Her' }
+  me2.miranda.met_oriana_journal:
+    ref: me2.bool.1766
+    path: 'me2:Loyalty_Missions.Vixen_Loyalty.Journals.Meeting_Oriana.Talked_to_Her'
+  me2.miranda.left_oriana_journal:
+    ref: me2.bool.1767
+    path: 'me2:Loyalty_Missions.Vixen_Loyalty.Journals.Meeting_Oriana.Left_Her'
+  me2.jack.survivor_spared:
+    ref: me2.bool.282
+    path: 'me2:Loyalty_Missions.Convict_Loyalty.Spoke_To_Survivor.Survivor_Spared_by_Convict'
+  me2.jack.survivor_killed:
+    ref: me2.bool.281
+    path: 'me2:Loyalty_Missions.Convict_Loyalty.Spoke_To_Survivor.Survivor_Killed_by_Convict'
+  me2.jack.survivor_spared_journal:
+    ref: me2.bool.1378
+    path: 'me2:Loyalty_Missions.Convict_Loyalty.Journal.Convict_Spared_Survivor_j'
+  me2.jack.survivor_killed_journal:
+    ref: me2.bool.1377
+    path: 'me2:Loyalty_Missions.Convict_Loyalty.Journal.Convict_Killed_Survivor_j'
+  me2.thane.loyal_after_mission:
+    { ref: me2.bool.3426, path: 'me2:Loyalty_Missions.Assassin_Loyalty.Assassin_Loyal' }
+  me2.grunt.maw_killed:
+    ref: me2.bool.126
+    path: 'me2:Legacy_Missions.Krogan_Loyalty.ThresherMaw_MawDone.ThresherMaw_MawKilled'
+  me2.grunt.maw_survived:
+    ref: me2.bool.127
+    path: 'me2:Legacy_Missions.Krogan_Loyalty.ThresherMaw_MawDone.ThresherMaw_MawSurvived'
+  me2.achievement.killed_thresher_maw:
+    { ref: me2.bool.5974, path: 'me2:Global.Achievements.KilledThresherMaw' }
+  me2.kasumi.graybox_kept: { ref: me2.bool.6638, path: 'me2:DLC_HEN_MT.Global.Graybox_Kept' }
+  me2.kasumi.graybox_destroyed:
+    { ref: me2.bool.6637, path: 'me2:DLC_HEN_MT.Global.Graybox_Destroyed' }
+  me2.zaeed.saved_workers:
+    ref: me2.bool.5980
+    path: 'me2:DLC_HEN_VT.VT_Loyalty.Save_workers.Burning_Building_saved'
+  me2.zaeed.saved_workers_journal:
+    { ref: me2.bool.6268, path: 'me2:DLC_HEN_VT.VT_Loyalty.Journal.Save_Workers_j' }
+  me2.zaeed.vido_escaped:
+    { ref: me2.bool.6423, path: 'me2:DLC_HEN_VT.VT_Loyalty.Revenge.Vido_Escaped' }
   story.me2.conflict.miranda_jack: { type: enum, values: [resolved, sided_miranda, sided_jack] }
   story.me2.conflict.tali_legion: { type: enum, values: [resolved, sided_tali, sided_legion] }
 
 storylets:
-  - foreach:
-      - {
-          who: miranda,
-          title: 'Miranda: The Prodigal',
-          summary: "Miranda's father is closing in on the twin sister she hid from him. Shepard helps get Oriana and her family to safety.",
-        }
-      - {
-          who: jacob,
-          title: 'Jacob: The Gift of Greatness',
-          summary: "Jacob follows a ten-year-old distress beacon from his father's ship and finds that his father made himself a tyrant over the stranded crew.",
-        }
-      - {
-          who: jack,
-          title: 'Jack: Subject Zero',
-          summary: 'Jack returns to Pragia, the Cerberus facility where she was experimented on as a child, to destroy it.',
-        }
-      - {
-          who: thane,
-          title: 'Thane: Sins of the Father',
-          summary: "Thane's estranged son Kolyat has taken an assassination contract on the Citadel. Shepard and Thane stop him before he kills.",
-        }
-      - {
-          who: grunt,
-          title: 'Grunt: Rite of Passage',
-          summary: 'On Tuchanka, Grunt undergoes the krogan Rite of Passage and is accepted into Clan Urdnot.',
-        }
-      - {
-          who: zaeed,
-          title: 'Zaeed: The Price of Revenge',
-          summary: "Zaeed's vendetta against Vido Santiago, who founded the Blue Suns with him and then betrayed him, threatens a refinery full of workers.",
-        }
-    id: me2.loyalty.{who}
-    title: '{title}'
-    summary: '{summary}'
+  - id: me2.loyalty.miranda
+    title: 'Miranda: The Prodigal'
     traits: [me2.mission]
-    requires: 'me2.loyalty.{who}.ready && !me2.squad.{who}.dead'
+    summary: >-
+      Miranda's father is closing in on the twin sister she hid from him. Shepard helps get
+      Oriana and her family to safety, and Miranda can meet her sister or leave her be.
+    requires: 'me2.loyalty.miranda.ready && !me2.squad.miranda.dead'
     effects:
-      - 'me2.squad.{who}.loyalty_open = true'
-      - 'me2.squad.{who}.loyalty_done = true'
-      - 'me2.squad.{who}.loyal = true'
-    notes: Several of these missions have paragon/renegade variants that keep loyalty; failure paths (Zaeed) are not modeled.
+      - 'me2.squad.miranda.loyalty_open = true'
+      - 'me2.squad.miranda.loyalty_done = true'
+      - 'me2.squad.miranda.loyal = true'
+      - 'me2.miranda.complete = true'
+    transitions: [me2.trans.1139]
+    choices:
+      - {
+          id: meet_oriana,
+          label: Miranda meets Oriana,
+          effects: ['me2.miranda.met_oriana = true', 'me2.miranda.met_oriana_journal = true'],
+          transitions: [me2.trans.1714],
+        }
+      - {
+          id: leave_oriana,
+          label: Miranda leaves her be,
+          effects: ['me2.miranda.left_oriana = true', 'me2.miranda.left_oriana_journal = true'],
+          transitions: [me2.trans.1715],
+        }
+    notes: >-
+      Kismet sets Vixen_Complete (1139) unconditionally. twrvxl_meeting_h_dlg offers both
+      replies with no gate; each transition sets the substate in two families. ME3 reads
+      Vixen_Complete (Me2WasMirandaLoyal, 2039) and Talked_to_Her (messages 86 and 87).
+    tags: [cross-game]
+    evidence: ['me2:Loyalty_Missions.Vixen_Loyalty']
+
+  - id: me2.loyalty.jacob
+    title: 'Jacob: The Gift of Greatness'
+    traits: [me2.mission]
+    summary: >-
+      Jacob follows a ten-year-old distress beacon from his father's ship and finds that his
+      father made himself a tyrant over the stranded crew. His father may not leave the planet
+      alive.
+    requires: 'me2.loyalty.jacob.ready && !me2.squad.jacob.dead'
+    effects:
+      - 'me2.squad.jacob.loyalty_open = true'
+      - 'me2.squad.jacob.loyalty_done = true'
+      - 'me2.squad.jacob.loyal = true'
+    choices:
+      - { id: father_lives, label: His father is left to face justice }
+      - {
+          id: father_killed,
+          label: His father dies,
+          effects: ['me2.jacob.father_killed = true'],
+          transitions: [me2.trans.3873],
+        }
+    notes: >-
+      bchlml_fatherfinal_d_dlg offers three ungated replies; two run Set_Father_killed_True
+      (3873), and the paragon reply doesn't. The plot also has Leader_dealt_with (359) and its
+      substates marooned, arrested and killed (360-362), which Jacob's ME3 mission reads, but
+      LE2 never sets them: their transitions (411-413) have no caller. So they are not bound
+      here, and after an import ME3 sees all three false, as the game does.
+    tags: [cross-game]
+    evidence: ['me2:Loyalty_Missions.Leading_Man_Loyalty']
+
+  - id: me2.loyalty.jack
+    title: 'Jack: Subject Zero'
+    traits: [me2.mission]
+    summary: >-
+      Jack returns to Pragia, the Cerberus facility where she was experimented on as a child,
+      to destroy it. She finds another survivor of the program there, and spares or kills him.
+    requires: 'me2.loyalty.jack.ready && !me2.squad.jack.dead'
+    effects:
+      - 'me2.squad.jack.loyalty_open = true'
+      - 'me2.squad.jack.loyalty_done = true'
+      - 'me2.squad.jack.loyal = true'
+    choices:
+      - {
+          id: spare_survivor,
+          label: Jack spares the survivor,
+          effects: ['me2.jack.survivor_spared = true', 'me2.jack.survivor_spared_journal = true'],
+          transitions: [me2.trans.323],
+        }
+      - {
+          id: kill_survivor,
+          label: Jack kills him,
+          effects: ['me2.jack.survivor_killed = true', 'me2.jack.survivor_killed_journal = true'],
+          transitions: [me2.trans.322],
+        }
+    notes: >-
+      Each outcome has a persuasion-gated line and an ungated one, so neither choice needs a
+      gate. ME3 reads Survivor_Spared_by_Convict (message 46, 1910).
+    tags: [cross-game]
+    evidence: ['me2:Loyalty_Missions.Convict_Loyalty']
+
+  - id: me2.loyalty.thane
+    title: 'Thane: Sins of the Father'
+    traits: [me2.mission]
+    summary: >-
+      Thane's estranged son Kolyat has taken an assassination contract on the Citadel. Shepard
+      and Thane stop him before he kills.
+    requires: 'me2.loyalty.thane.ready && !me2.squad.thane.dead'
+    effects:
+      - 'me2.squad.thane.loyalty_open = true'
+      - 'me2.squad.thane.loyalty_done = true'
+      - 'me2.squad.thane.loyal = true'
+      - 'me2.thane.loyal_after_mission = true'
+    transitions: [me2.trans.3565]
+    notes: >-
+      Assassin_Loyal (3426) is set after the mission, by the Citadel wrap-up conversation
+      (citasl_post_success_h_dlg), which every path reaches. ME3's hospital and embassy
+      conversations read it.
+    tags: [cross-game]
+    evidence: ['me2:Loyalty_Missions.Assassin_Loyalty']
+
+  - id: me2.loyalty.grunt
+    title: 'Grunt: Rite of Passage'
+    traits: [me2.mission]
+    summary: >-
+      On Tuchanka, Grunt undergoes the krogan Rite of Passage, ending against a thresher maw,
+      and is accepted into Clan Urdnot.
+    requires: 'me2.loyalty.grunt.ready && !me2.squad.grunt.dead'
+    effects:
+      - 'me2.squad.grunt.loyalty_open = true'
+      - 'me2.squad.grunt.loyalty_done = true'
+      - 'me2.squad.grunt.loyal = true'
+    choices:
+      - {
+          id: kill_maw,
+          label: Kill the thresher maw,
+          effects: ['me2.grunt.maw_killed = true', 'me2.achievement.killed_thresher_maw = true'],
+          transitions: [me2.trans.174],
+        }
+      - {
+          id: survive_maw,
+          label: Survive until the timer runs out,
+          effects: ['me2.grunt.maw_survived = true'],
+          transitions: [me2.trans.175],
+        }
+    notes: >-
+      The fight's end sets ThresherMaw_MawDone's substate (BioD_KroKgL_104ThresherMaw): the
+      maw's death or the timer. The engine has no combat, so a choice stands in. LE3 reads
+      nothing in this plot. Its region is Legacy_Missions, but it is Grunt's live mission.
+    evidence: ['me2:Legacy_Missions.Krogan_Loyalty']
+
+  - id: me2.loyalty.zaeed
+    title: 'Zaeed: The Price of Revenge'
+    traits: [me2.mission]
+    summary: >-
+      Zaeed's vendetta against Vido Santiago, who founded the Blue Suns with him and then
+      betrayed him, threatens a refinery full of workers. Shepard chases Vido, or saves the
+      workers and lets him escape, which costs Zaeed's loyalty unless Shepard talks him round.
+    requires: 'me2.loyalty.zaeed.ready && !me2.squad.zaeed.dead'
+    effects: ['me2.squad.zaeed.loyalty_open = true', 'me2.squad.zaeed.loyalty_done = true']
+    choices:
+      - {
+          id: chase_vido,
+          label: Chase Vido,
+          effects: ['me2.squad.zaeed.loyal = true'],
+          transitions: [me2.trans.187],
+        }
+      - {
+          id: save_workers_win_over,
+          label: Save the workers and win Zaeed over,
+          requires: "me2.player.persuasive && story.shepard.style != 'renegade'",
+          effects:
+            [
+              'me2.zaeed.saved_workers = true',
+              'me2.zaeed.saved_workers_journal = true',
+              'me2.zaeed.vido_escaped = true',
+              'me2.squad.zaeed.loyal = true',
+            ],
+          transitions: [me2.trans.5654, me2.trans.6059, me2.trans.187],
+        }
+      - {
+          id: save_workers,
+          label: Save the workers,
+          effects:
+            [
+              'me2.zaeed.saved_workers = true',
+              'me2.zaeed.saved_workers_journal = true',
+              'me2.zaeed.vido_escaped = true',
+            ],
+          transitions: [me2.trans.5654, me2.trans.6059],
+        }
+    notes: >-
+      At the gatehouse (zyavtl_makechoice_d_dlg), saving the workers runs 5654. If Shepard
+      didn't, zyavtl_vido_revenge_d_dlg makes Zaeed loyal (187) unconditionally. If Shepard
+      did, Vido escapes (6059, zyavtl_vido_escapes_d_dlg), and Zaeed is loyal only through a
+      reply gated by Charm_Max (402); the gate is approximated by me2.player.persuasive and a
+      style that isn't renegade, as Tali's charm option is. Left out: a post-game reply that
+      leaves Zaeed to die (Can_Leave_Zaeed, 1640), and Zaeed_dead (6261), which ME3 reads but
+      LE2 never sets. ME3's Underbelly conversation with Zaeed reads Vido_Escaped.
+    tags: [dlc, cross-game]
+    evidence: ['me2:DLC_HEN_VT.VT_Loyalty']
 
   - id: me2.loyalty.mordin
     title: 'Mordin: Old Blood'
@@ -95,17 +305,33 @@ storylets:
       ]
     choices:
       - {
-          id: keep_data,
-          label: Save Maelon's data,
-          effects: ['me2.mordin.saved_data = true'],
-          transitions: [me2.trans.2708],
+          id: spare_keep_data,
+          label: Spare Maelon and save his data,
+          effects: ['me2.mordin.protege_saved = true', 'me2.mordin.saved_data = true'],
+          transitions: [me2.trans.2709, me2.trans.2708],
         }
       - {
-          id: destroy_data,
-          label: Destroy it,
-          effects: ['me2.mordin.destroyed_data = true'],
-          transitions: [me2.trans.2707],
+          id: spare_destroy_data,
+          label: Spare Maelon and destroy his data,
+          effects: ['me2.mordin.protege_saved = true', 'me2.mordin.destroyed_data = true'],
+          transitions: [me2.trans.2709, me2.trans.2707],
         }
+      - {
+          id: kill_keep_data,
+          label: Kill Maelon and save his data,
+          effects: ['me2.mordin.protege_dead = true', 'me2.mordin.saved_data = true'],
+          transitions: [me2.trans.5068, me2.trans.2708],
+        }
+      - {
+          id: kill_destroy_data,
+          label: Kill Maelon and destroy his data,
+          effects: ['me2.mordin.protege_dead = true', 'me2.mordin.destroyed_data = true'],
+          transitions: [me2.trans.5068, me2.trans.2707],
+        }
+    notes: >-
+      kroprl_protege_d_dlg asks two ungated questions in turn: Maelon's fate (spared, 2709,
+      or killed, 5068), then his data. ME3 reads Protege_Saved (message 69 and Mordin's
+      conversations) and the data.
     tags: [cross-game]
 
   - id: me2.loyalty.garrus
@@ -123,9 +349,27 @@ storylets:
       - {
           id: spare_sidonis,
           label: Talk Garrus down,
-          effects: ['story.me2.garrus.spared_sidonis = true'],
+          effects: ['me2.garrus.sidonis_spared = true'],
+          transitions: [me2.trans.2231],
         }
-      - { id: let_garrus_shoot, label: Let him take the shot }
+      - {
+          id: hear_sidonis_out,
+          label: Hear Sidonis out; Garrus shoots anyway,
+          effects: ['me2.garrus.sidonis_killed = true', 'me2.garrus.sidonis_killed_paragon = true'],
+          transitions: [me2.trans.2230],
+        }
+      - {
+          id: let_garrus_shoot,
+          label: Step aside and let him take the shot,
+          effects:
+            ['me2.garrus.sidonis_killed = true', 'me2.garrus.sidonis_killed_renegade = true'],
+          transitions: [me2.trans.2229],
+        }
+    notes: >-
+      citgrl_mole_d_dlg. Garrus is loyal from reaching Harkin (181), before this, so every
+      branch keeps it. Talking him down needs Garrus_spilled_guts (2647), set when he tells his
+      story in the shuttle earlier in the mission; the model folds that in.
+    evidence: ['me2:Loyalty_Missions.Garrus_Loyalty']
 
   - id: me2.loyalty.kasumi
     title: 'Kasumi: Stealing Memory'
@@ -142,9 +386,20 @@ storylets:
       - {
           id: keep_graybox,
           label: She keeps the memories,
-          effects: ['story.me2.kasumi.kept_graybox = true'],
+          effects: ['me2.kasumi.graybox_kept = true'],
+          transitions: [me2.trans.6240],
         }
-      - { id: destroy_graybox, label: Destroy the graybox }
+      - {
+          id: destroy_graybox,
+          label: Destroy the graybox,
+          effects: ['me2.kasumi.graybox_destroyed = true'],
+          transitions: [me2.trans.6239],
+        }
+    notes: >-
+      Both choices are ungated, and loyalty (180) is unconditional. ME3's Citadel hanar-plot
+      conversations read the graybox.
+    tags: [dlc, cross-game]
+    evidence: ['me2:DLC_HEN_MT.Global']
 
   - id: me2.loyalty.legion
     title: 'Legion: A House Divided'

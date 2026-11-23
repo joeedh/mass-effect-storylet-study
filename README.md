@@ -71,10 +71,10 @@ pnpm storylet compile changes/wrex-confrontation-marked.yaml   # one that change
 | ME2  | 67: ME1 import + Genesis, recruitment, loyalty, crit path, the rule-driven suicide mission, LotSB, Arrival                                | v2    |
 | ME3  | 73: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel | v3    |
 
-Across the trilogy: 181 storylets bound to 392 plot variables, 91 conditionals lifted
+Across the trilogy: 181 storylets bound to 422 plot variables, 91 conditionals lifted
 verbatim from the plot databases (mission gating, crew survival, cross-game fates, the
-Tuchanka bomb timer, the Illusive Man persuasion formula), 177 storylets, choices and
-outcomes bound to the game transitions that make their effects, and 54 documented
+Tuchanka bomb timer, the Illusive Man persuasion formula), 198 storylets, choices and
+outcomes bound to the game transitions that make their effects, and 52 documented
 `story.*` variables for state the plot tables don't hold or that hasn't been located yet.
 
 ## Docs
@@ -94,14 +94,15 @@ outcomes bound to the game transitions that make their effects, and 54 documente
 
 ## Roadmap
 
-- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 22/54, ME3 39/39
-  (`pnpm storylet coverage`). ME1's count includes many small side quests. ME3's counts
-  the Leviathan, Omega and Citadel DLC missions (14 of the 39, all bound), and leaves out
-  7 cut plots the game never plays. ME2 and ME1 are next, then side quests, N7 missions,
-  ME3 romances and the Citadel DLC's hangouts. They are mostly content work on the
-  existing schema.
-- **Close the `story.*` gaps.** Shiala, Fist, Sidonis, Kasumi's graybox, Shepard's sex in
-  ME1. Look for later-game conditionals that read them, as was done for Legion and Mordin.
+- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 28/47, ME3 39/39
+  (`pnpm storylet coverage`). ME1's count includes many small side quests. ME2's leaves
+  out 6 cut plots and one that isn't a quest; its 19 N7 assignments are what remain. ME3's
+  counts the Leviathan, Omega and Citadel DLC missions (14 of the 39, all bound), and
+  leaves out 7 cut plots the game never plays. ME2's N7s and ME1 are next, then side
+  quests, ME3's N7 missions and romances, and the Citadel DLC's hangouts. They are mostly
+  content work on the existing schema.
+- **Close the `story.*` gaps.** Shiala, Fist, Shepard's sex in ME1. Look for later-game
+  conditionals that read them, as was done for Legion and Mordin.
 - **Who calls what.** The game data exports now record which conversation line or Kismet
   node checks each conditional and fires each transition (`meplot uses`), and what every
   transition sets (`meplot effects`). Next: use them for dialogue-level edges below each

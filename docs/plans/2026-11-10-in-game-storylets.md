@@ -368,3 +368,8 @@ them.
   Hackett's message, the apartment, the four missions and their briefings as one automatic
   chain, the clone's fall, the wrap-up and the party, with the DLC's two war assets. ME3
   reads 39 of 39. Next in step 8: ME2 and ME1, each with its own plan.
+- 2026-11-23: **step 8e done** (`2026-11-23-me2-loyalty.md`). ME2's cut plots are derived
+  from the game data and left out of coverage; every loyalty mission binds the decision
+  its plot records; Kasumi's and Zaeed's DLC recruitments are bound. ME2 coverage reads 28
+  of 47. Next in step 8: ME2's 19 N7 assignments (step 8f), then ME1, each with its own
+  plan.
