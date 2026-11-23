@@ -217,7 +217,7 @@ storylets:
     title: The fan
     area: me1.citadel
     summary: Conrad Verner wants to be a Spectre like his hero. How Shepard turns him away echoes through ME2 and ME3.
-    requires: 'me1.citadel.player_is_spectre && !(me1.citadel.conrad_convinced || me1.citadel.conrad_told_off)'
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.escape_over && !(me1.citadel.conrad_convinced || me1.citadel.conrad_told_off)'
     choices:
       - {
           id: convince,

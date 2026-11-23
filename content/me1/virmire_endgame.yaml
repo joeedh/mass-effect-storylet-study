@@ -235,7 +235,7 @@ storylets:
   - id: me1.citadel.escape
     title: Stealing the Normandy
     area: me1.endgame
-    trigger: auto
+    trigger: player
     summary: Anderson overrides the lockdown so the Normandy can launch for Ilos, at the cost of his career.
     requires: 'me1.citadel.grounded && !me1.citadel.escape_over'
     choices:

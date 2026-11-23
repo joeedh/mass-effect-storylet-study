@@ -65,7 +65,7 @@ storylets:
     summary: >-
       Three engineers went missing when the batarians arrived. Shepard finds what became of
       them at the asteroid's survey stations.
-    requires: 'me1.unc52.engineers_given && !me1.unc52.finished && !me1.unc52.all_engineers_found'
+    requires: 'me1.unc52.engineers_given && !me1.unc52.finished && !me1.unc52.all_engineers_found && !me1.citadel.grounded'
     effects:
       - 'me1.unc52.found_montoya = true'
       - 'me1.unc52.found_mendel = true'
@@ -84,7 +84,7 @@ storylets:
     summary: >-
       Balak, the batarian leader, holds human hostages behind explosives. Shepard lets him
       go to save them, or fights him and leaves the hostages to die.
-    requires: 'me1.unc52.spoke_to_surveyor && !me1.unc52.finished'
+    requires: 'me1.unc52.spoke_to_surveyor && !me1.unc52.finished && !me1.citadel.grounded'
     choices:
       - {
           id: let_balak_go,

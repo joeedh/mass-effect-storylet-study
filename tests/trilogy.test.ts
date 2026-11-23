@@ -80,6 +80,38 @@ describe('trilogy', () => {
     assert.equal(val(s, 'me3.end.shepard_alive && me3.end.earth_ok'), true);
   });
 
+  it('plays nothing from an earlier game once the next has begun', () => {
+    // Each game's side content must close before its ending, or a random player can wander
+    // back into it from the next game.
+    const game = (id: string): number => Number(/^me(\d)\./.exec(id)?.[1] ?? 0);
+    for (let seed = 0; seed < 200; seed++) {
+      const steps = engine.run(engine.initial(), new PyRandom(seed)).steps;
+      let latest = 0;
+      for (const [i, s] of steps.entries()) {
+        const g = game(s.storylet);
+        assert.ok(
+          g === 0 || g >= latest,
+          `seed ${seed} step ${i}: ${s.storylet} after me${latest}`,
+        );
+        latest = Math.max(latest, g);
+      }
+    }
+  });
+
+  it('keeps ME1 on the Citadel while the Normandy is grounded', () => {
+    // Between the grounding and the escape the galaxy map is locked.
+    for (let seed = 0; seed < 200; seed++) {
+      const steps = engine.run(engine.initial(), new PyRandom(seed)).steps.map((s) => s.storylet);
+      const from = steps.indexOf('me1.citadel.grounded');
+      const to = steps.indexOf('me1.citadel.escape');
+      if (from < 0 || to < 0) continue;
+      const away = steps
+        .slice(from + 1, to)
+        .filter((id) => !content.storylets.get(id)!.area.startsWith('me1.citadel'));
+      assert.deepEqual(away, [], `seed ${seed}`);
+    }
+  });
+
   it('plays nothing after the ending', () => {
     // The Catalyst and the refusal end the trilogy; side content must have closed by then.
     for (let seed = 0; seed < 200; seed++) {
