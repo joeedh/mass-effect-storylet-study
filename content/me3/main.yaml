@@ -392,13 +392,14 @@ storylets:
     summary: >-
       Back on the Normandy after Rannoch, Tali talks with Shepard in engineering about what
       happened there.
-    requires: 'me3.order.Gth002 > 0 && me3.normandy.time_for_tali_r2'
+    requires: 'me3.order.Gth002 > 0 && me3.normandy.time_for_tali_r2 && !me3.cronos.done'
     effects: ['me3.normandy.tali.had_r2 = true']
     transitions: [me3.trans.2035]
     notes: >-
       Tali's R2 conversation (norhen_tali_relationship2), whose start is gated by 847
       (lifted) and 848. 848's other terms compare mission-progress ints this content doesn't
-      model; its Rannoch term is me3.order.Gth002. Its branches and romance are not modelled.
+      model; its Rannoch term is me3.order.Gth002. Its branches and romance are not modelled. Like
+      the other Normandy content, it closes after Cronos, standing in for those ints.
     evidence: ['me3:Global.Henchmen.Tali.Normandy']
 
   # --- Cerberus and the Catalyst ---------------------------------------------------------------

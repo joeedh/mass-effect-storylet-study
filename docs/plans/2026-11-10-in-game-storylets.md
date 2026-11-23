@@ -377,3 +377,7 @@ them.
   ported, gated by the galaxy map's own conditionals, which live on its objects rather
   than in Kismet or 2DA tables. ME2 coverage reads 47 of 47. Next in step 8: ME1, with its
   own plan.
+- 2026-11-23: **step 8g done** (`2026-11-23-me1-cut-and-bdts.md`). ME1's six cut plots are
+  derived from the game data, and Bring Down the Sky is ported. ME1 coverage reads 22
+  of 83. Next in step 8: ME1's side quests in three steps (8h the Citadel, 8i Feros,
+  Noveria and the squad, 8j the uncharted worlds), each with its own plan.

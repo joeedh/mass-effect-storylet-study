@@ -80,6 +80,21 @@ describe('trilogy', () => {
     assert.equal(val(s, 'me3.end.shepard_alive && me3.end.earth_ok'), true);
   });
 
+  it('plays nothing after the ending', () => {
+    // The Catalyst and the refusal end the trilogy; side content must have closed by then.
+    for (let seed = 0; seed < 200; seed++) {
+      const steps = engine.run(engine.initial(), new PyRandom(seed)).steps;
+      const end = steps.findIndex((s) => s.storylet === 'me3.earth.catalyst');
+      if (end >= 0) {
+        assert.deepEqual(
+          steps.slice(end + 1).map((s) => s.storylet),
+          [],
+          `seed ${seed}`,
+        );
+      }
+    }
+  });
+
   it("reads ME1's Virmire outcome directly from ME3", () => {
     // LE3's Kaiden_Is_Dead reads ME1's Rescued_Kaidan (me1.bool.3828) through the +10000 alias.
     assert.equal(

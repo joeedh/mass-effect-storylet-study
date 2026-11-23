@@ -1,0 +1,175 @@
+# Bring Down the Sky: batarian extremists steer asteroid X57 towards Terra Nova. The galaxy
+# map's 2DA rows (BIOG_2DA_UNC_GalaxyMap_X) show the asteroid while Asteroid_unstable holds;
+# the four Plot_Finished substates are the four endings. See
+# docs/plans/2026-11-23-me1-cut-and-bdts.md.
+game: me1
+area: me1.unc52
+
+conditions:
+  me1.unc52.asteroid_unstable:
+    ref: me1.cond.1768
+    path: 'me1:DLC_UNC.UNC52.Asteroid_unstable'
+    code: 'me1.bool.7315 == false && me1.bool.7316 == false && me1.bool.7317 == false && me1.bool.7327 == false'
+vars:
+  me1.unc52.spoke_to_surveyor: { ref: me1.bool.7406, path: 'me1:DLC_UNC.UNC52.Spoke_to_surveyor' }
+  me1.unc52.mine_field_seen: { ref: me1.bool.7405, path: 'me1:DLC_UNC.UNC52.Mine_field_seen' }
+  me1.unc52.engineers_given:
+    { ref: me1.bool.7413, path: 'me1:DLC_UNC.UNC52.Missing_Engineers.Given_Plot' }
+  me1.unc52.found_montoya: { ref: me1.bool.7359, path: 'me1:DLC_UNC.UNC52.Found_body' }
+  me1.unc52.found_mendel: { ref: me1.bool.7362, path: 'me1:DLC_UNC.UNC52.Found_body_mendel' }
+  me1.unc52.found_hymes: { ref: me1.bool.7364, path: 'me1:DLC_UNC.UNC52.Found_body_hymes' }
+  me1.unc52.all_engineers_found:
+    { ref: me1.bool.7419, path: 'me1:DLC_UNC.UNC52.Missing_Engineers.All_Corpses_Found' }
+  me1.unc52.engineers_closed:
+    { ref: me1.bool.7418, path: 'me1:DLC_UNC.UNC52.Missing_Engineers.Plot_Closed' }
+  me1.unc52.balak_free_to_go:
+    { ref: me1.bool.7300, path: 'me1:DLC_UNC.UNC52.Batarian_Leader_Free_To_Go' }
+  me1.unc52.balak_fought: { ref: me1.bool.7301, path: 'me1:DLC_UNC.UNC52.Batarian_Leader_Fought' }
+  me1.unc52.finished: { ref: me1.bool.7291, path: 'me1:DLC_UNC.UNC52.Plot_Finished' }
+  me1.unc52.balak_killed:
+    { ref: me1.bool.7315, path: 'me1:DLC_UNC.UNC52.Plot_Finished.Leader_Killed' }
+  me1.unc52.balak_left_to_die:
+    { ref: me1.bool.7316, path: 'me1:DLC_UNC.UNC52.Plot_Finished.Leader_left_to_die' }
+  me1.unc52.hostages_rescued:
+    { ref: me1.bool.7317, path: 'me1:DLC_UNC.UNC52.Plot_Finished.Humans_Rescued' }
+  me1.unc52.balak_to_alliance:
+    { ref: me1.bool.7327, path: 'me1:DLC_UNC.UNC52.Plot_Finished.Leader_Picked_up_by_Alliance' }
+  me1.unc52.achievement: { ref: me1.bool.7361, path: 'me1:DLC_UNC.UNC52.Achievement_Given' }
+  me1.unc52.wrap_up_done: { ref: me1.bool.7403, path: 'me1:DLC_UNC.UNC52.Wrap_up_done' }
+
+storylets:
+  - id: me1.unc52.x57
+    title: 'Bring Down the Sky: Asteroid X57'
+    summary: >-
+      Batarian extremists have taken asteroid X57 and fired its fusion torches to drive it
+      into Terra Nova. Shepard lands, meets the surveyor who escaped, and shuts the torches
+      down.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.unc52.asteroid_unstable && !me1.unc52.spoke_to_surveyor'
+    effects:
+      - 'me1.unc52.spoke_to_surveyor = true'
+      - 'me1.unc52.mine_field_seen = true'
+      - 'me1.unc52.engineers_given = true'
+    transitions: [me1.trans.6131, me1.trans.6130, me1.trans.6139]
+    notes: >-
+      Galaxy map: Exodus Cluster (row 6) and Asgard (2009) use Utility.Functions.True (974);
+      X57 (row 2028, map BIOA_UNC52) lands under Asteroid_unstable (1768). The window is the
+      other side missions': from Spectre status until the Normandy is grounded, which the
+      model does once the four main missions are done, a little earlier than the game. The
+      surveyor (prc1_surveyor_dlg) gives the missing-engineers plot (6139); the mine field's
+      warning (6130) switches its journal on. Torches, charges and radio are combat and
+      puzzle progress and aren't modeled.
+    evidence: ['me1:DLC_UNC.UNC52', 'me1:DLC_UNC.Minefield_Journal']
+
+  - id: me1.unc52.missing_engineers
+    title: 'Bring Down the Sky: The missing engineers'
+    summary: >-
+      Three engineers went missing when the batarians arrived. Shepard finds what became of
+      them at the asteroid's survey stations.
+    requires: 'me1.unc52.engineers_given && !me1.unc52.finished && !me1.unc52.all_engineers_found'
+    effects:
+      - 'me1.unc52.found_montoya = true'
+      - 'me1.unc52.found_mendel = true'
+      - 'me1.unc52.found_hymes = true'
+      - 'me1.unc52.all_engineers_found = true'
+    transitions: [me1.trans.6080, me1.trans.6084, me1.trans.6083, me1.trans.6140]
+    notes: >-
+      The bodies are found at survey stations (SurveyStations Kismet in
+      BIOA_UNC52_00survey_DSG), and TestAllBodiesFound sets All_Corpses_Found (6140). The
+      model finds all three or none; partial finds, which the journal tracks, aren't
+      modeled.
+    evidence: ['me1:DLC_UNC.UNC52.Missing_Engineers']
+
+  - id: me1.unc52.balak
+    title: 'Bring Down the Sky: Balak'
+    summary: >-
+      Balak, the batarian leader, holds human hostages behind explosives. Shepard lets him
+      go to save them, or fights him and leaves the hostages to die.
+    requires: 'me1.unc52.spoke_to_surveyor && !me1.unc52.finished'
+    choices:
+      - {
+          id: let_balak_go,
+          label: Let Balak go and free the hostages,
+          effects:
+            [
+              'me1.unc52.balak_free_to_go = true',
+              'me1.unc52.hostages_rescued = true',
+              'me1.unc52.finished = true',
+              'me1.unc52.achievement = true',
+              'me1.player.paragon += 2',
+            ],
+          transitions: [me1.trans.6036, me1.trans.6044],
+        }
+      - {
+          id: kill_balak,
+          label: Fight Balak and kill him,
+          effects:
+            [
+              'me1.unc52.balak_fought = true',
+              'me1.unc52.balak_killed = true',
+              'me1.unc52.finished = true',
+              'me1.unc52.achievement = true',
+              'me1.player.renegade += 2',
+            ],
+          transitions: [me1.trans.6037, me1.trans.6042],
+        }
+      - {
+          id: leave_balak,
+          label: Fight Balak and leave him to die,
+          effects:
+            [
+              'me1.unc52.balak_fought = true',
+              'me1.unc52.balak_left_to_die = true',
+              'me1.unc52.finished = true',
+              'me1.unc52.achievement = true',
+              'me1.player.renegade += 2',
+            ],
+          transitions: [me1.trans.6037, me1.trans.6043],
+        }
+      - {
+          id: hand_over_balak,
+          label: Fight Balak and hand him to the Alliance,
+          effects:
+            [
+              'me1.unc52.balak_fought = true',
+              'me1.unc52.balak_to_alliance = true',
+              'me1.unc52.finished = true',
+              'me1.unc52.achievement = true',
+              'me1.player.renegade += 2',
+            ],
+          transitions: [me1.trans.6037, me1.trans.6051],
+        }
+    notes: >-
+      prc1_batarian_leader_dlg offers the choice with no gate; conditional 148 (Reputation ==
+      argument) only picks flavour lines. Letting Balak go (6036) runs ParagonMajor (3712);
+      fighting (6037) runs RenegadeMajor (4034). Those add about 25 points on the game's
+      scale, so the model uses its own +2 and leaves them out of transitions. After letting
+      him go, Shepard defuses the charges in a fight and frees the hostages
+      (prc1_human_contact_dlg, 6044). Fighting him kills the hostages (InitHumans Kismet,
+      cond 1775); afterwards Shepard kills him (6042), leaves him to die (6043) or hands him
+      over (6051). Each ending's transition also sets Plot_Finished (7291), the substates'
+      parent, and Achievement_Given (7361). ME3 reads Plot_Finished, Free_To_Go and
+      Leader_Killed; ME2 imports Plot_Finished and Humans_Rescued.
+    tags: [dlc, cross-game]
+    evidence: ['me1:DLC_UNC.UNC52']
+
+  - id: me1.unc52.wrap_up
+    title: 'Bring Down the Sky: The wrap-up'
+    trigger: auto
+    priority: 10
+    summary: >-
+      Back with the surveyor, Shepard reports on X57 and on the missing engineers.
+    requires: 'me1.unc52.finished && !me1.unc52.wrap_up_done'
+    effects: ['me1.unc52.wrap_up_done = true']
+    transitions: [me1.trans.6127]
+    outcomes:
+      - {
+          id: engineers_reported,
+          when: 'me1.unc52.all_engineers_found',
+          effects: ['me1.unc52.engineers_closed = true'],
+          transitions: [me1.trans.6138],
+        }
+    notes: >-
+      prc1_surveyor_wrapup_dlg. The reply that closes the missing engineers (6138) is gated
+      by all three bodies being found (cond 1795). The reward choice (Reward_selection, int
+      138) is equipment and isn't modeled.
+    evidence: ['me1:DLC_UNC.UNC52']

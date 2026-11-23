@@ -57,6 +57,12 @@ vars:
       ref: me2.bool.1533,
       path: 'me2:ME1_Plots_for_ME2.Background_and_Relationships.Background.Spacer',
     }
+  # Bring Down the Sky. Galaxy news and a Normandy message (Time_for_25) read the hostages.
+  me2.import.bdts_finished:
+    { ref: me2.bool.5360, path: 'me2:ME1_Plots_for_ME2.DLC_UNC.UNC52.Plot_Finished' }
+  me2.import.bdts_hostages_saved:
+    ref: me2.bool.5361
+    path: 'me2:ME1_Plots_for_ME2.DLC_UNC.UNC52.Plot_Finished.Humans_Rescued'
   me2.import.colonist:
     {
       ref: me2.bool.1535,
@@ -138,6 +144,8 @@ storylets:
       - 'me2.import.shiala_lived = story.me1.shiala_spared'
       - 'me2.import.feros_colony_survived = me1.feros.colonists_killed == 0'
       - 'me2.import.fist_left_alive = story.me1.fist_spared'
+      - 'me2.import.bdts_finished = me1.unc52.finished'
+      - 'me2.import.bdts_hostages_saved = me1.unc52.hostages_rescued'
       - 'me2.import.ashley_romance = me1.romance.ashley && me1.romance.consummated'
       - 'me2.import.kaidan_romance = me1.romance.kaidan && me1.romance.consummated'
       - 'me2.import.liara_romance = me1.romance.liara && me1.romance.consummated'

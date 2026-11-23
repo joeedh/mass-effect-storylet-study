@@ -189,3 +189,16 @@ A fresh-context agent reviewed the first draft. Its findings, and how each was r
   The test's `played()` takes each game's quest maps; for LE1 it also counts a quest-map
   conditional whose decompiled text reads a variable a called transition sets. It derives
   ME1's six exactly and ME2's six unchanged. Coverage reads ME1 at 19 of 83, 6 cut.
+- 2026-11-23: **steps 2 to 4 done; step 8g done.**
+    - **Content:** `content/me1/bring_down_the_sky.yaml` has four storylets: the landing,
+      the missing engineers, Balak (four endings), and an auto wrap-up whose outcome
+      closes the engineers' plot when all three were found. `me2.import.me1_save` carries
+      `Plot_Finished` and `Humans_Rescued` into ME2.
+    - **Checks:** validate reports 0 errors and all 205 storylets fire. `meplot lifted`:
+      the lifted gate is the same as the game's; every bound transition agrees, apart from
+      substate siblings and one extra write the game also does. Coverage reads ME1 at 22
+      of 83, 6 cut. 308 tests pass. ME1 outcomes over 500 runs move within sampling noise:
+      persuasion ends at 100% either way, and Wrex dead by ME3 goes from 30.6% to 27.4%.
+    - **Found on the way:** one seeded run played `me3.rannoch.tali_after_rannoch` after
+      the Catalyst. It had no closing gate; it now closes after Cronos, and a new test
+      checks that nothing fires after the ending (`docs/debugging.md`).

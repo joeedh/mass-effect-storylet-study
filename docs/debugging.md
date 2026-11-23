@@ -545,6 +545,20 @@ means file order is deciding.
   "never chosen" warning that appears after unrelated choices were added, check it with
   `--uniform` and with more runs.
 
+### A Normandy conversation after the ending
+
+- **Symptom:** after step 8g added Bring Down the Sky, seeded run 4 ended on "Normandy:
+  Tali after Rannoch", one step after the Catalyst.
+- **Found by:** running 400 seeded careers and listing every storylet that fired after
+  `me3.earth.catalyst`: only that one, in 11 runs. The new ME1 storylets only changed the
+  random draws.
+- **Cause:** a run ends when nothing is available. `me3.rannoch.tali_after_rannoch` had no
+  closing gate: the game's own (848) compares mission-progress ints the content doesn't
+  model.
+- **Fix:** `&& !me3.cronos.done`, as the other side content closes, and a test in
+  `tests/trilogy.test.ts` that nothing fires after the Catalyst. Give every player
+  storylet that can stay available a closing gate.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).
@@ -623,6 +637,17 @@ means file order is deciding.
   `docs/gamedata.md`. Watch the ids: bools 4272-4274 (star charts) share their numbers
   with the transitions that open Spdr2, Spdr3 and VIQ1's landings, and the first survey
   read the cluster gates as those transitions.
+- LE1's quest maps switch journals on with conditionals as well as bools. The first ME1
+  cut triage called `DLC_UNC.Minefield_Journal` unplayed: nothing under it is used, and
+  its quest map has no bool record. Its record is conditional 1798, which reads two bools
+  live Kismet sets. LE2's quest-map conditionals only complete journals, and counting them
+  there wrongly un-cuts three plots, so the cut test counts them for LE1 only. Found in
+  step 8g's review.
+- LE1's galaxy-map gates are 2DA columns (`VisibleFunction`, `UsableFunction`,
+  `UsablePlanetFunction` naming conditionals in `BIOG_2DA_GalaxyMap_X`, and per-DLC tables
+  such as `BIOG_2DA_UNC_GalaxyMap_X`), unlike LE2's, which are object properties. 974 is
+  `Utility.Functions.True` and 975 `False`. Print them with the exporter's `twoda`
+  command.
 - Kismet writes in debug sequences look like play writes in the export. Found while
   planning step 8d: a first survey took `Hub_Load_ID`'s 1 and 5 for play values, but they
   sit in `SetupDebugLoad`. In play, the galaxy map writes 6. Other examples:
