@@ -261,3 +261,14 @@ finding was high.
 ## Status
 
 - 2026-11-23: planned and reviewed; eight findings, all resolved.
+- 2026-11-23: **steps 1 and 2 done.** `content/me3/citadel_dlc.yaml` holds the chain's
+  nine storylets and the two war-asset variables.
+    - **Checks:** all eight lifted conditions and every bound transition match the game's.
+      Coverage reads ME3 at 39 of 39. In 20 seeded runs, each run matches the old one
+      until Bailey's wrap-up, when the message opens; every run plays the whole chain, its
+      eight beats back to back from the apartment to the wrap-up, before Cronos.
+    - **Outcomes** (`--start me3`, 500 runs): 94% of runs retake the Normandy. Mean EMS
+      moves from 3559 to 3585, all in the 2800-3999 band. The Tuchanka bomb goes off in
+      1.4% of runs, against 2.0% before; the ending shares move by at most 1.4 points.
+    - Validate warns that team spirit is read but never written, until step 3's party
+      writes it.

@@ -1,0 +1,314 @@
+# The Citadel DLC (docs/plans/2026-11-23-citadel-dlc.md). After Citadel II, Hackett's message
+# sends Shepard on shore leave to Anderson's apartment while the Normandy is refitted. Once
+# Shepard enters the apartment, its exit leads only to the first mission, and the missions run
+# straight through: the dinner ambush, a briefing, the casino, a second briefing, the Archives,
+# then retaking the Normandy, and the wrap-up. So every beat after the apartment is auto, at
+# priority 10, and nothing else runs until the wrap-up. The apartment and the casino share one
+# persistent level (BioP_CitHot); its plot, CitHot, holds the routing flags between missions.
+#
+# The party comes after, whenever Shepard chooses, and holds the DLC's two war assets.
+game: me3
+area: me3.citadel_dlc
+
+conditions:
+  me3.citadel_dlc.time_for_message:
+    ref: me3.cond.3239
+    path: 'me3:DLC_EXP_Pack003.Global.Messages.Time_for_StartMission'
+    code: 'me3.bool.23778 == true && me3.bool.24582 == true && me3.int.10814 == 0 && me3.int.10184 != 0'
+    doc: >-
+      After Citadel II, with the DLC installed. No call site is recorded: the message system
+      reads it.
+  me3.citadel_dlc.apartment_open:
+    ref: me3.cond.3245
+    path: 'me3:DLC_EXP_Pack003.Global.Galaxy_Map.Can_Land_Apartment'
+    code: 'me3.int.10814 >= 2 && me3.int.10812 == 0'
+    doc: >-
+      The galaxy map's Citadel prompt offers the apartment: the message is read and the
+      Normandy not yet retaken. The prompt is held back while Citadel II is still landable.
+  me3.citadel_dlc.time_for_dinner:
+    ref: me3.cond.3661
+    path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_Mission1'
+    code: 'me3.int.10809 == 0 && me3.bool.24396 == true'
+    doc: The apartment's exit opens, onto the restaurant, once Joker's invite is read.
+  me3.citadel_dlc.time_for_briefing_1:
+    ref: me3.cond.3291
+    path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_Mission2_prehuddle'
+    code: 'me3.int.10817 == 2'
+  me3.citadel_dlc.time_for_casino:
+    ref: me3.cond.3295
+    path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_Mission2'
+    code: 'me3.bool.23855 == true && me3.int.10810 == 0'
+  me3.citadel_dlc.time_for_briefing_2:
+    ref: me3.cond.3292
+    path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_Mission3_prehuddle'
+    code: 'me3.bool.23873 == false && me3.int.10810 != 0'
+  me3.citadel_dlc.time_for_archives:
+    ref: me3.cond.3315
+    path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_Mission3'
+    code: 'me3.bool.23873 == true && me3.int.10811 == 0'
+  me3.citadel_dlc.time_for_wrap_up:
+    ref: me3.cond.3293
+    path: 'me3:DLC_EXP_Pack003.CitHot.Time_for_post_Mission4_party_huddle'
+    code: 'me3.int.10817 == 4'
+
+vars:
+  me3.citadel_dlc.installed:
+    ref: me3.bool.23778
+    path: 'me3:DLC_Shared.DLC.DLC_EXP_Pack003_Downloaded'
+    default: true
+    doc: >-
+      The model assumes the DLC is installed. The game sets this when it mounts the DLC, so
+      it is never written here, and `storylet plotstate` patches the default.
+  me3.citadel_dlc.base_installed:
+    ref: me3.bool.24582
+    path: 'me3:DLC_Shared.DLC.DLC_EXP_Pack003_Base_Dowloaded'
+    default: true
+    doc: The DLC's second install flag, set and assumed as the first is.
+  me3.citadel_dlc.message:
+    ref: me3.int.10814
+    path: 'me3:DLC_EXP_Pack003.Global.Messages.Message_StartMission'
+    doc: Hackett's message. The message system sets it, 2 once read; no transition does.
+  me3.citadel_dlc.joker_message:
+    ref: me3.int.11001
+    path: 'me3:DLC_EXP_Pack003.Global.Messages.Message_MeetJoker'
+    doc: Joker's dinner invite, sent once the apartment's intro ends (Time_for_MeetJoker, 3662).
+  me3.citadel_dlc.had_apartment_intro:
+    { ref: me3.bool.24338, path: 'me3:DLC_EXP_Pack003.CitHot.Had_Apartment_Intro' }
+  me3.citadel_dlc.email_notification_done:
+    ref: me3.bool.24342
+    path: 'me3:DLC_EXP_Pack003.Apartment.Pre_Cit001.Email_Notification_Done'
+  me3.citadel_dlc.read_email_at_terminal:
+    ref: me3.bool.24396
+    path: 'me3:DLC_EXP_Pack003.Apartment.Pre_Cit001.Read_Email_At_Terminal'
+  me3.citadel_dlc.hub_load_id:
+    ref: me3.int.10817
+    path: 'me3:DLC_EXP_Pack003.CitHot.Hub_Load_ID'
+    doc: >-
+      Which phase the apartment loads. In play the galaxy map sets 6 for the apartment, Cit001
+      sets 2 on leaving, the casino 3, Cit004 4, and the wrap-up 0.
+  me3.citadel_dlc.had_briefing_1:
+    { ref: me3.bool.23855, path: 'me3:DLC_EXP_Pack003.CitHot.Had_Mission2_PreHuddle' }
+  me3.citadel_dlc.ready_for_casino:
+    { ref: me3.bool.23878, path: 'me3:DLC_EXP_Pack003.Apartment.Post_Cit001.Ready_For_Cit002' }
+  me3.citadel_dlc.casino_started:
+    { ref: me3.bool.24312, path: 'me3:DLC_EXP_Pack003.Cit002.Global.Mission_Started' }
+  me3.citadel_dlc.casino_ended:
+    { ref: me3.bool.24313, path: 'me3:DLC_EXP_Pack003.Cit002.Global.Mission_End' }
+  me3.citadel_dlc.had_briefing_2:
+    { ref: me3.bool.23873, path: 'me3:DLC_EXP_Pack003.CitHot.Had_Mission3_PreHuddle' }
+  me3.citadel_dlc.ready_for_archives:
+    { ref: me3.bool.23879, path: 'me3:DLC_EXP_Pack003.Apartment.Post_Cit002.Ready_for_Cit003' }
+  me3.citadel_dlc.normandy_retaken:
+    { ref: me3.bool.24736, path: 'me3:DLC_EXP_Pack003.Global.Journal.Mission_4_Done' }
+  me3.citadel_dlc.party_intro_done:
+    ref: me3.bool.24638
+    path: 'me3:DLC_EXP_Pack003.Apartment.Post_Missions.Glyph_PartyIntro_Done'
+  me3.citadel_dlc.wrap_up_done:
+    ref: me3.bool.23902
+    path: 'me3:DLC_EXP_Pack003.CitHot.Had_Mission4_WrapUp'
+    doc: Opens the apartment's exit to the rest of the Citadel (Apt_exit_is_usable, 3321).
+  me3.citadel_dlc.awarded_normandy_repairs:
+    ref: me3.bool.24909
+    path: 'me3:DLC_EXP_Pack003.Apartment.Post_Missions.Awarded_Normandy_GAW'
+  me3.order.{code}:
+    foreach:
+      - { code: Cit001, ref: me3.int.10809 }
+      - { code: Cit002, ref: me3.int.10810 }
+      - { code: Cit003, ref: me3.int.10811 }
+      - { code: Cit004, ref: me3.int.10812 }
+    ref: '{ref}'
+    path: 'me3:DLC_Shared.Game_Progress.Mission_Completion_Order.{code}'
+  story.me3.asset.citadel_{name}:
+    foreach: [{ name: normandy_repairs }, { name: team_spirit }]
+    type: int
+    tags: [war_asset]
+    doc: >-
+      One of the Citadel DLC's two war assets. The value approximates the game's, which is
+      in a 2DA table.
+
+storylets:
+  - id: me3.citadel_dlc.message
+    title: "Normandy: Hackett's orders for shore leave"
+    trigger: player
+    summary: >-
+      Hackett orders Shepard to take shore leave on the Citadel while the Normandy is
+      refitted. Anderson offers his apartment.
+    requires: 'me3.citadel_dlc.time_for_message && !me3.cronos.done'
+    effects: ['me3.citadel_dlc.message = 2']
+    notes: Gated by the lifted Time_for_StartMission (3239).
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Global.Messages']
+
+  - id: me3.citadel_dlc.apartment
+    title: "Citadel: Anderson's apartment"
+    trigger: player
+    summary: >-
+      Shepard settles into Anderson's apartment. Joker sends an invitation to dinner at a
+      restaurant on the Silversun Strip.
+    requires: 'me3.citadel_dlc.apartment_open && !me3.cronos.done'
+    effects:
+      - 'me3.citadel_dlc.hub_load_id = 6'
+      - 'me3.citadel_dlc.had_apartment_intro = true'
+      - 'me3.citadel_dlc.email_notification_done = true'
+      - 'me3.citadel_dlc.joker_message = 2'
+      - 'me3.citadel_dlc.read_email_at_terminal = true'
+    transitions: [me3.trans.6588, me3.trans.6590, me3.trans.6657]
+    notes: >-
+      Gated by the lifted Can_Land_Apartment (3245), which the galaxy map's Citadel prompt
+      checks; the prompt sets Hub_Load_ID to 6. The intro runs 6588 and 6590; Joker's invite
+      follows (Time_for_MeetJoker, 3662), and reading it at the terminal runs 6657. From here
+      the DLC runs straight through: the apartment's exit opens only onto the restaurant
+      (Time_for_Mission1, 3661) until the wrap-up (Apt_exit_is_usable, 3321).
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Apartment.Pre_Cit001']
+
+  - id: me3.citadel_dlc.dinner
+    title: 'Citadel: Dinner on the Strip'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Cit001 } }]
+    summary: >-
+      Mercenaries ambush Shepard at dinner. Shepard escapes across the Wards, and the squad
+      regroups. Maya Brooks, an Alliance analyst, says someone wants Shepard dead and joins
+      the crew to find out who.
+    requires: 'me3.citadel_dlc.time_for_dinner && !me3.cronos.done'
+    effects: ['me3.citadel_dlc.hub_load_id = 2']
+    notes: >-
+      Gated by the lifted Time_for_Mission1 (3661). BioP_Cit001 sets Hub_Load_ID to 2 as it
+      leaves, which opens the first briefing.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Cit001']
+
+  - id: me3.citadel_dlc.briefing_1
+    title: 'Citadel: The first briefing'
+    trigger: auto
+    priority: 10
+    summary: >-
+      Back at the apartment, the crew traces the ambush to a casino, and Shepard plans to get
+      inside.
+    requires: 'me3.citadel_dlc.time_for_briefing_1 && !me3.cronos.done'
+    effects: ['me3.citadel_dlc.had_briefing_1 = true', 'me3.citadel_dlc.ready_for_casino = true']
+    transitions: [me3.trans.5969, me3.trans.5991]
+    notes: >-
+      Gated by the lifted Time_for_Mission2_prehuddle (3291). The apartment's
+      SEQ_Set_Apartment_Phase runs 5969; the briefing conversation runs 5991. The squad's
+      talks before it, and the dealer's attitude it sets (6547/6548, read only by a casino
+      conversation), are not modelled.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.CitHot']
+
+  - id: me3.citadel_dlc.casino
+    title: 'Citadel: The casino'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Cit002 } }]
+    summary: >-
+      Shepard infiltrates a casino party to reach the plot's backer, and finds the trail leads
+      to someone with Shepard's own access.
+    requires: 'me3.citadel_dlc.time_for_casino && !me3.cronos.done'
+    effects:
+      - 'me3.citadel_dlc.casino_started = true'
+      - 'me3.citadel_dlc.casino_ended = true'
+      - 'me3.citadel_dlc.hub_load_id = 3'
+    transitions: [me3.trans.6563, me3.trans.6564]
+    notes: >-
+      Gated by the lifted Time_for_Mission2 (3295). The casino plays in BioP_CitHot, which
+      has no LeaveMission at the casino's end: BioD_CitHot's Leave_Mission_Logic stamps
+      order.Cit002 with Mission_Count (no +1) and sets Hub_Load_ID to 3, and its LeaveMission
+      fires on leaving for the Archives. So in game order.Cit002 equals order.Cit001, one
+      less than the trait gives, and the count rises after the second briefing, not here.
+      Only the DLC's own != 0 checks read the int.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Cit002']
+
+  - id: me3.citadel_dlc.briefing_2
+    title: 'Citadel: The second briefing'
+    trigger: auto
+    priority: 10
+    summary: >-
+      At the apartment, the crew plans a break-in at the Citadel Archives, where the trail
+      leads.
+    requires: 'me3.citadel_dlc.time_for_briefing_2 && !me3.cronos.done'
+    effects:
+      - 'me3.citadel_dlc.had_briefing_2 = true'
+      - 'me3.citadel_dlc.ready_for_archives = true'
+    transitions: [me3.trans.5989, me3.trans.5992]
+    notes: >-
+      Gated by the lifted Time_for_Mission3_prehuddle (3292). Kismet runs 5989; the
+      planning conversation runs 5992.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.CitHot']
+
+  - id: me3.citadel_dlc.archives
+    title: 'Citadel: The Archives'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Cit003 } }]
+    summary: >-
+      In the Archives, Shepard meets a clone of themself, made by Cerberus. Brooks has been
+      working with it all along. The clone means to take Shepard's identity and the Normandy,
+      and leaves the team sealed in the vault.
+    requires: 'me3.citadel_dlc.time_for_archives && !me3.cronos.done'
+    notes: >-
+      Gated by the lifted Time_for_Mission3 (3315). The mission ends in the trap and the
+      chase to the docks: BioP_Cit003 leaves straight for Cit004, with no apartment phase
+      between.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Cit003']
+
+  - id: me3.citadel_dlc.normandy
+    title: 'Citadel: Retaking the Normandy'
+    trigger: auto
+    priority: 10
+    traits: [{ me3.mission: { code: Cit004 } }]
+    summary: >-
+      Shepard boards the Normandy as the clone tries to fly it out of dock, and fights the
+      clone and Brooks in the shuttle bay. Brooks is taken into custody. At the end the clone
+      hangs from the open bay door, and Shepard offers a hand or lets it fall.
+    requires: 'me3.order.Cit003 != 0 && me3.order.Cit004 == 0 && !me3.cronos.done'
+    effects: ['me3.citadel_dlc.normandy_retaken = true', 'me3.citadel_dlc.hub_load_id = 4']
+    transitions: [me3.trans.7052]
+    choices:
+      - {
+          id: offer_hand,
+          label: Offer the clone a hand,
+          effects: ['me3.player.paragon += 15'],
+          transitions: [me3.trans.2562],
+        }
+      - {
+          id: let_fall,
+          label: Let the clone fall,
+          effects: ['me3.player.renegade += 15'],
+          transitions: [me3.trans.2565],
+        }
+    notes: >-
+      Cit003 leads straight here. cit004_climax_choice_m_dlg always offers both replies, and
+      nothing records the choice besides the large paragon or renegade award; the clone
+      falls either way. The epilogue with Brooks runs 7052 and small awards, which the
+      mission trait's reputation stands in for. BioP_Cit004 sets Hub_Load_ID to 4 as it
+      leaves.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.Cit004']
+
+  - id: me3.citadel_dlc.wrap_up
+    title: 'Citadel: The wrap-up'
+    trigger: auto
+    priority: 10
+    summary: >-
+      Back at the apartment, the crew unwinds, and Shepard decides to throw a party before the
+      Normandy ships out. The Alliance finishes the Normandy's repairs.
+    requires: 'me3.citadel_dlc.time_for_wrap_up && !me3.cronos.done'
+    effects:
+      - 'me3.citadel_dlc.party_intro_done = true'
+      - 'me3.citadel_dlc.wrap_up_done = true'
+      - 'me3.citadel_dlc.hub_load_id = 0'
+      - 'me3.citadel_dlc.awarded_normandy_repairs = true'
+      - 'story.me3.asset.citadel_normandy_repairs = 25'
+    transitions: [me3.trans.6985, me3.trans.6015, me3.trans.7221]
+    notes: >-
+      Gated by the lifted Time_for_post_Mission4_party_huddle (3293). SEQ_Mission4_Debrief
+      runs 6985 and 6015, zeroes Hub_Load_ID, then awards GAWAsset_NormandyRepairs and runs
+      7221. The asset's value approximates the game's, which is in a 2DA table. The wrap-up
+      opens the apartment's exit; the Alliance credits it also pays are not modelled.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack003.CitHot']
