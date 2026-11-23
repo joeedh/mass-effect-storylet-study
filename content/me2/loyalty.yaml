@@ -48,6 +48,9 @@ vars:
     { ref: me2.bool.2266, path: 'me2:Loyalty_Missions.Garrus_Loyalty.Killed_the_Mole.Paragon' }
   me2.garrus.sidonis_spared:
     { ref: me2.bool.2267, path: 'me2:Loyalty_Missions.Garrus_Loyalty.Mole_Walked_Away' }
+  me2.jacob.mission_known:
+    ref: me2.bool.394
+    path: 'me2:Global.Game_Progress.Know_About_Loyalty.Leading'
   me2.jacob.father_killed:
     ref: me2.bool.3728
     path: 'me2:Loyalty_Missions.Leading_Man_Loyalty.Misc_conversation_flags.Father_killed'
@@ -144,6 +147,8 @@ storylets:
       - 'me2.squad.jacob.loyalty_open = true'
       - 'me2.squad.jacob.loyalty_done = true'
       - 'me2.squad.jacob.loyal = true'
+      - 'me2.jacob.mission_known = true'
+    transitions: [me2.trans.454]
     choices:
       - { id: father_lives, label: His father is left to face justice }
       - {
@@ -157,7 +162,9 @@ storylets:
       (3873), and the paragon reply doesn't. The plot also has Leader_dealt_with (359) and its
       substates marooned, arrested and killed (360-362), which Jacob's ME3 mission reads, but
       LE2 never sets them: their transitions (411-413) have no caller. So they are not bound
-      here, and after an import ME3 sees all three false, as the game does.
+      here, and after an import ME3 sees all three false, as the game does. Know_About_Loyalty
+      (454) is set when Jacob first raises the beacon, in his conversations aboard the
+      Normandy; the model folds it into the mission. It opens Rosetta Nebula (me2.n7.spdr1).
     tags: [cross-game]
     evidence: ['me2:Loyalty_Missions.Leading_Man_Loyalty']
 

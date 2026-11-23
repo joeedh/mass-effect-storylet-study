@@ -373,3 +373,7 @@ them.
   its plot records; Kasumi's and Zaeed's DLC recruitments are bound. ME2 coverage reads 28
   of 47. Next in step 8: ME2's 19 N7 assignments (step 8f), then ME1, each with its own
   plan.
+- 2026-11-23: **step 8f done** (`2026-11-23-me2-n7.md`). ME2's 19 N7 assignments are
+  ported, gated by the galaxy map's own conditionals, which live on its objects rather
+  than in Kismet or 2DA tables. ME2 coverage reads 47 of 47. Next in step 8: ME1, with its
+  own plan.

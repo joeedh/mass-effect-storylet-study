@@ -614,6 +614,15 @@ means file order is deciding.
   read by nine ME3 conditionals and its setter (5952) is never called. Found in step 8e's
   review. Before binding a variable because a later game reads it, check that something in
   the earlier game sets it (`meplot uses` on its setter).
+- ME2's N7 landings looked ungated: the `Set_N7_<X>_Landing_Open_True` setters and the
+  `Check_N7_<X>_Landing_Open_True` conditionals have no Kismet or conversation usage, and
+  LE2's galaxy-map 2DAs list only the story planets. The gates are properties of the
+  galaxy map's objects (`BioD_Nor_103aGalaxyMap.pcc`): cluster, system and planet
+  visibility, the planet's landing condition, and the scan anomaly's visibility and probe
+  transition. Found with the exporter's `objects` command in step 8f; see
+  `docs/gamedata.md`. Watch the ids: bools 4272-4274 (star charts) share their numbers
+  with the transitions that open Spdr2, Spdr3 and VIQ1's landings, and the first survey
+  read the cluster gates as those transitions.
 - Kismet writes in debug sequences look like play writes in the export. Found while
   planning step 8d: a first survey took `Hub_Load_ID`'s 1 and 5 for play values, but they
   sit in `SetupDebugLoad`. In play, the galaxy map writes 6. Other examples:

@@ -1,0 +1,763 @@
+# ME2's N7 assignments, and the galaxy-map gates that open them. The gates are on the galaxy
+# map's objects in BioD_Nor_103aGalaxyMap (clusters, systems, planets and their anomalies),
+# not in Kismet, conversations or 2DA tables; each storylet names its own in `notes`. See
+# docs/plans/2026-11-23-me2-n7.md.
+game: me2
+area: me2.n7
+
+conditions:
+  me2.galaxy.caleston_open:
+    ref: me2.cond.1705
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_Caleston_Open'
+    code: 'me2.bool.313 == true || ( me2.bool.6145 == true && me2.bool.4042 == true ) || (me2.bool.6552 == true && me2.bool.7191 == true)'
+  me2.galaxy.hades_nexus_open:
+    ref: me2.cond.1707
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_HadesNexus_Open'
+    code: 'me2.bool.4274 == true || (me2.bool.6145 == true && me2.bool.6219 == true )'
+  me2.galaxy.illium_open:
+    ref: me2.cond.491
+    path: 'me2:Global.Game_Progress.Ilium_open'
+    code: 'me2.bool.312 == true'
+  me2.galaxy.minos_wasteland_open:
+    ref: me2.cond.1706
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_MinosWasteland_Open'
+    code: 'me2.bool.4429 == true'
+  me2.galaxy.pylos_nebula_open:
+    ref: me2.cond.1709
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_PylosNebula_Open'
+    code: 'me2.bool.4272 == true'
+  me2.galaxy.rosetta_nebula_open:
+    ref: me2.cond.1704
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_RosettaNebula_Open'
+    code: 'me2.bool.394 == true'
+  me2.galaxy.shrike_abyssal_open:
+    ref: me2.cond.1708
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_ShrikeAbyssal_Open'
+    code: 'me2.bool.4273 == true || me2.bool.3973 == true'
+  me2.galaxy.sigurds_cradle_open:
+    ref: me2.cond.1710
+    path: 'me2:DLC_00_Shared.Galaxy_Map.Cluster_SigurdsCradle_Open'
+    code: 'me2.bool.4310 == true'
+  me2.galaxy.viq3_cluster_open:
+    ref: me2.cond.1537
+    path: 'me2:Utility.Galaxy_Map.VIQ3_Planet_Visible'
+    code: 'me2.bool.4398 == true'
+  me2.n7.bldinv1.anomaly_visible:
+    ref: me2.cond.1117
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_BldInv1_Landing_Open_False'
+    code: 'me2.bool.4104 == false'
+  me2.n7.bldinv1.landable:
+    ref: me2.cond.1116
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_BldInv1_Landing_Open_True'
+    code: 'me2.bool.4104 == true && me2.bool.3973 == false'
+  me2.n7.bldinv2.anomaly_visible:
+    ref: me2.cond.1119
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_BldInv2_Landing_Open_False'
+    code: 'me2.bool.4105 == false'
+  me2.n7.bldinv2.landable:
+    ref: me2.cond.1118
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_BldInv2_Landing_Open_True'
+    code: 'me2.bool.4105 == true && me2.bool.4044 == false'
+  me2.n7.crsh.anomaly_visible:
+    ref: me2.cond.1418
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Crsh_Landing_Open_False'
+    code: 'me2.bool.4419 == false'
+  me2.n7.crsh.landable:
+    ref: me2.cond.1237
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Crsh_Landing_Open_True'
+    code: 'me2.bool.4419 == true && me2.bool.2738 == false'
+  me2.n7.geth2.anomaly_visible:
+    ref: me2.cond.1570
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Geth2_Landing_Open_False'
+    code: 'me2.bool.4094 == false'
+  me2.n7.geth2.landable:
+    ref: me2.cond.1569
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Geth2_Landing_Open_True'
+    code: 'me2.bool.4094 == true && me2.bool.3563 == false'
+  me2.n7.mine.anomaly_visible:
+    ref: me2.cond.1279
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mine_Landing_Open_False'
+    code: 'me2.bool.4968 == false'
+  me2.n7.mine.landable:
+    ref: me2.cond.1278
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mine_Landing_Open_True'
+    code: 'me2.bool.4968 == true && me2.bool.4468 == false'
+  me2.n7.mmnt1.anomaly_visible:
+    ref: me2.cond.1293
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt1_Landing_Open_False'
+    code: 'me2.bool.4969 == false'
+  me2.n7.mmnt1.landable:
+    ref: me2.cond.1292
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt1_Landing_Open_True'
+    code: 'me2.bool.4969 == true && me2.bool.5202 == false'
+  me2.n7.mmnt10.anomaly_visible:
+    ref: me2.cond.1295
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt10_Landing_Open_False'
+    code: 'me2.bool.4977 == false'
+  me2.n7.mmnt10.landable:
+    ref: me2.cond.1294
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt10_Landing_Open_True'
+    code: 'me2.bool.4977 == true && me2.bool.5198 == false'
+  me2.n7.mmnt2.anomaly_visible:
+    ref: me2.cond.1283
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt2_Landing_Open_False'
+    code: 'me2.bool.4970 == false'
+  me2.n7.mmnt2.landable:
+    ref: me2.cond.1282
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt2_Landing_Open_True'
+    code: 'me2.bool.4970 == true && me2.bool.5188 == false'
+  me2.n7.mmnt3.anomaly_visible:
+    ref: me2.cond.1297
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt3_Landing_Open_False'
+    code: 'me2.bool.4971 == false'
+  me2.n7.mmnt3.landable:
+    ref: me2.cond.1296
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt3_Landing_Open_True'
+    code: 'me2.bool.4971 == true && me2.bool.5189 == false'
+  me2.n7.mmnt4.landable:
+    ref: me2.cond.1280
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt4_Landing_Open_True'
+    code: 'me2.bool.5190 == false'
+  me2.n7.mmnt5.anomaly_visible:
+    ref: me2.cond.1291
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt5_Landing_Open_False'
+    code: 'me2.bool.4973 == false'
+  me2.n7.mmnt5.landable:
+    ref: me2.cond.1290
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt5_Landing_Open_True'
+    code: 'me2.bool.4973 == true && me2.bool.5191 == false'
+  me2.n7.mmnt6.anomaly_visible:
+    ref: me2.cond.1285
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt6_Landing_Open_False'
+    code: 'me2.bool.4974 == false'
+  me2.n7.mmnt6.landable:
+    ref: me2.cond.1284
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt6_Landing_Open_True'
+    code: 'me2.bool.4974 == true && me2.bool.5203 == false'
+  me2.n7.mmnt7.anomaly_visible:
+    ref: me2.cond.1299
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt7_Landing_Open_False'
+    code: 'me2.bool.4975 == false'
+  me2.n7.mmnt7.landable:
+    ref: me2.cond.1298
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Mmnt7_Landing_Open_True'
+    code: 'me2.bool.5193 == false && me2.bool.4975 == true'
+  me2.n7.spdr1.anomaly_visible:
+    ref: me2.cond.1103
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Spdr1_Landing_Open_False'
+    code: 'me2.bool.4097 == false'
+  me2.n7.spdr1.landable:
+    ref: me2.cond.1102
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Spdr1_Landing_Open_True'
+    code: 'me2.bool.4097 == true && me2.bool.3168 == false'
+  me2.n7.spdr2.landable:
+    ref: me2.cond.1104
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Spdr2_Landing_Open_True'
+    code: 'me2.bool.4310 == false'
+  me2.n7.spdr2.planet_visible:
+    ref: me2.cond.1374
+    path: 'me2:N7_Missions.N7_Spdr2.Check_Spdr2_Visible'
+    code: 'me2.bool.3168 == true && me2.bool.4310 == false'
+  me2.n7.spdr3.anomaly_visible:
+    ref: me2.cond.1107
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Spdr3_Landing_Open_False'
+    code: 'me2.bool.4099 == false'
+  me2.n7.spdr3.landable:
+    ref: me2.cond.1106
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_Spdr3_Landing_Open_True'
+    code: 'me2.bool.4099 == true && me2.bool.3162 == false'
+  me2.n7.viq1.anomaly_visible:
+    ref: me2.cond.1109
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_VIQ1_Landing_Open_False'
+    code: 'me2.bool.4100 == false'
+  me2.n7.viq1.landable:
+    ref: me2.cond.1108
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_VIQ1_Landing_Open_True'
+    code: 'me2.bool.4100 == true && me2.bool.3392 == false'
+  me2.n7.viq2.landable:
+    ref: me2.cond.1110
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_VIQ2_Landing_Open_True'
+    code: 'me2.bool.4398 == false && me2.bool.3392 == true'
+  me2.n7.viq2.planet_visible:
+    ref: me2.cond.1373
+    path: 'me2:N7_Missions.N7_VIQ2.Check_VIQ2_Visible'
+    code: 'me2.bool.3392 == true'
+  me2.n7.viq3.anomaly_visible:
+    ref: me2.cond.1115
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_VIQ3_Landing_Open_False'
+    code: 'me2.bool.4103 == false'
+  me2.n7.viq3.landable:
+    ref: me2.cond.1114
+    path: 'me2:Global.Game_Progress.Mission_Landing_Open.Check_N7_VIQ3_Landing_Open_True'
+    code: 'me2.bool.4103 == true && me2.bool.3747 == false'
+
+vars:
+  me2.galaxy.star_chart_01:
+    { ref: me2.bool.4272, path: 'me2:Utility.Galaxy_Map.Star_Charts.StarChart_01' }
+  me2.galaxy.star_chart_02:
+    { ref: me2.bool.4273, path: 'me2:Utility.Galaxy_Map.Star_Charts.StarChart_02' }
+  me2.galaxy.star_chart_03:
+    { ref: me2.bool.4274, path: 'me2:Utility.Galaxy_Map.Star_Charts.StarChart_03' }
+  me2.galaxy.star_chart_04:
+    { ref: me2.bool.4429, path: 'me2:Utility.Galaxy_Map.Star_Charts.StarChart_04' }
+  me2.n7.bldinv1.complete:
+    { ref: me2.bool.3973, path: 'me2:N7_Missions.N7_BldInv1.MissionComplete' }
+  me2.n7.bldinv1.landing_open:
+    {
+      ref: me2.bool.4104,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_BldInv1_Landing_Open',
+    }
+  me2.n7.bldinv2.complete:
+    { ref: me2.bool.4044, path: 'me2:N7_Missions.N7_BldInv2.MissionComplete' }
+  me2.n7.bldinv2.landing_open:
+    {
+      ref: me2.bool.4105,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_BldInv2_Landing_Open',
+    }
+  me2.n7.crsh.complete: { ref: me2.bool.2738, path: 'me2:N7_Missions.N7_Crsh.Mission_Complete' }
+  me2.n7.crsh.landing_open:
+    {
+      ref: me2.bool.4419,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Crsh_Landing_Open',
+    }
+  me2.n7.geth2.complete: { ref: me2.bool.3563, path: 'me2:N7_Missions.N7_Geth2.EW_Disabled' }
+  me2.n7.geth2.landing_open:
+    {
+      ref: me2.bool.4094,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Geth2_Landing_Open',
+    }
+  me2.n7.mine.complete: { ref: me2.bool.5913, path: 'me2:N7_Missions.N7_Mine.MissionComplete' }
+  me2.n7.mine.landing_open:
+    {
+      ref: me2.bool.4968,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mine_Landing_Open',
+    }
+  me2.n7.mine.siege_ended: { ref: me2.bool.4468, path: 'me2:N7_Missions.N7_Mine.End_Siege' }
+  me2.n7.mmnt1.all_crates_destroyed:
+    { ref: me2.bool.5741, path: 'me2:N7_Missions.N7Mmnt1.Alll_Crates_Destroyed' }
+  me2.n7.mmnt1.complete: { ref: me2.bool.5202, path: 'me2:N7_Missions.N7Mmnt1.Mission_Complete' }
+  me2.n7.mmnt1.landing_open:
+    {
+      ref: me2.bool.4969,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt1_Landing_Open',
+    }
+  me2.n7.mmnt10.complete: { ref: me2.bool.5198, path: 'me2:N7_Missions.N7Mmnt10.Mission_Complete' }
+  me2.n7.mmnt10.landing_open:
+    {
+      ref: me2.bool.4977,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt10_Landing_Open',
+    }
+  me2.n7.mmnt2.complete: { ref: me2.bool.5188, path: 'me2:N7_Missions.N7Mmnt2.Mission_Complete' }
+  me2.n7.mmnt2.landing_open:
+    {
+      ref: me2.bool.4970,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt2_Landing_Open',
+    }
+  me2.n7.mmnt3.complete: { ref: me2.bool.5189, path: 'me2:N7_Missions.N7Mmnt3.Mission_Complete' }
+  me2.n7.mmnt3.landing_open:
+    {
+      ref: me2.bool.4971,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt3_Landing_Open',
+    }
+  me2.n7.mmnt4.complete: { ref: me2.bool.5190, path: 'me2:N7_Missions.N7Mmnt4.Mission_Complete' }
+  me2.n7.mmnt5.complete: { ref: me2.bool.5191, path: 'me2:N7_Missions.N7Mmnt5.Mission_Complete' }
+  me2.n7.mmnt5.data_kept: { ref: me2.bool.5595, path: 'me2:N7_Missions.N7Mmnt5.Data_Taken' }
+  me2.n7.mmnt5.data_to_alliance:
+    { ref: me2.bool.5593, path: 'me2:N7_Missions.N7Mmnt5.DataSent_Alliance' }
+  me2.n7.mmnt5.data_to_cerberus:
+    { ref: me2.bool.5594, path: 'me2:N7_Missions.N7Mmnt5.DataSent_Cerberus' }
+  me2.n7.mmnt5.evidence_destroyed:
+    { ref: me2.bool.5192, path: 'me2:N7_Missions.N7Mmnt5.Destroyed_Evidence' }
+  me2.n7.mmnt5.landing_open:
+    {
+      ref: me2.bool.4973,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt5_Landing_Open',
+    }
+  me2.n7.mmnt6.complete: { ref: me2.bool.5203, path: 'me2:N7_Missions.N7Mmnt6.Mission_Complete' }
+  me2.n7.mmnt6.landing_open:
+    {
+      ref: me2.bool.4974,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt6_Landing_Open',
+    }
+  me2.n7.mmnt7.complete: { ref: me2.bool.5193, path: 'me2:N7_Missions.N7Mmnt7.Mission_Complete' }
+  me2.n7.mmnt7.landing_open:
+    {
+      ref: me2.bool.4975,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Mmnt7_Landing_Open',
+    }
+  me2.n7.mmnt7.missile_1_stopped:
+    { ref: me2.bool.4862, path: 'me2:N7_Missions.N7Mmnt7.Missile_1_destroyed' }
+  me2.n7.mmnt7.missile_2_stopped:
+    { ref: me2.bool.4863, path: 'me2:N7_Missions.N7Mmnt7.Missile_2_destroyed' }
+  me2.n7.spdr1.complete: { ref: me2.bool.3168, path: 'me2:N7_Missions.N7_Spdr1.Mission_Complete' }
+  me2.n7.spdr1.landing_open:
+    {
+      ref: me2.bool.4097,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Spdr1_Landing_Open',
+    }
+  me2.n7.spdr2.complete: { ref: me2.bool.4310, path: 'me2:N7_Missions.N7_Spdr2.Mission_Complete' }
+  me2.n7.spdr3.complete: { ref: me2.bool.3162, path: 'me2:N7_Missions.N7_Spdr3.MissionComplete' }
+  me2.n7.spdr3.landing_open:
+    {
+      ref: me2.bool.4099,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_Spdr3_Landing_Open',
+    }
+  me2.n7.viq1.complete: { ref: me2.bool.3392, path: 'me2:N7_Missions.N7_Drmy.Mission_Complete' }
+  me2.n7.viq1.landing_open:
+    {
+      ref: me2.bool.4100,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_VIQ1_Landing_Open',
+    }
+  me2.n7.viq2.complete: { ref: me2.bool.4398, path: 'me2:N7_Missions.N7_VIQ2.Mission_Complete' }
+  me2.n7.viq3.complete: { ref: me2.bool.3747, path: 'me2:N7_Missions.N7_VIQ3.Mission_Complete' }
+  me2.n7.viq3.landing_open:
+    {
+      ref: me2.bool.4103,
+      path: 'me2:Global.Game_Progress.Mission_Landing_Open.N7_VIQ3_Landing_Open',
+    }
+  # Other ways into Caleston and Hades Nexus, through DLC the model doesn't have (Firewalker,
+  # the second uncharted-worlds pack, Arrival's journal). Only the cluster gates read them.
+  me2.galaxy.firewalker_downloaded:
+    ref: me2.bool.6145
+    path: 'me2:Global.PRC.Hammer01_Downloaded'
+    default: false
+    doc: Firewalker isn't modeled, so its paths into Caleston and Hades Nexus stay closed.
+  me2.galaxy.firewalker_shipwreck_done:
+    ref: me2.bool.4042
+    path: 'me2:DLC_UNC_Hammer01.N7_Shipwreck.MissionComplete'
+    default: false
+    doc: A Firewalker mission; not modeled.
+  me2.galaxy.firewalker_mmnt8_done:
+    ref: me2.bool.6219
+    path: 'me2:DLC_UNC_Hammer01.N7_Mmnt8.Mission_Complete'
+    default: false
+    doc: A Firewalker mission; not modeled.
+  me2.galaxy.unc_pack02_downloaded:
+    ref: me2.bool.6552
+    path: 'me2:DLC_00_Shared.PRC.UNC_Pack02_Downloaded'
+    default: false
+    doc: An uncharted-worlds pack the model doesn't have; its path into Caleston stays closed.
+  me2.galaxy.arrival_big_fight_journal:
+    ref: me2.bool.7191
+    path: 'me2:DLC_EXP_Part02.Journals.Big_Fight_j'
+    default: false
+    doc: >-
+      A journal flag from Arrival, read with the pack above to open Caleston. The Arrival
+      storylet doesn't bind it.
+
+storylets:
+  - id: me2.n7.star_charts
+    title: "Illium's star charts"
+    summary: >-
+      An Illium trader sells charts of four clusters the Normandy's maps don't cover.
+    requires: 'me2.galaxy.illium_open && !story.me2.sm.started'
+    effects:
+      - 'me2.galaxy.star_chart_01 = true'
+      - 'me2.galaxy.star_chart_02 = true'
+      - 'me2.galaxy.star_chart_03 = true'
+      - 'me2.galaxy.star_chart_04 = true'
+    transitions: [me2.trans.4446, me2.trans.4447, me2.trans.4448, me2.trans.4565]
+    notes: >-
+      The charts are bought one at a time at a store in BioD_TwrHub_302CarPort
+      (Store_Choice_GUI_Logic). The model buys all four at once. They open Pylos Nebula (01),
+      Shrike Abyssal (02), Hades Nexus (03) and Minos Wasteland (04).
+
+  - id: me2.n7.mmnt5
+    title: 'N7: The Cerberus operative on Lorek'
+    traits: [me2.assignment]
+    summary: >-
+      A deep-cover Cerberus operative has gone silent on Lorek, where Eclipse is also
+      active. Shepard recovers the data the operative was guarding and decides who gets
+      it.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && (me2.n7.mmnt5.anomaly_visible || me2.n7.mmnt5.landable)'
+    effects:
+      - 'me2.n7.mmnt5.landing_open = true'
+      - 'me2.n7.mmnt5.complete = true'
+    transitions: [me2.trans.4861, me2.trans.5077]
+    choices:
+      - {
+          id: data_to_alliance,
+          label: 'Send the data to the Alliance',
+          effects: ['me2.n7.mmnt5.data_to_alliance = true'],
+          transitions: [me2.trans.5382],
+        }
+      - {
+          id: data_to_cerberus,
+          label: 'Send it to Cerberus',
+          effects: ['me2.n7.mmnt5.data_to_cerberus = true'],
+          transitions: [me2.trans.5383],
+        }
+      - {
+          id: keep_data,
+          label: 'Keep it',
+          effects: ['me2.n7.mmnt5.data_kept = true'],
+          transitions: [me2.trans.5384],
+        }
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_1.SFXSystem_0.BioPlanet_0;
+      anomaly visible 1291, probed by 4861; land 1290. The scan, the probe and the mission
+      are one beat. The level ends through REF_EndMission's Complete input, so it counts
+      as a mission. n7mmnt5_destroy_intel_dlg offers the three ungated replies; later
+      Normandy messages read them. A terminal afterwards offers to destroy evidence
+      (Destroyed_Evidence, 5078); nothing reads it, so it isn't modeled.
+    evidence: ['me2:N7_Missions.N7Mmnt5']
+
+  - id: me2.n7.mmnt1
+    title: 'N7: The smuggled cargo on Daratar'
+    traits: [me2.assignment]
+    summary: >-
+      Cerberus wants the crates an Eclipse smuggling ring keeps on Daratar, and Eclipse
+      would rather destroy them than lose them. Shepard fights through the site to secure
+      them.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && (me2.n7.mmnt1.anomaly_visible || me2.n7.mmnt1.landable)'
+    effects:
+      - 'me2.n7.mmnt1.landing_open = true'
+      - 'me2.n7.mmnt1.complete = true'
+    transitions: [me2.trans.4862, me2.trans.5122]
+    choices:
+      - { id: save_cargo, label: 'Secure at least some of the crates' }
+      - {
+          id: cargo_lost,
+          label: 'Eclipse destroys every crate',
+          effects: ['me2.n7.mmnt1.all_crates_destroyed = true'],
+          transitions: [me2.trans.5462],
+        }
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_19.SFXSystem_4.BioPlanet_0;
+      anomaly visible 1293, probed by 4862; land 1292. The scan, the probe and the mission
+      are one beat. The level ends through REF_EndMission's Complete input, so it counts
+      as a mission. All_Crates_Destroyed (5741, trans 5462) is a performance outcome: a
+      later Normandy message (Time_for_13) needs it false. Aria's offer on Omega also
+      opens the landing (4862), behind Omega content the model lacks (cond 895).
+    evidence: ['me2:N7_Missions.N7Mmnt1']
+
+  - id: me2.n7.crsh
+    title: 'N7: The crashed freighter on Zanethu'
+    traits: [me2.assignment]
+    summary: >-
+      The Alliance is looking for a freighter lost a year ago. Its wreck lies on Zanethu,
+      balanced on a cliff edge, and Shepard searches it for what happened.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && (me2.n7.crsh.anomaly_visible || me2.n7.crsh.landable)'
+    effects:
+      - 'me2.n7.crsh.landing_open = true'
+      - 'me2.n7.crsh.complete = true'
+    transitions: [me2.trans.4551, me2.trans.3055]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_19.SFXSystem_3.BioPlanet_5;
+      anomaly visible 1418, probed by 4551; land 1237. The scan, the probe and the mission
+      are one beat. The level ends through REF_EndMission's Complete input, so it counts
+      as a mission.
+    evidence: ['me2:N7_Missions.N7_Crsh']
+
+  - id: me2.n7.viq1
+    title: 'N7: The merchant wreck on Neith'
+    traits: [me2.assignment]
+    summary: >-
+      A wrecked merchant freighter on Neith has no one alive aboard, but its mechs are
+      moving. Shepard finds what made them turn.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && (me2.n7.viq1.anomaly_visible || me2.n7.viq1.landable)'
+    effects:
+      - 'me2.n7.viq1.landing_open = true'
+      - 'me2.n7.viq1.complete = true'
+    transitions: [me2.trans.4274, me2.trans.3515]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_16.SFXSystem_5.BioPlanet_7;
+      anomaly visible 1109, probed by 4274; land 1108. The scan, the probe and the mission
+      are one beat. The level ends through REF_EndMission's Complete input, so it counts
+      as a mission. Its plot is N7_Drmy. VIQ2 appears once this mission is complete
+      (1373).
+    evidence: ['me2:N7_Missions.N7_Drmy']
+
+  - id: me2.n7.viq2
+    title: 'N7: Jarrahe Station'
+    traits: [me2.assignment]
+    summary: >-
+      The freighter's records lead to Jarrahe Station, where a rogue VI has taken over the
+      station and its mechs.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.n7.viq2.planet_visible && me2.n7.viq2.landable'
+    effects:
+      - 'me2.n7.viq2.complete = true'
+      - 'me2.n7.viq3.landing_open = true'
+    transitions: [me2.trans.4548, me2.trans.4276]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_16.SFXSystem_6.BioPlanet_8;
+      planet visible 1373; land 1110. The scan and the mission are one beat. The level
+      ends through REF_EndMission's Complete input, so it counts as a mission. No anomaly:
+      the planet lands on 1110 once VIQ1 is complete. VIQ2's level opens VIQ3's landing
+      (4276).
+    evidence: ['me2:N7_Missions.N7_VIQ2']
+
+  - id: me2.n7.viq3
+    title: 'N7: The Hahne-Kedar facility on Capek'
+    traits: [me2.assignment]
+    summary: >-
+      The rogue VI has spread to a Hahne-Kedar mech factory on Capek, which is in lockdown
+      and turning out infected mechs. Shepard shuts down its production line.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.viq3_cluster_open && (me2.n7.viq3.anomaly_visible || me2.n7.viq3.landable)'
+    effects:
+      - 'me2.n7.viq3.landing_open = true'
+      - 'me2.n7.viq3.complete = true'
+    transitions: [me2.trans.4276, me2.trans.3891]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_20.SFXSystem_4.BioPlanet_6;
+      cluster visible 1537; anomaly visible 1115, probed by 4276; land 1114. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission.
+    evidence: ['me2:N7_Missions.N7_VIQ3']
+
+  - id: me2.n7.spdr1
+    title: 'N7: The dig site on Joab'
+    traits: [me2.assignment]
+    summary: >-
+      Blue Suns mercenaries are working a rumoured illegal archaeological dig on Joab.
+      Shepard finds what they were after.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.rosetta_nebula_open && (me2.n7.spdr1.anomaly_visible || me2.n7.spdr1.landable)'
+    effects:
+      - 'me2.n7.spdr1.landing_open = true'
+      - 'me2.n7.spdr1.complete = true'
+    transitions: [me2.trans.4271, me2.trans.3282]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_18.SFXSystem_0.BioPlanet_11;
+      cluster visible 1704; anomaly visible 1103, probed by 4271; land 1102. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. Rosetta Nebula opens once Jacob raises his
+      father's beacon (me2.loyalty.jacob).
+    evidence: ['me2:N7_Missions.N7_Spdr1']
+
+  - id: me2.n7.spdr2
+    title: 'N7: MSV Strontium Mule'
+    traits: [me2.assignment]
+    summary: >-
+      A damaged freighter with Blue Suns aboard drifts silent. Shepard boards it through
+      the cargo hold and takes it back.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.n7.spdr2.planet_visible && me2.n7.spdr2.landable'
+    effects:
+      - 'me2.n7.spdr2.complete = true'
+    transitions: [me2.trans.4455]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_1.SFXSystem_8.BioPlanet_10;
+      planet visible 1374; land 1104. The scan and the mission are one beat. The level
+      ends through REF_EndMission's Complete input, so it counts as a mission. No anomaly
+      gate: its landing site has no conditional or transition, and the planet lands on
+      1104.
+    evidence: ['me2:N7_Missions.N7_Spdr2']
+
+  - id: me2.n7.spdr3
+    title: 'N7: The false beacon on Sanctum'
+    traits: [me2.assignment]
+    summary: >-
+      The Blue Suns use a fake distress beacon on Sanctum to lure ships into ambushes.
+      Shepard shuts it down.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.sigurds_cradle_open && (me2.n7.spdr3.anomaly_visible || me2.n7.spdr3.landable)'
+    effects:
+      - 'me2.n7.spdr3.landing_open = true'
+      - 'me2.n7.spdr3.complete = true'
+    transitions: [me2.trans.4273, me2.trans.3266]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_22.SFXSystem_11.BioPlanet_12;
+      cluster visible 1710; anomaly visible 1107, probed by 4273; land 1106. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission.
+    evidence: ['me2:N7_Missions.N7_Spdr3']
+
+  - id: me2.n7.mmnt7
+    title: 'N7: The missile base on Franklin'
+    traits: [me2.assignment]
+    summary: >-
+      Batarians have taken an Alliance missile base on Franklin and launched two missiles
+      at the colony. Shepard can stop only one of them in time.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.sigurds_cradle_open && (me2.n7.mmnt7.anomaly_visible || me2.n7.mmnt7.landable)'
+    effects:
+      - 'me2.n7.mmnt7.landing_open = true'
+      - 'me2.n7.mmnt7.complete = true'
+    transitions: [me2.trans.4865, me2.trans.5133]
+    choices:
+      - {
+          id: stop_missile_1,
+          label: 'Stop the first missile',
+          effects: ['me2.n7.mmnt7.missile_1_stopped = true'],
+          transitions: [me2.trans.4827],
+        }
+      - {
+          id: stop_missile_2,
+          label: 'Stop the second missile',
+          effects: ['me2.n7.mmnt7.missile_2_stopped = true'],
+          transitions: [me2.trans.4828],
+        }
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_22.SFXSystem_1.BioPlanet_8;
+      cluster visible 1710; anomaly visible 1299, probed by 4865; land 1298. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. A choice GUI offers the two missiles (4827, 4828)
+      with no gate; the journal records the colony losing its city or its spaceport. Which
+      missile is which isn't recorded in the plot data.
+    evidence: ['me2:N7_Missions.N7Mmnt7']
+
+  - id: me2.n7.mmnt3
+    title: 'N7: The heavy mech on Taitus'
+    traits: [me2.assignment]
+    summary: >-
+      A disabled heavy mech on Taitus is broadcasting a looping message beside mineral
+      deposits sealed behind rock. Shepard recovers the resources.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.caleston_open && me2.galaxy.illium_open && (me2.n7.mmnt3.anomaly_visible || me2.n7.mmnt3.landable)'
+    effects:
+      - 'me2.n7.mmnt3.landing_open = true'
+      - 'me2.n7.mmnt3.complete = true'
+    transitions: [me2.trans.4864, me2.trans.5075]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_23.SFXSystem_0.BioPlanet_8;
+      cluster visible 1705; system visible 491; anomaly visible 1297, probed by 4864; land
+      1296. The scan, the probe and the mission are one beat. The level ends through
+      REF_EndMission's Complete input, so it counts as a mission.
+    evidence: ['me2:N7_Missions.N7Mmnt3']
+
+  - id: me2.n7.mmnt6
+    title: 'N7: The magnetic shield on Sinmara'
+    traits: [me2.assignment]
+    summary: >-
+      Sinmara colony's magnetic shield has failed, leaving it open to its sun's flares.
+      Shepard restores it.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.caleston_open && me2.galaxy.illium_open && (me2.n7.mmnt6.anomaly_visible || me2.n7.mmnt6.landable)'
+    effects:
+      - 'me2.n7.mmnt6.landing_open = true'
+      - 'me2.n7.mmnt6.complete = true'
+    transitions: [me2.trans.4858, me2.trans.5123]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_23.SFXSystem_1.BioPlanet_1;
+      cluster visible 1705; system visible 491; anomaly visible 1285, probed by 4858; land
+      1284. The scan, the probe and the mission are one beat. The level ends through
+      REF_EndMission's Complete input, so it counts as a mission.
+    evidence: ['me2:N7_Missions.N7Mmnt6']
+
+  - id: me2.n7.mmnt2
+    title: 'N7: The quarian wreck on Gei Hinnom'
+    traits: [me2.assignment]
+    summary: >-
+      A quarian ship has crashed on Gei Hinnom among hostile wildlife. Shepard searches
+      for survivors.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.hades_nexus_open && me2.galaxy.illium_open && (me2.n7.mmnt2.anomaly_visible || me2.n7.mmnt2.landable)'
+    effects:
+      - 'me2.n7.mmnt2.landing_open = true'
+      - 'me2.n7.mmnt2.complete = true'
+    transitions: [me2.trans.4857, me2.trans.5074]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_25.SFXSystem_0.BioPlanet_0;
+      cluster visible 1707; system visible 491; anomaly visible 1283, probed by 4857; land
+      1282. The scan, the probe and the mission are one beat. The level ends through
+      REF_EndMission's Complete input, so it counts as a mission. Hades Nexus opens with a
+      star chart (me2.n7.star_charts).
+    evidence: ['me2:N7_Missions.N7Mmnt2']
+
+  - id: me2.n7.mmnt10
+    title: 'N7: The abandoned mine on Aequitas'
+    traits: [me2.assignment]
+    summary: >-
+      A mining facility on Aequitas has gone quiet and its staff are missing. Something
+      alien is inside.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.minos_wasteland_open && (me2.n7.mmnt10.anomaly_visible || me2.n7.mmnt10.landable)'
+    effects:
+      - 'me2.n7.mmnt10.landing_open = true'
+      - 'me2.n7.mmnt10.complete = true'
+    transitions: [me2.trans.4863, me2.trans.5118]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_26.SFXSystem_2.BioPlanet_12;
+      cluster visible 1706; anomaly visible 1295, probed by 4863; land 1294. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. Minos Wasteland opens with a star chart
+      (me2.n7.star_charts).
+    evidence: ['me2:N7_Missions.N7Mmnt10']
+
+  - id: me2.n7.geth2
+    title: 'N7: The geth on Canalus'
+    traits: [me2.assignment]
+    summary: >-
+      Strange weather on Canalus comes from a geth device. Shepard destroys it.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.pylos_nebula_open && (me2.n7.geth2.anomaly_visible || me2.n7.geth2.landable)'
+    effects:
+      - 'me2.n7.geth2.landing_open = true'
+      - 'me2.n7.geth2.complete = true'
+    transitions: [me2.trans.4268, me2.trans.3715]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_24.SFXSystem_22.BioPlanet_20;
+      cluster visible 1709; anomaly visible 1570, probed by 4268; land 1569. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. Its end state is EW_Disabled (3563, trans 3715);
+      it has no Mission_Complete. The anomaly's usable conditional (1096) doesn't exist in
+      LE2's conditionals.
+    evidence: ['me2:N7_Missions.N7_Geth2']
+
+  - id: me2.n7.mmnt4
+    title: 'N7: MSV Broken Arrow'
+    traits: [me2.assignment]
+    summary: >-
+      A derelict freighter loaded with munitions, with geth aboard, is falling towards the
+      largest human colony on Jonus. Shepard restarts its engines.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.pylos_nebula_open && me2.n7.mmnt4.landable'
+    effects:
+      - 'me2.n7.mmnt4.complete = true'
+    transitions: [me2.trans.5076]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_24.SFXSystem_3.BioPlanet_3;
+      cluster visible 1709; planet visible 1280; land 1280. The scan and the mission are
+      one beat. The level ends through REF_EndMission's Complete input, so it counts as a
+      mission. Its anomaly (1281) shows only after the mission, so the planet lands on
+      1280.
+    evidence: ['me2:N7_Missions.N7Mmnt4']
+
+  - id: me2.n7.bldinv1
+    title: 'N7: The Blood Pack relay on Tarith'
+    traits: [me2.assignment]
+    summary: >-
+      The Blood Pack run a communications relay out of a mine on Tarith. Shepard shuts it
+      down.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.illium_open && (me2.n7.bldinv1.anomaly_visible || me2.n7.bldinv1.landable)'
+    effects:
+      - 'me2.n7.bldinv1.landing_open = true'
+      - 'me2.n7.bldinv1.complete = true'
+      - 'me2.n7.bldinv2.landing_open = true'
+    transitions: [me2.trans.4277, me2.trans.4140, me2.trans.4278]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_5.SFXSystem_1.BioPlanet_1;
+      cluster visible 491; anomaly visible 1117, probed by 4277; land 1116. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. Its level opens BldInv2's landing (4278); its
+      completion opens Shrike Abyssal.
+    evidence: ['me2:N7_Missions.N7_BldInv1']
+
+  - id: me2.n7.bldinv2
+    title: 'N7: The Blood Pack base on Zada Ban'
+    traits: [me2.assignment]
+    summary: >-
+      The Blood Pack have built a weapons base on Zada Ban. Shepard destroys it.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.shrike_abyssal_open && (me2.n7.bldinv2.anomaly_visible || me2.n7.bldinv2.landable)'
+    effects:
+      - 'me2.n7.bldinv2.landing_open = true'
+      - 'me2.n7.bldinv2.complete = true'
+      - 'me2.n7.bldinv1.landing_open = true'
+    transitions: [me2.trans.4278, me2.trans.4204, me2.trans.4277]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_27.SFXSystem_5.BioPlanet_28;
+      cluster visible 1708; anomaly visible 1119, probed by 4278; land 1118. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. Its level opens BldInv1's landing (4277).
+    evidence: ['me2:N7_Missions.N7_BldInv2']
+
+  - id: me2.n7.mine
+    title: 'N7: The Eclipse siege on Helyme'
+    traits: [me2.assignment]
+    summary: >-
+      Eclipse mercenaries have seized a mining facility on Helyme. Shepard drives them
+      out.
+    requires: 'me2.progress.cr0_done && !story.me2.sm.started && me2.galaxy.illium_open && (me2.n7.mine.anomaly_visible || me2.n7.mine.landable)'
+    effects:
+      - 'me2.n7.mine.landing_open = true'
+      - 'me2.n7.mine.siege_ended = true'
+      - 'me2.n7.mine.complete = true'
+    transitions: [me2.trans.4855, me2.trans.4602, me2.trans.5557]
+    notes: >-
+      Galaxy map (BioD_Nor_103aGalaxyMap): planet SFXCluster_5.SFXSystem_2.BioPlanet_1;
+      cluster visible 491; anomaly visible 1279, probed by 4855; land 1278. The scan, the
+      probe and the mission are one beat. The level ends through REF_EndMission's Complete
+      input, so it counts as a mission. The landing closes on End_Siege (4468, trans
+      4602), not MissionComplete.
+    evidence: ['me2:N7_Missions.N7_Mine']

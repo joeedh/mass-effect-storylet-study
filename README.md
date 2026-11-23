@@ -68,14 +68,15 @@ pnpm storylet compile changes/wrex-confrontation-marked.yaml   # one that change
 | Game | Storylets                                                                                                                                 | Notes |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | ME1  | 40: critical path, squad, romance, cross-game decisions                                                                                   | v1    |
-| ME2  | 67: ME1 import + Genesis, recruitment, loyalty, crit path, the rule-driven suicide mission, LotSB, Arrival                                | v2    |
+| ME2  | 87: ME1 import + Genesis, recruitment, loyalty, crit path, N7 assignments, the rule-driven suicide mission, LotSB, Arrival                | v2    |
 | ME3  | 73: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel | v3    |
 
-Across the trilogy: 181 storylets bound to 422 plot variables, 91 conditionals lifted
-verbatim from the plot databases (mission gating, crew survival, cross-game fates, the
-Tuchanka bomb timer, the Illusive Man persuasion formula), 198 storylets, choices and
-outcomes bound to the game transitions that make their effects, and 52 documented
-`story.*` variables for state the plot tables don't hold or that hasn't been located yet.
+Across the trilogy: 201 storylets bound to 475 plot variables, 137 conditionals lifted
+verbatim from the plot databases (mission gating, galaxy-map gates, crew survival,
+cross-game fates, the Tuchanka bomb timer, the Illusive Man persuasion formula), 225
+storylets, choices and outcomes bound to the game transitions that make their effects, and
+52 documented `story.*` variables for state the plot tables don't hold or that hasn't been
+located yet.
 
 ## Docs
 
@@ -94,13 +95,13 @@ outcomes bound to the game transitions that make their effects, and 52 documente
 
 ## Roadmap
 
-- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 28/47, ME3 39/39
-  (`pnpm storylet coverage`). ME1's count includes many small side quests. ME2's leaves
-  out 6 cut plots and one that isn't a quest; its 19 N7 assignments are what remain. ME3's
+- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 47/47, ME3 39/39
+  (`pnpm storylet coverage`). ME1's count includes many small side quests. ME2's counts
+  its 19 N7 assignments and leaves out 6 cut plots and one that isn't a quest. ME3's
   counts the Leviathan, Omega and Citadel DLC missions (14 of the 39, all bound), and
-  leaves out 7 cut plots the game never plays. ME2's N7s and ME1 are next, then side
-  quests, ME3's N7 missions and romances, and the Citadel DLC's hangouts. They are mostly
-  content work on the existing schema.
+  leaves out 7 cut plots the game never plays. ME1 is next, then side quests, ME2's DLC
+  N7s (Firewalker, Overlord), ME3's N7 missions and romances, and the Citadel DLC's
+  hangouts. They are mostly content work on the existing schema.
 - **Close the `story.*` gaps.** Shiala, Fist, Shepard's sex in ME1. Look for later-game
   conditionals that read them, as was done for Legion and Mordin.
 - **Who calls what.** The game data exports now record which conversation line or Kismet

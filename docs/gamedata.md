@@ -272,9 +272,17 @@ Every place the game touches a plot id, one record per line, sorted by kind and 
   names; `used` says which copy the game loads, and the loader puts used copies first.
 - **Shadowed copies** (`used: false`) are scanned too, because a DLC copy can differ from
   the base one: LE2's base `BioP_Nor.pcc` lacks Kismet that the copy the game loads has.
-- **Not covered:** Coalesced files, arbitrary UnrealScript, and 2DA tables. The 2DA tables
-  gate the galaxy map and shops through their `PlotID`, `c_transition`, `VisibleFunction`,
-  `UsableFunction` and `c_shopcondition` columns.
+- **Not covered:** Coalesced files, arbitrary UnrealScript, 2DA tables, and the properties
+  of non-Kismet objects.
+    - The 2DA tables gate shops, and some of the galaxy map, through their `PlotID`,
+      `c_transition`, `VisibleFunction`, `UsableFunction` and `c_shopcondition` columns.
+    - In LE2, most of the galaxy map's gates are properties of its objects in
+      `BioD_Nor_103aGalaxyMap.pcc`: each `SFXCluster`, `SFXSystem` and `BioPlanet` has a
+      `VisibleConditional`, a planet has a `PlanetLandCondition`, and each scan anomaly
+      (`SFXPlanetFeature`) has a `VisibleConditional` and a `FeatureTransition` fired when
+      it is probed. LE2's galaxy-map 2DAs cover only the story planets.
+    - The exporter's read-only `twoda` and `objects` commands print these (see its
+      README). `content/me2/n7.yaml` names the ids it lifted in each storylet's `notes`.
 - **Checked against the game:** every Kismet node the PlotHarness logs from steps 2, 3 and
   5 recorded (43 in LE1, 408 in LE2, 1,239 in LE3) is in `usages.json`.
 - **Size:** about 12 MB for LE1, 30 MB for LE2 and 33 MB for LE3, so the loader reads

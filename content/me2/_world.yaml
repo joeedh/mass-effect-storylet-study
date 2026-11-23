@@ -19,6 +19,18 @@ traits:
       - 'me2.progress.missions_since_last_event += 1'
       - 'me2.progress.missions_before_endgame += me2.progress.cr3_done ? 1 : 0'
     tags: [mission]
+  me2.assignment:
+    doc: >-
+      An N7 assignment counts as a mission for the game's counters: its level ends through
+      REF_EndMission's Complete input, and the shared end-of-mission routine adds 1 to
+      Missions_Total and Missions_Since_Last_Event. No morality or potential: nothing in an
+      N7 level writes them. Traits can't include traits, so these three lines repeat
+      me2.mission's.
+    effects:
+      - 'me2.progress.missions_total += 1'
+      - 'me2.progress.missions_since_last_event += 1'
+      - 'me2.progress.missions_before_endgame += me2.progress.cr3_done ? 1 : 0'
+    tags: [mission]
 
 conditions:
   me2.player.persuasive:
