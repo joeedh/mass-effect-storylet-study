@@ -274,6 +274,7 @@ vars:
     { ref: me3.bool.18090, path: 'me3:Cerberus.CerJcb.Writing_States.Jacob_Flavour_Renegade' }
   me3.citadel.coup_debriefed:
     { ref: me3.bool.18751, path: 'me3:Normandy.War_Room.Cat.Had_Cat003_Mission_Debrief' }
+  me3.citadel.aria_met: { ref: me3.bool.20102, path: 'me3:Citadel.CitHub.Aria_Intro.aria_introd' }
   me3.citadel.thessia_briefed: { ref: me3.bool.19301, path: 'me3:Citadel.CitHub.Cat002.Got_Quest' }
   me3.normandy.tali.had_r2:
     { ref: me3.bool.19696, path: 'me3:Global.Henchmen.Tali.Normandy.Had_R2' }
@@ -357,6 +358,7 @@ vars:
       - { name: monastery }
       - { name: sanctuary }
       - { name: javik }
+      - { name: terminus_fleet }
     type: int
     tags: [war_asset]
 

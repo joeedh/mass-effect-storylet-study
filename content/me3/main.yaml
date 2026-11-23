@@ -66,6 +66,24 @@ storylets:
       legacy asset stands in for Collector-base data and surviving ME2 crew.
     evidence: ['me3:Prologue.ProCit']
 
+  - id: me3.citadel.aria
+    title: 'Citadel: Aria in Purgatory'
+    area: me3.prologue
+    summary: >-
+      Aria T'Loak, driven out of Omega by Cerberus, now holds court in Purgatory, a Citadel
+      bar. She meets Shepard and puts the Terminus fleets she still commands behind the war.
+    requires: 'me3.order.ProCit > 0 && !me3.cronos.done'
+    effects: ['me3.citadel.aria_met = true', 'story.me3.asset.terminus_fleet = 100']
+    transitions: [me3.trans.2375]
+    notes: >-
+      citwrd_rp1_aria_m_dlg runs 2375 at its first entry. The ARIa Kismet in
+      BioD_CitHub_WardsFlux starts it from a trigger volume while aria_introd is false, then
+      awards GAWAsset_TerminusFleet; the value approximates the game's. The gate assumes
+      Purgatory is open from the first Citadel visit: the export doesn't record which phases
+      stream it. Aria's own missions (Aria1-Aria3) aren't modelled. The Omega DLC needs this
+      meeting before Aria's message (time_for_message_02).
+    evidence: ['me3:Citadel.CitHub.Aria_Intro']
+
   # --- the krogan and the genophage ----------------------------------------------------------
   - id: me3.palaven.menae
     title: 'Priority: Palaven'
