@@ -94,7 +94,7 @@ outcomes bound to the game transitions that make their effects, and 48 documente
 
 ## Roadmap
 
-- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 22/54, ME3 24/39
+- **Breadth.** Quest/mission plots bound: ME1 19/89, ME2 22/54, ME3 25/39
   (`pnpm storylet coverage`). ME1's count includes many small side quests. ME3's counts
   the Leviathan, Omega and Citadel DLC missions (14 of the 39), and leaves out 7 cut plots
   the game never plays. Side quests, N7 missions, ME3 romances and the DLC are next. They

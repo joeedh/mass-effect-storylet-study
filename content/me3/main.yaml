@@ -451,6 +451,56 @@ storylets:
     tags: [side, cross-game]
     evidence: ['me3:Omega.OmgJck']
 
+  - id: me3.cerjcb.unlock
+    title: 'Normandy: Traynor finds the scientists'
+    area: me3.side
+    trigger: player
+    summary: >-
+      Traynor picks up a distress call from Gellix: Cerberus scientists who deserted, now
+      hunted by their old employer, with Jacob Taylor protecting them.
+    requires: 'me3.cerjcb.open'
+    effects: ['me3.cerjcb.unlocked = true']
+    transitions: [me3.trans.1597]
+    notes: >-
+      Traynor's nor_comm_open_cerjcb_dlg, gated by the lifted Open_CerJcb (1309): after
+      Cat003, before Cronos Station. It is what makes Gellix landable.
+    evidence: ['me3:Normandy.Light_Characters.Comm.Side_Missions']
+
+  - id: me3.cerjcb
+    title: 'Arrae: Ex-Cerberus Scientists'
+    area: me3.side
+    traits: [{ me3.mission: { code: CerJcb } }]
+    summary: >-
+      Shepard defends the deserters' colony on Gellix against a Cerberus assault and gets
+      them off-world to work on the Crucible. Jacob, if he survived the Collector base, leads
+      the defence.
+    requires: 'me3.cerjcb.landable && !me3.cronos.done'
+    effects: ['story.me3.asset.cerberus_scientists = 50']
+    choices:
+      - {
+          id: jacob_paragon,
+          label: Encourage Jacob,
+          requires: 'me3.me2.jacob_present',
+          effects: ['me3.cerjcb.jacob_paragon = true'],
+          transitions: [me3.trans.581],
+        }
+      - {
+          id: jacob_renegade,
+          label: Push Jacob,
+          requires: 'me3.me2.jacob_present',
+          effects: ['me3.cerjcb.jacob_renegade = true'],
+          transitions: [me3.trans.582],
+        }
+      - { id: without_jacob, requires: '!me3.me2.jacob_present' }
+    notes: >-
+      Gated by the lifted Planet_CerJcb_Landable (66), which needs Traynor's unlock, and
+      closed at Cronos Station as the other side missions are. The flavour choice is
+      cerjcb_jacob_convo2_d_dlg's (581, 582); the Citadel hospital's later talk with Jacob
+      reads the paragon one. Not modelled: Archer's suicide and the Overlord research, which
+      depend on ME2's Overlord DLC, not yet ported; the asset value approximates the game's.
+    tags: [side, cross-game]
+    evidence: ['me3:Cerberus.CerJcb']
+
   - id: me3.monastery
     title: 'Asari: Ardat-Yakshi Monastery'
     area: me3.side

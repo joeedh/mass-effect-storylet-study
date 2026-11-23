@@ -349,3 +349,8 @@ them.
   in game: it starts once from Tali's engineering Kismet, each choice sets its own bool,
   every line lasts its length, and a save made with the mod loads without it. Step 7 is
   done.
+- 2026-11-22: **step 8a done** (`2026-11-22-me3-breadth.md`). `storylet coverage` now
+  counts ME3's DLC missions and lists 7 cut plots it doesn't count. Every live base-game
+  ME3 quest is bound: the asari councilor's briefing gates Thessia, and Jacob's mission is
+  ported with Traynor's unlock. ME3 reads 25 of 39. Next in step 8: the Omega, Leviathan
+  and Citadel DLC (14 missions), then ME2 and ME1, each with its own plan.

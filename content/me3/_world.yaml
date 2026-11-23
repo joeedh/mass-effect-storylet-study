@@ -123,6 +123,18 @@ conditions:
     ref: me3.cond.62
     path: 'me3:Utility.Galaxy_Map.Planet_Cat002_Landable'
     code: 'me3.int.10183 == 0 && me3.bool.19301 == true'
+  me3.me2.jacob_present:
+    ref: me3.cond.172
+    path: 'me3:Utility.Henchmen.ME2.Jacob_is_present'
+    code: 'me2.bool.196 == false'
+  me3.cerjcb.open:
+    ref: me3.cond.1309
+    path: 'me3:Normandy.Light_Characters.Comm.Side_Missions.Open_CerJcb'
+    code: 'me3.bool.19273 == false && me3.int.10189 == 0 && me3.int.10184 != 0 && me3.int.10185 == 0'
+  me3.cerjcb.landable:
+    ref: me3.cond.66
+    path: 'me3:Utility.Galaxy_Map.Planet_CerJcb_Landable'
+    code: 'me3.int.10189 == 0 && me3.bool.19273 == true'
   me3.rannoch.legion_is_hologram:
     ref: me3.cond.213
     path: 'me3:Geth_Quarian.GthGlobals.NORGTH_Writing.Check_Is_Legion_Hologram'
@@ -250,6 +262,12 @@ vars:
   me3.squad.tali.in_party: { ref: me3.bool.17838, path: 'me3:Utility.Henchmen.In_Party.Tali' }
   me3.squad.tali.selectable:
     { ref: me3.bool.17839, path: 'me3:Utility.Henchmen.Is_Selectable.Tali' }
+  me3.cerjcb.unlocked:
+    { ref: me3.bool.19273, path: 'me3:Normandy.Light_Characters.Comm.Side_Missions.CerJcb' }
+  me3.cerjcb.jacob_paragon:
+    { ref: me3.bool.18187, path: 'me3:Cerberus.CerJcb.Writing_States.Jacob_Flavour_Paragon' }
+  me3.cerjcb.jacob_renegade:
+    { ref: me3.bool.18090, path: 'me3:Cerberus.CerJcb.Writing_States.Jacob_Flavour_Renegade' }
   me3.citadel.thessia_briefed: { ref: me3.bool.19301, path: 'me3:Citadel.CitHub.Cat002.Got_Quest' }
   me3.normandy.tali.had_r2:
     { ref: me3.bool.19696, path: 'me3:Global.Henchmen.Tali.Normandy.Had_R2' }
@@ -289,6 +307,7 @@ vars:
       - { code: CitSam, ref: me3.int.10195 }
       - { code: OmgJck, ref: me3.int.10200 }
       - { code: CerMir, ref: me3.int.10188 }
+      - { code: CerJcb, ref: me3.int.10189 }
       - { code: End001, ref: me3.int.10202 }
       - { code: End002, ref: me3.int.10203 }
       - { code: End003, ref: me3.int.10204 }
@@ -328,6 +347,7 @@ vars:
       - { name: quarian }
       - { name: asari }
       - { name: grissom_students }
+      - { name: cerberus_scientists }
       - { name: monastery }
       - { name: sanctuary }
       - { name: javik }
