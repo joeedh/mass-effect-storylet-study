@@ -12,7 +12,7 @@
  *   ME3 keeps journals in Global.Critpath_Journals/Side_Journals.
  *
  * A quest plot is *bound* when a storylet variable or evidence entry points into its subtree.
- * A plot that isn't counted is shown with the reason: *cut* (ME2_CUT, ME3_CUT), when the game
+ * A plot that isn't counted is shown with the reason: *cut* (ME1_CUT, ME2_CUT, ME3_CUT), when the game
  * never plays it, or *not a quest* (ME2_NOT_QUESTS), when it sits among the missions but holds
  * something else.
  */
@@ -68,6 +68,42 @@ export const ME3_CUT: ReadonlyMap<string, string> = new Map([
   ['Omega.OmgMor', 'an empty plot node'],
   ['DLC_EXP_Pack002.Omg02b', 'no level, and its one transition never runs'],
 ]);
+
+/**
+ * ME1 quest plots the game never plays, by path, and why. No element under them is used in a
+ * loaded package except by the plot manager's own tables, and no quest-map record of theirs
+ * (a bool, or a conditional over state) is switched on by a transition anything calls
+ * (tests/porting.test.ts re-derives the list from the game data). The triage is in
+ * docs/plans/2026-11-23-me1-cut-and-bdts.md.
+ */
+export const ME1_CUT: ReadonlyMap<string, string> = new Map([
+  ['DLC_Vegas.PRC2', "Pinnacle Station, which the Legendary Edition doesn't include"],
+  [
+    'DLC_Vegas.PRC2.Vidinos_Challenge',
+    "Pinnacle Station, which the Legendary Edition doesn't include",
+  ],
+  ['DLC_Vegas.PRC2AA', "Pinnacle Station, which the Legendary Edition doesn't include"],
+  ['DLC_Caleston.Last_Man_Standing.Journal_Entries', 'a journal no package uses'],
+  ['DLC_PRC_1B.PRC_AI', 'a journal no package uses'],
+  ['Light_Content_Subplots.Stunt_Club', 'its journal reads an int nothing writes'],
+]);
+
+/** ME1's quest plots: the plots that own journal goals directly, outside test areas. */
+export function me1QuestPlots(catalog: Catalog): Element[] {
+  const db = catalog.dbs.get('me1');
+  if (db === undefined) return [];
+  return [...db.elements.values()].filter(
+    (el) =>
+      el.typeName === 'Plot' &&
+      el.importRegion === null &&
+      el.children.some((c) => db.elements.get(c)!.typeName === 'JournalGoal') &&
+      !isTestArea(el.path),
+  );
+}
+
+function isTestArea(path: string): boolean {
+  return ['TEST', 'DELETED', 'DEBUG', 'SANDBOX'].some((t) => path.toUpperCase().includes(t));
+}
 
 /**
  * ME2 quest plots the game never plays, by path, and why. No element under them is used in a
@@ -157,7 +193,12 @@ export interface NotCounted {
 }
 
 function notCounted(game: string, path: string): NotCounted | null {
-  const cut = (game === 'me3' ? ME3_CUT : game === 'me2' ? ME2_CUT : undefined)?.get(path);
+  const lists: Record<string, ReadonlyMap<string, string>> = {
+    me1: ME1_CUT,
+    me2: ME2_CUT,
+    me3: ME3_CUT,
+  };
+  const cut = lists[game]?.get(path);
   if (cut !== undefined) return { kind: 'cut', why: cut };
   const other = game === 'me2' ? ME2_NOT_QUESTS.get(path) : undefined;
   return other === undefined ? null : { kind: 'not a quest', why: other };
@@ -201,6 +242,7 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
       }
     }
   }
+  const me1Plots = new Set(me1QuestPlots(catalog));
   const me2Plots = new Set(me2MissionPlots(catalog));
   const me3Plots = new Set(me3MissionPlots(catalog).map((m) => m.plot));
   const out = new Map<string, PlotCoverage[]>();
@@ -212,16 +254,16 @@ export function questCoverage(content: Content, catalog: Catalog): Map<string, P
         .map((c) => db.elements.get(c)!)
         .filter((c) => c.typeName === 'JournalGoal')
         .map((c) => c.label);
-      if (game === 'me2') {
+      if (game === 'me1') {
+        if (!me1Plots.has(el)) continue;
+      } else if (game === 'me2') {
         if (!me2Plots.has(el)) continue;
       } else if (game === 'me3') {
         if (!me3Plots.has(el) || el.label.startsWith('MP')) continue;
       } else if (!goals.length) {
         continue;
       }
-      if (['TEST', 'DELETED', 'DEBUG', 'SANDBOX'].some((t) => el.path.toUpperCase().includes(t))) {
-        continue;
-      }
+      if (isTestArea(el.path)) continue;
       rows.push({
         game,
         ref : el.ref,

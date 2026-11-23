@@ -185,3 +185,7 @@ A fresh-context agent reviewed the first draft. Its findings, and how each was r
 ## Status
 
 - 2026-11-23: planned and reviewed; twelve findings, all resolved.
+- 2026-11-23: **step 1 done.** `ME1_CUT` and `me1QuestPlots` in `src/storylet/porting.ts`.
+  The test's `played()` takes each game's quest maps; for LE1 it also counts a quest-map
+  conditional whose decompiled text reads a variable a called transition sets. It derives
+  ME1's six exactly and ME2's six unchanged. Coverage reads ME1 at 19 of 83, 6 cut.
