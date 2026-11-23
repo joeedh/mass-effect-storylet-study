@@ -301,6 +301,93 @@ surveyed all of LE3's files. Its findings:
 - The question the plan asked, whether a level-file conversation resolves, is settled
   offline: `Conv` is a direct object reference.
 
+## Step 7: the in-game run
+
+- **The mod:** the `talitalks` starter kit in Mod Manager's library: priority 4620,
+  internal name TLK id 61250200, flag `LoadsInSingleplayer` only, no add-ins. Its
+  `CookedPCConsole` gets:
+    - `ConditionalsDLC_MOD_talitalks.cnd`: 9001, byte-identical to the probes';
+    - the strings 61250010-61250018, added to all eight TLKs by `add-strings`, replacing
+      the probes' 61250010-61250014;
+    - `BioD_Nor_405Engineering.pcc`, built by `add-conversation` from
+      `build/mod/talitalks/conversation-spec.json`.
+- **The conversation** (`me3.scenes.tali_after_peace`):
+
+    | Node                                           | Line                                                  | Length |
+    | ---------------------------------------------- | ----------------------------------------------------- | ------ |
+    | entry 9001101                                  | Tali: "Shepard. I came down to check the drive core…" | 8.5 s  |
+    | reply 9001201, auto-continue                   | Shepard: "Good thoughts, I hope."                     | 2.5 s  |
+    | entry 9001102, the wheel                       | Tali: "The landing teams found a valley…"             | 9.1 s  |
+    | reply 9001202, agree: "Build a house there."   | Shepard: "Save yourself a spot…" (sets 30001)         | 5.2 s  |
+    | entry 9001103                                  | Tali: "With a window…"                                | 6.6 s  |
+    | reply 9001203, disagree: "The war isn't over." | Shepard: "Hold on to that…" (sets 30002)              | 6.1 s  |
+    | entry 9001104                                  | Tali: "I know. But for the first time…"               | 7.9 s  |
+
+- **Diagnostics:** the start sets 30003 before it starts. Its Out sets 30004, Failed 30005
+  and PreLoad Done 30006.
+- **New in game since the probes:** an auto-continue reply, an entry after a reply, a
+  conversation ending on an entry, line lengths other than 3 s and 6 s, and the owner-only
+  staging.
+- **Staging: `stage: owner` first.** With R2's bindings (`copy`, proven by the probes),
+  Shepard walks to R2's mark by the drive core while Tali stays at her console. With only
+  `Owner` bound, nothing should move Shepard. If `owner` fails, rebuild with `copy`.
+- **The save:** `Save_0038`, the Tali career after Rannoch with peace (848 true, 847
+  false, every term of 9001 true but 30003).
+
+### Procedure
+
+1. **Record** the saves (zip) and the game folder, as before. No LE3 mod is installed.
+2. **Build:** `add-strings` and `add-conversation` (with `stage: owner`) into the kit.
+   Hash the `.cnd`, the level file and the INT TLK. Read the TLK back for the nine
+   strings.
+3. **Install** `talitalks`. The installed files must hash as built.
+4. **Start** the game with subtitles on and stop at the main menu. The log should say "all
+   hooks installed". Load `Save_0038` and go to engineering, away from Tali.
+5. **Baseline:** `plot mark baseline`, `plot set bool 30003 true`, `plot get bool 30003`.
+   Talk to Tali: her usual talk, with 847 and 9001 false in the log. Then wait a few
+   seconds for the use debounce.
+6. **Run 1, the agree reply:**
+    - `plot mark run1`, `plot set bool 30003 false`, `plot get bool 30003`.
+    - Talk to Tali, pressing nothing until the wheel. Take "Build a house there."
+    - Expected log: 9001 true; 30003, then 30006; 30001 when the reply starts; 30004 when
+      the conversation ends. Not 30002 or 30005.
+    - Note each line's time on screen against the table, and where Shepard and Tali stand
+      and what the camera does.
+7. **Run 2, the disagree reply:** reload `Save_0038` (the scene plays once). Do the same,
+   and take "The war isn't over." Expect 30002, not 30001.
+8. **The save dependency:**
+    - After run 2, save to a **new** slot.
+    - Quit, delete the mod in Mod Manager, start the game, and load that save. It should
+      load with no missing-content warning.
+    - `plot get bool` 30001-30006: the values written in run 2. Nothing reads them without
+      the mod.
+    - Quit without saving.
+9. **Restore:**
+    - delete the new save;
+    - compare the saves with the record and restore `Local_Profile` from the zip;
+    - check the game folder against the record (rewritten TOCs, `GamerSettings.ini` and
+      the proxy's log are expected; no TOC may name the mod).
+
+### Pass
+
+- Both runs play the whole conversation: four lines, the wheel with both choices, the
+  chosen reply and Tali's answer.
+- Each reply writes only its own bool. 30004 is written after the answer, and 30005 never.
+- Each line stays up for about its length.
+- A save made with the mod loads without it.
+
+### Fail modes
+
+- **30005 (Failed), or 30003 but no 30006:** the start failed or stalled. If this is the
+  owner-only staging, rebuild with `stage: copy` and rerun from step 6.
+- **The conversation stops after Tali's first line:** the auto-continue reply didn't run.
+  Compare with R2's auto-continue replies (their `nListenerIndex` is -3, as ours is).
+- **No answer after a reply,** or the conversation doesn't end after it: the
+  reply-to-entry link or the replyless entry is wrong.
+- **A line stays up until skipped:** that entry is skippable (check the read-back).
+- **Shepard or Tali walks off, or the camera is unusable:** note it. Staging is a quality
+  question, not a pass condition, and it goes in the records.
+
 ## Risks
 
 - **Building a conversation is new.** A node missing a part may crash the scene or skip

@@ -17,3 +17,5 @@ conversations:
       sequence: Tali
       after: { conditional: 847, output: 'False' }
       start_like: norhen_tali_relationship2_d_dlg
+      # Only Tali bound: R2's stage marks walked Shepard to the drive core, away from her.
+      stage: owner
