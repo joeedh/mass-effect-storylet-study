@@ -359,3 +359,8 @@ them.
   conditionals, replacing the side-ops stand-in. The lab is a hub, not a mission. ME3
   reads 29 of 39. Next in step 8: the Omega and Citadel DLC, then ME2 and ME1, each with
   its own plan.
+- 2026-11-23: **step 8c done** (`2026-11-23-omega.md`). The Omega DLC is ported: Aria in
+  Purgatory (base game), her message and offer, then the trip to Omega as one automatic
+  chain of four missions and two bunker visits, with Aria's redemption/vengeance score,
+  the reactor, Petrovsky's fate and Aria's terms. ME3 reads 34 of 39. Next in step 8: the
+  Citadel DLC, then ME2 and ME1, each with its own plan.
