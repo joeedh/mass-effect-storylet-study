@@ -222,3 +222,29 @@ validator.
 ## Status
 
 - 2026-11-23: planned and reviewed; twelve findings, all resolved.
+- 2026-11-23: **step 1 done.** The plan's gates, setters and callers hold. The game's
+  strings name the trace call's replies: Shepard can let James cut the link, interrupt to
+  stop him, then interrupt again to press Leviathan for a location. James's husk head is a
+  yes-or-no prompt on the head, after three of his ambient lines; the conversation has no
+  wheel. The hub entry is in `docs/debugging.md`.
+- 2026-11-23: **step 2 done.** `me3.citadel.coup_debrief` is Bailey's wrap-up in the
+  embassies (`cat003_wrapup_bailey_d_dlg`), not a Normandy debrief: the plan's "Citadel II
+  debrief" was named after its plot node. It follows the standoff in all 20 seeded runs,
+  which match the old ones up to it.
+- 2026-11-23: **steps 3 and 4 done.** `content/me3/leviathan.yaml` holds nine storylets:
+  the message, the lab's three visits, James's husk head, the three missions and Hackett's
+  debrief. The stand-in is gone, and the Catalyst's notes mention the Leviathan lines.
+    - **Change from the plan:** the husk head is a player storylet open during visit 3,
+      not an auto one after it. Visit 3 ends with the trace call, which closes the lab, so
+      the head can only be taken before it.
+    - **Checks:** `meplot lifted` finds all seven lifted conditions and the twelve bound
+      transitions the same as the game's. In 20 seeded runs, each run matches the step-2
+      one up to Palaven (`KroGar`), where the message becomes available. The beats always
+      come in order, the head always before the trace call, and none after Cronos. 17 of
+      the 20 finish the chain; 3 stop after visit 1 or 2.
+    - **Outcomes** (`--start me3`, 500 runs): Leviathan's asset is earned in 73.4% of
+      runs, against 99.2% for the one-step stand-in. Every run stays in the 2800-3999 EMS
+      band either way, and the ending shares move by under two points.
+- 2026-11-23: **steps 5 and 6 done.** Checks after each step, as above; coverage reads ME3
+  at 29 of 39, with the Omega (5) and Citadel (5) DLC missions left. Records: `README.md`,
+  `docs/debugging.md` and the parent plan.

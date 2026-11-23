@@ -354,3 +354,8 @@ them.
   ME3 quest is bound: the asari councilor's briefing gates Thessia, and Jacob's mission is
   ported with Traynor's unlock. ME3 reads 25 of 39. Next in step 8: the Omega, Leviathan
   and Citadel DLC (14 missions), then ME2 and ME1, each with its own plan.
+- 2026-11-23: **step 8b done** (`2026-11-23-leviathan.md`). The Leviathan DLC is ported:
+  Hackett's message, three visits to Bryson's lab and three missions, gated by the game's
+  conditionals, replacing the side-ops stand-in. The lab is a hub, not a mission. ME3
+  reads 29 of 39. Next in step 8: the Omega and Citadel DLC, then ME2 and ME1, each with
+  its own plan.
