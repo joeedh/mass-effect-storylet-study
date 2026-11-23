@@ -366,6 +366,22 @@ storylets:
     evidence: ['me3:Global.Henchmen.Tali.Normandy']
 
   # --- Cerberus and the Catalyst ---------------------------------------------------------------
+  - id: me3.citadel.thessia_briefing
+    title: 'Citadel: the asari councilor'
+    area: me3.catalyst
+    trigger: player
+    summary: >-
+      After Rannoch, the asari councilor calls Shepard to her office and gives up a secret:
+      a Prothean artifact on Thessia that may help the Crucible.
+    requires: 'me3.citadel.time_for_thessia_briefing'
+    effects: ['me3.citadel.thessia_briefed = true']
+    transitions: [me3.trans.1625]
+    notes: >-
+      cat002_get_mission_m_dlg, behind Udina's office door, whose Kismet checks the lifted
+      Time_to_open_Cat2 (609). Two of its lines run transition 1625. Not a mission: it bumps
+      no Mission_Count, and the plot (Citadel.CitHub.Cat002) is not a quest plot.
+    evidence: ['me3:Citadel.CitHub.Cat002']
+
   - id: me3.thessia
     title: 'Priority: Thessia'
     area: me3.catalyst
@@ -373,7 +389,7 @@ storylets:
     summary: >-
       Under an asari temple, a Prothean VI knows what the Crucible needs: the Catalyst. Kai Leng
       steals the VI, and the Illusive Man taunts Shepard by hologram. Thessia falls.
-    requires: 'me3.order.Gth002 > 0 && me3.order.Cat002 == 0'
+    requires: 'me3.thessia.landable'
     effects: ['story.me3.asset.asari = 150']
     choices:
       - {
