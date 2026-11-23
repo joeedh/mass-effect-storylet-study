@@ -660,6 +660,8 @@ storylets:
     notes: >-
       Earth-state bands use LE3's Rating_Level_Low boundary (2350) plus the community-documented
       Extended Cut thresholds (1750 Earth destroyed, 2800 Synthesis, 4000 Destroy breath scene).
-      The final ending selection is native code, not plot data.
+      The final ending selection is native code, not plot data. After Despoina, the lifted
+      me3.leviathan.complete (Lev004_Complete) adds two Leviathan replies to the conversation;
+      they change no plot state.
     tags: [ending, cross-game]
     evidence: ['me3:Global.Game_Progress.Ending_Options', 'me3:End_Game.End003']

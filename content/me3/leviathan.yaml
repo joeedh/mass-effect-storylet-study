@@ -1,0 +1,252 @@
+# The Leviathan DLC (docs/plans/2026-11-23-leviathan.md). Hackett's message opens Dr. Bryson's
+# lab on the Citadel, a hub visited three times; each visit opens the next mission: Mahavid, the
+# dig site, then Despoina. The lab's visits are not missions (it is a hub: its completion order
+# is cleared on exit and Mission_Count doesn't move), so only the three missions take the
+# me3.mission trait.
+game: me3
+area: me3.leviathan
+
+conditions:
+  me3.leviathan.time_for_message:
+    ref: me3.cond.2923
+    path: 'me3:DLC_EXP_Pack001.Global.Messages.Time_for_StartDLC'
+    code: 'me3.int.10784 == 0 && me3.bool.22876 == true && me3.int.10213 != 0'
+    doc: >-
+      After Attican Traverse: The Krogan Team. No call site is recorded: the message system
+      reads it.
+  me3.leviathan.lab_open:
+    ref: me3.cond.2927
+    path: 'me3:DLC_EXP_Pack001.Global.Galaxy_Map.Can_Land_Lev001'
+    code: 'me3.int.10784 >= 2 && me3.int.10774 == 0 && me3.bool.23094 == false && (me3.int.10184 == 0 || me3.bool.18751 == true)'
+    doc: >-
+      The lab can be reached: the message has been read, Despoina isn't done and the third
+      visit hasn't ended, and Citadel II isn't between its mission and Bailey's wrap-up.
+  me3.leviathan.mahavid_landable:
+    ref: me3.cond.2859
+    path: 'me3:DLC_EXP_Pack001.Global.Galaxy_Map.Lev002.Lev002_Landable'
+    code: 'me3.bool.23078 == true && me3.int.10772 == 0'
+  me3.leviathan.dig_site_landable:
+    ref: me3.cond.2866
+    path: 'me3:DLC_EXP_Pack001.Global.Galaxy_Map.Lev003.Lev003_Landable'
+    code: 'me3.bool.22988 == true && me3.bool.23088 == true && me3.int.10773 == 0'
+  me3.leviathan.despoina_landable:
+    ref: me3.cond.2869
+    path: 'me3:DLC_EXP_Pack001.Global.Galaxy_Map.Lev004.Lev004_Landable'
+    code: 'me3.bool.23094 == true && me3.bool.23092 == true && me3.int.10774 == 0'
+  me3.leviathan.time_for_debrief:
+    ref: me3.cond.2971
+    path: 'me3:DLC_EXP_Pack001.Global.Time_for_Lev004_debrief'
+    code: 'me3.int.10774 != 0 && me3.bool.23342 == false'
+  me3.leviathan.complete:
+    ref: me3.cond.3222
+    path: 'me3:DLC_Shared.Game_Progress.Mission_Completion_Order.Lev004_Complete'
+    code: 'me3.int.10774 != 0'
+    doc: Gates the Catalyst's two Leviathan replies in the ending conversation.
+  # Which visit the lab plays: BioP_Lev001's Set_Phase picks it from the order ints alone.
+  me3.leviathan.lab_visit_1: 'me3.order.Lev002 == 0'
+  me3.leviathan.lab_visit_2: 'me3.order.Lev002 != 0 && me3.order.Lev003 == 0'
+  me3.leviathan.lab_visit_3: 'me3.order.Lev003 != 0 && me3.order.Lev004 == 0'
+
+vars:
+  me3.leviathan.installed:
+    ref: me3.bool.22876
+    path: 'me3:DLC_Shared.DLC.DLC_EXP_Pack001_Downloaded'
+    default: true
+    doc: >-
+      The model assumes the DLC is installed. The game sets this when it mounts the DLC, so
+      it is never written here, and `storylet plotstate` patches the default.
+  me3.leviathan.message:
+    ref: me3.int.10784
+    path: 'me3:DLC_EXP_Pack001.Global.Messages.Message_StartDLC'
+    doc: Hackett's message. The message system sets it, 2 once read; no transition does.
+  me3.leviathan.email_read:
+    { ref: me3.bool.23796, path: 'me3:DLC_EXP_Pack001.Global.Journal.Email_Read' }
+  me3.leviathan.lab_1_done:
+    ref: me3.bool.23078
+    path: 'me3:DLC_EXP_Pack001.Lev001.Writing_Phase_1.Introduction.Returned_To_GM_Console'
+  me3.leviathan.lab_2_done:
+    ref: me3.bool.22988
+    path: 'me3:DLC_EXP_Pack001.Lev001.Writing_Phase_2.Unlock_System_Narrow_Downs'
+  me3.leviathan.lab_3_done:
+    ref: me3.bool.23094
+    path: 'me3:DLC_EXP_Pack001.Lev001.Writing_Phase_3.Lev004_GM_Unlocked'
+  me3.leviathan.dig_site_scanned:
+    { ref: me3.bool.23088, path: 'me3:DLC_EXP_Pack001.Global.Galaxy_Map.Lev003.Lev003_Scanned' }
+  me3.leviathan.despoina_scanned:
+    { ref: me3.bool.23092, path: 'me3:DLC_EXP_Pack001.Global.Galaxy_Map.Lev004.Lev004_Scanned' }
+  me3.leviathan.interrupt_1:
+    { ref: me3.bool.23095, path: 'me3:DLC_EXP_Pack001.Lev001.Writing_Phase_3.Int1_Taken' }
+  me3.leviathan.interrupt_2:
+    { ref: me3.bool.23096, path: 'me3:DLC_EXP_Pack001.Lev001.Writing_Phase_3.Int2_Taken' }
+  me3.leviathan.took_husk_head:
+    { ref: me3.bool.23484, path: 'me3:DLC_EXP_Pack001.Lev001.Writing_Phase_3.Took_Husk_Head' }
+  me3.leviathan.debriefed:
+    { ref: me3.bool.23342, path: 'me3:DLC_EXP_Pack001.Global.Had_Lev004_Debrief' }
+  me3.leviathan.dominate:
+    { ref: me3.bool.23718, path: 'me3:DLC_EXP_Pack001.Global.BonusPowers.BonusPower_Dominate' }
+  me3.leviathan.codex: { ref: me3.bool.23609, path: 'me3:DLC_EXP_Pack001.Codex_Text.Leviathan' }
+  me3.order.{code}:
+    foreach:
+      - { code: Lev002, ref: me3.int.10772 }
+      - { code: Lev003, ref: me3.int.10773 }
+      - { code: Lev004, ref: me3.int.10774 }
+    ref: '{ref}'
+    path: 'me3:DLC_Shared.Game_Progress.Mission_Completion_Order.{code}'
+  story.me3.asset.leviathan:
+    type: int
+    tags: [war_asset]
+    doc: Leviathan's war asset. The value approximates the game's, which is in a 2DA table.
+
+storylets:
+  - id: me3.leviathan.message
+    title: "Normandy: Hackett's message"
+    trigger: player
+    summary: >-
+      Hackett asks Shepard to see Dr. Bryson, whose research team on the Citadel is chasing
+      whatever killed a Reaper.
+    requires: 'me3.leviathan.time_for_message && !me3.cronos.done'
+    effects: ['me3.leviathan.message = 2', 'me3.leviathan.email_read = true']
+    transitions: [me3.trans.5919]
+    notes: >-
+      The message system sends the message and sets Message_StartDLC; the model has no
+      separate "sent" state and goes straight to 2, read. Reading it at a terminal runs
+      5919, which is gated by Message_StartDLC >= 2 (3154).
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Global.Messages']
+
+  - id: me3.leviathan.lab_1
+    title: "Citadel: Dr. Bryson's lab"
+    trigger: player
+    summary: >-
+      Bryson is killed in his own lab by an assistant under some outside control. Shepard
+      sifts the team's research and picks up the trail of Garneau, one of its researchers.
+    requires: 'me3.leviathan.lab_open && me3.leviathan.lab_visit_1 && !me3.cronos.done'
+    effects: ['me3.leviathan.lab_1_done = true']
+    transitions: [me3.trans.5222]
+    notes: >-
+      The lab's first visit (BioD_Lev001_P1). The filter puzzle at the galaxy-map console
+      runs 5222, which opens Mahavid. The puzzle's states are left out: nothing outside the
+      lab reads them.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev001']
+
+  - id: me3.leviathan.mahavid
+    title: 'Mahavid: Leviathan'
+    traits: [{ me3.mission: { code: Lev002 } }]
+    summary: >-
+      Shepard follows Garneau to an asteroid facility, finds its people under the same
+      control, and recovers what Garneau learned.
+    requires: 'me3.leviathan.mahavid_landable && !me3.cronos.done'
+    notes: Gated by the lifted Lev002_Landable (2859), which needs only the lab's first visit.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev002']
+
+  - id: me3.leviathan.lab_2
+    title: "Citadel: the lab's artifact"
+    trigger: player
+    summary: >-
+      Back in the lab, Shepard studies the artifact and narrows the search to the system
+      where Bryson's daughter, Ann, runs a dig site.
+    requires: 'me3.leviathan.lab_open && me3.leviathan.lab_visit_2 && !me3.cronos.done'
+    effects: ['me3.leviathan.lab_2_done = true', 'me3.leviathan.dig_site_scanned = true']
+    transitions: [me3.trans.5118, me3.trans.5234]
+    notes: >-
+      The lab's second visit (BioD_Lev001_P2) ends with 5118. The galaxy-map scan that finds
+      the dig site (5234) is folded in: it is no decision, and the export records no caller
+      for it.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev001.Writing_Phase_2']
+
+  - id: me3.leviathan.dig_site
+    title: "Pylos Nebula: Ann Bryson's dig site"
+    traits: [{ me3.mission: { code: Lev003 } }]
+    summary: >-
+      Shepard reaches Ann Bryson's dig site while the Reapers attack it, and brings her back
+      to the Citadel.
+    requires: 'me3.leviathan.dig_site_landable && !me3.cronos.done'
+    notes: Gated by the lifted Lev003_Landable (2866), which needs the second visit and the scan.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev003']
+
+  - id: me3.leviathan.husk_head
+    title: "Citadel: James's husk head"
+    trigger: player
+    summary: >-
+      During the third visit to the lab, James asks to keep a husk's head from the
+      collection. Shepard lets him.
+    requires: 'me3.leviathan.lab_open && me3.leviathan.lab_visit_3 && !me3.cronos.done'
+    effects: ['me3.leviathan.took_husk_head = true']
+    transitions: [me3.trans.5556]
+    notes: >-
+      Optional. After three of James's ambient lines, using the head offers a yes or no
+      prompt; yes starts expak1_m1c_james_husk_a_dlg, whose reply runs 5556. The Normandy
+      cabin and the Citadel DLC's junk bin check it. Only possible before the trace call
+      (me3.leviathan.lab_3), which ends the visit and closes the lab.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev001.Writing_Phase_3']
+
+  - id: me3.leviathan.lab_3
+    title: "Citadel: Leviathan's thrall"
+    trigger: player
+    summary: >-
+      Leviathan speaks through Ann. While James is ready to cut the link, a trace runs on the
+      signal, and it gives away Leviathan's hiding place: Despoina.
+    requires: 'me3.leviathan.lab_open && me3.leviathan.lab_visit_3 && !me3.cronos.done'
+    effects: ['me3.leviathan.lab_3_done = true', 'me3.leviathan.despoina_scanned = true']
+    transitions: [me3.trans.5240, me3.trans.5238]
+    choices:
+      - { id: cut_link, label: Let James cut the link }
+      - {
+          id: interrupt,
+          label: Interrupt to stop him,
+          effects: ['me3.leviathan.interrupt_1 = true'],
+          transitions: [me3.trans.5241],
+        }
+      - {
+          id: interrupt_twice,
+          label: Interrupt again and press for a location,
+          effects: ['me3.leviathan.interrupt_1 = true', 'me3.leviathan.interrupt_2 = true'],
+          transitions: [me3.trans.5241, me3.trans.5242],
+        }
+    notes: >-
+      expak1_m1c_trace_call_m_dlg in the third visit (BioD_Lev001_P3), whose Kismet runs
+      5240; Int1 and Int2 are its two interrupts (replies 27 and 41), and the second is
+      offered only after the first. Hackett's debrief and James's Despoina talk check Int2.
+      The lines' paragon and renegade awards (2560, 2564) aren't modelled; the me3.mission
+      trait approximates reputation. The scan that finds Despoina (5238) is folded in, as in
+      lab_2.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev001.Writing_Phase_3']
+
+  - id: me3.leviathan.despoina
+    title: 'Despoina: Leviathan'
+    traits: [{ me3.mission: { code: Lev004 } }]
+    summary: >-
+      Shepard dives to the ocean floor and meets Leviathan, the race that made the
+      intelligence behind the Reapers. Leviathan agrees to fight them.
+    requires: 'me3.leviathan.despoina_landable && !me3.cronos.done'
+    effects: ['story.me3.asset.leviathan = 175']
+    notes: >-
+      Gated by the lifted Lev004_Landable (2869). Not modelled: whether Shepard delays the
+      dive (Shep_Delayed, Shep_Took_Plunge), which only the same conversation reads and which
+      ends in the dive either way. The asset value approximates the game's.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Lev004']
+
+  - id: me3.leviathan.debrief
+    title: "Normandy: Hackett's Leviathan debrief"
+    trigger: auto
+    summary: Shepard reports to Hackett on what Leviathan is and what it has promised.
+    requires: 'me3.leviathan.time_for_debrief'
+    effects:
+      [
+        'me3.leviathan.debriefed = true',
+        'me3.leviathan.dominate = true',
+        'me3.leviathan.codex = true',
+      ]
+    transitions: [me3.trans.5466, me3.trans.5833, me3.trans.5711]
+    notes: >-
+      BioD_Nor_204bHackettExp1, gated by the lifted Time_for_Lev004_debrief (2971). It
+      unlocks the Dominate bonus power and Leviathan's codex entry, and checks Int2_Taken.
+    tags: [side, dlc]
+    evidence: ['me3:DLC_EXP_Pack001.Global']
