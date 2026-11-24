@@ -148,7 +148,10 @@ export function paired(pairs: readonly (readonly [boolean, boolean])[], z = 1.96
   const diff = (gained - lost) / n;
   const variance = Math.max(0, (gained + lost) / n - diff * diff) / n;
   const half = z * Math.sqrt(variance);
-  return { n, base, changed, lost, gained, diff, low: diff - half, high: diff + half };
+  // The normal approximation is rough for a few pairs; at least keep it within what's possible.
+  const low = Math.max(diff - half, -base / n);
+  const high = Math.min(diff + half, (n - base) / n);
+  return { n, base, changed, lost, gained, diff, low, high };
 }
 
 /**

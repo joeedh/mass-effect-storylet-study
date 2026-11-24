@@ -568,7 +568,8 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
   outcomes that need many choices to line up.
 - **Expressions** (`--expr`, repeatable; `outcomes`' list by default): each value's rate
   in both contents, the change in points with a 95% interval for paired proportions, and
-  the discordant pairs as lost/gained.
+  the discordant pairs as lost/gained. The interval is a normal approximation, rough for a
+  few dozen pairs or fewer, and clipped to the change that is possible.
 - **Storylets and choices** that fire in more discordant pairs than a Bonferroni-adjusted
   threshold over all those tested, and those that fired in one content's runs and never in
   the other's.

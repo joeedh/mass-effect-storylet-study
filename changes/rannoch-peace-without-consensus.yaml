@@ -1,0 +1,9 @@
+# Step 9a's experiment (docs/plans/2026-11-24-rannoch-peace-experiment.md): quarian-geth
+# peace becomes possible without the optional Geth Fighter Squadrons mission (GthLeg).
+# Check_Peace_Possible_in_Theory (157) loses its last term, me3.int.10176 != 0; ME2's Legion
+# alive and loyal and Tali in ME2's party are still needed, so the peace branch keeps its
+# speakers. The game checks 157 once, at entry 12 of Rannoch's big choice
+# (gth002_bigchoice_m_dlg). The prediction, from `storylet experiment`, is in the plan.
+conditions:
+  me3.rannoch.peace_possible:
+    code: 'me2.bool.198 == false && me2.bool.40 == true && me2.bool.1499 == true'

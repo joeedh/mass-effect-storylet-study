@@ -70,11 +70,11 @@ pnpm storylet experiment changes/virmire-early.yaml --start me1   # a change set
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | ME1  | 149: critical path, squad, romance, cross-game decisions, Bring Down the Sky, side quests on the Citadel, Feros and Noveria, squad quests, uncharted worlds | v1    |
 | ME2  | 87: ME1 import + Genesis, recruitment, loyalty, crit path, N7 assignments, the rule-driven suicide mission, LotSB, Arrival                                  | v2    |
-| ME3  | 73: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel                   | v3    |
+| ME3  | 74: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel                   | v3    |
 
-Across the trilogy: 310 storylets bound to 969 plot variables, 161 conditionals lifted
+Across the trilogy: 311 storylets bound to 971 plot variables, 163 conditionals lifted
 verbatim from the plot databases (mission gating, galaxy-map gates, crew survival,
-cross-game fates, the Tuchanka bomb timer, the Illusive Man persuasion formula), 467
+cross-game fates, the Tuchanka bomb timer, the Illusive Man persuasion formula), 469
 storylets, choices and outcomes bound to the game transitions that make their effects, and
 52 documented `story.*` variables for state the plot tables don't hold or that hasn't been
 located yet.

@@ -142,7 +142,55 @@ The model has to match the game before the experiment's prediction means anythin
       not only the big choice: `gth002_legion_intro_m_dlg`, the radio lines,
       `turret_askhelp` and the `GAW_Assets` Kismet.
     - `compile` it, and build the `.cnd` as in step 5.
-5. **In-game run (LE3), by the user.** A checklist goes in this plan before the run.
+    - **The prediction** (`storylet experiment`, 2000 paired runs each):
+        - **ME2 start:** 5 runs change, exactly the population where Legion was alive and
+          loyal, Tali was in ME2's party, and Geth Fighter Squadrons wasn't played. In all
+          5, peace becomes possible and a score is added up (3, 4, 5, 6 and 6). Peace is
+          reached in 3. In those 3 the quarians survive, and Tali in 2. In the other 2 the
+          score or persuasion falls short, and the outcome doesn't change. Overall: peace
+          possible +0.2 points (20.6% to 20.9%), peace +0.1 (9.8% to 10.0%).
+        - **ME1 start:** 5 runs change, and peace is reached in all 5 (9.2% to 9.4%).
+        - Our own scenes follow the outcome: Tali's email and the Tali-after-peace
+          conversation (step 7) fire only with the change, in the runs that reach peace.
+        - The population is small because the model nearly always plays Geth Fighter
+          Squadrons when its other terms hold. The change matters in the game for exactly
+          the players who skip that mission.
+    - **Other reads of Geth Fighter Squadrons in Priority: Rannoch** (cond 485,
+      `GthLeg_Completed`): `gth002_legion_intro_m_dlg` entries 6 and 17, the radio lines
+      `gth002_radioreact0_a_dlg` and `radioreact2_a_dlg` (entry 1 each),
+      `gth002_turret_askhelp_a_dlg` entry 3, and the `GAW_Assets` Kismet in
+      `BioD_Gth002_400Resolution`. None is in the peace branch. The lines before it change
+      with the mission, as in vanilla.
+    - **Built:** `build/mod/rannoch-peace-without-consensus/`, with
+      `ConditionalsDLC_MOD_rannochpeacewithoutconsensus.cnd` (one entry). The compiled
+      code reads bools 198, 40 and 1499 and no longer 10176.
+5. **In-game run (LE3), by the user.** The checklist:
+    - **The save:** a genuine one, made before the Reaper fight on Priority: Rannoch,
+      with:
+        - Admiral Koris's mission done and Geth Fighter Squadrons not played;
+        - an ME2 import where Legion was loyal and survived, and Tali was in the party;
+        - sources totalling at least 5: destroyed heretics (2), Koris's mission (1) and
+          Tali an admiral (2) are enough;
+        - reputation above the game's Level4 threshold.
+    - **Before playing,** dump the save (`tse-plot dump`) and read the five sources with
+      `pnpm meplot plot show save.json --grep` on `me2.bool.757`, `me3.int.10174`,
+      `me2.bool.2933`/`2935`/`2936`, `me3.bool.18184` and `me2.bool.1585`. That gives the
+      predicted score.
+    - **Vanilla run** (mod not installed; `plot mark before rannoch`, play the fight and
+      the big choice, `plot mark after`):
+        - no write to `me3.int.10212`;
+        - no peace option on the wheel;
+        - `GAW_Assets` logs its check of cond 485 as false, which is vanilla.
+    - **Modded run** (the DLC mod installed; reload the same save):
+        - `me3.int.10212` is written with the predicted score. Several writes in one tick
+          can merge, so the final value is what counts;
+        - with a score of 5 or more and enough reputation, the peace options appear;
+          choosing one writes 17810 or 17811 (charmed or intimidated) and 17789 (peace);
+        - a score under 5 still shows the change: the 10212 write alone means cond 157
+          passed.
+    - Record any line in the peace branch that refers to the Consensus visit Shepard
+      didn't make.
+    - The Reaper fight is replayed in each run, since a scene can't be left partway.
     - **The save:** a genuine one, not patched. It needs:
         - `GthN7a` done and `GthLeg` skipped;
         - a real, loyal ME2 Legion and Tali present;
@@ -240,3 +288,6 @@ runs. Thirteen findings:
       now counts each option, and both contents use those weights frozen; the base rates
       then match `outcomes`. `--uniform` remains.
     - `compile` and `experiment` share the reach printer.
+- 2026-11-24: step 4 done. The change set is
+  `changes/rannoch-peace-without-consensus.yaml`; the prediction and the in-game checklist
+  are in steps 4 and 5. The `.cnd` is built. Step 5 waits on an in-game run by the user.
