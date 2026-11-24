@@ -61,6 +61,7 @@ pnpm meplot suggest --only                             # transitions that make a
 pnpm meplot bind me3.citadel.wrex_confrontation=me3.trans.2125   # a node's transitions: and effects
 pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sources, in build/mod
 pnpm storylet compile changes/wrex-confrontation-marked.yaml   # one that changes a transition (LE3)
+pnpm storylet experiment changes/virmire-early.yaml --start me1   # a change set vs. the content, run by run
 ```
 
 ## Status

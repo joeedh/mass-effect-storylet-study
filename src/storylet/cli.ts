@@ -15,6 +15,8 @@
  *     storylet atlas [-o build/atlas.html]     interactive HTML map of the derived graph
  *     storylet outcomes [--runs N] [--start me1|me2|me3] [--expr EXPR ...]
  *                                              distribution of end-of-campaign values
+ *     storylet experiment changes/NAME.yaml [--runs N] [--start ...] [--expr EXPR ...] [--within EXPR]
+ *                                              a change set against the content, run by run
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,6 +35,7 @@ import {
 import type { Catalog } from '../meplot/catalog.ts';
 import { getCatalog } from '../meplot/cli.ts';
 import { haveGameData, loadGameData } from '../meplot/gamedata.ts';
+import type { GameData } from '../meplot/gamedata.ts';
 import { gateFinderOf } from '../meplot/gates.ts';
 import { haveGraphs } from '../meplot/graphs.ts';
 import { GAMES, entries, formatPlotState, formatTextPatch } from '../meplot/plotstate.ts';
@@ -45,6 +48,7 @@ import {
   loadChangeSet,
   writeModSources,
 } from './compile/changes.ts';
+import type { ChangeSet, Compiled } from './compile/changes.ts';
 import { bindingsReport } from './compile/effects.ts';
 import { conditionReach, reachReport } from './compile/gating.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
@@ -52,7 +56,8 @@ import { checkLifted } from './compile/lifted.ts';
 import { BASE_MAP, compileTransitions } from './compile/transitions.ts';
 import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
-import type { Policy } from './engine.ts';
+import { compare, experimentReport, pairedRuns, warmUp, withConditions } from './experiment.ts';
+import type { Policy, State } from './engine.ts';
 import { parse } from './expr.ts';
 import * as graph from './graph.ts';
 import { loadContent } from './loader.ts';
@@ -153,6 +158,34 @@ function forcingPolicy(rng: PyRandom, choose: readonly string[]): Policy {
     const filtered = opts.filter(([s, c]) => !forced.has(s.id) || c === forced.get(s.id));
     return rng.choice(filtered.length ? filtered : opts);
   };
+}
+
+/** Each compiled condition's `changed`/`unchanged` line, and a changed one's reach. */
+function printReaches(
+  content: Content,
+  catalog: Catalog,
+  changes: ChangeSet,
+  compiled: readonly Compiled[],
+  data: GameData | null,
+): void {
+  const changed = compiled.filter((c) => c.changed);
+  const copies =
+    data === null || changed.length === 0
+      ? []
+      : checkLifted(content, catalog, new Map([[changes.game, data]]));
+  const finder = data !== null && haveGraphs(data) ? gateFinderOf(data) : null;
+  const prefix = `me${changes.game.slice(2)}`;
+  for (const c of compiled) {
+    console.log(`${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`);
+    if (!c.changed) continue;
+    if (data === null) {
+      console.log(`  reach unknown: no ${changes.game} export in build/gamedata`);
+      continue;
+    }
+    const reach = conditionReach(content, catalog, data, finder, c.id);
+    const repeats = copies.find((r) => r.name === c.name)?.copies ?? [];
+    console.log(reachReport(reach, prefix, repeats, new Set(changed.map((x) => x.id))));
+  }
 }
 
 function build(): Command {
@@ -457,24 +490,7 @@ function build(): Command {
           transitions,
           data?.manifest.vanillaHashes[BASE_MAP[changes.game].package] ?? null,
         );
-        const changed = compiled.filter((c) => c.changed);
-        const copies =
-          data === null || changed.length === 0
-            ? []
-            : checkLifted(content, catalog, new Map([[changes.game, data]]));
-        const finder = data !== null && haveGraphs(data) ? gateFinderOf(data) : null;
-        const prefix = `me${changes.game.slice(2)}`;
-        for (const c of compiled) {
-          console.log(`${c.changed ? 'changed  ' : 'unchanged'} ${c.id}  ${c.name}`);
-          if (!c.changed) continue;
-          if (data === null) {
-            console.log(`  reach unknown: no ${changes.game} export in build/gamedata`);
-            continue;
-          }
-          const reach = conditionReach(content, catalog, data, finder, c.id);
-          const repeats = copies.find((r) => r.name === c.name)?.copies ?? [];
-          console.log(reachReport(reach, prefix, repeats, new Set(changed.map((x) => x.id))));
-        }
+        printReaches(content, catalog, changes, compiled, data);
         for (const t of transitions) {
           const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');
           const n = t.callers.length;
@@ -493,6 +509,93 @@ function build(): Command {
         process.exitCode = 1;
       }
     });
+
+  cli
+    .command('experiment')
+    .description('compare a change set against the unchanged content, run by run')
+    .argument('<changes>', 'a change set, e.g. changes/NAME.yaml')
+    .option('--runs <n>', 'paired playthroughs', int, 1000)
+    .option('--seed <n>', 'first random seed', int, 0)
+    .addOption(
+      new CliOption('--start <game>', 'start the career in this game').choices([
+        'me1',
+        'me2',
+        'me3',
+      ]),
+    )
+    .option('--expr <expr>', 'an expression to tabulate (repeatable)', collect, [])
+    .option('--within <expr>', 'only the runs where this held at the end of the baseline run')
+    .option('--uniform', 'uniform random choices instead of frozen coverage-guided weights')
+    .action(
+      async (
+        file: string,
+        o: {
+          runs: number;
+          seed: number;
+          start?: string;
+          expr: string[];
+          within?: string;
+          uniform?: true;
+        },
+        cmd: Command,
+      ) => {
+        const content = loaded(cmd);
+        if (content === null) return;
+        try {
+          const changes = loadChangeSet(userPath(file), content);
+          if (changes.transitions.length > 0) {
+            throw new CompileError(
+              `${changes.name}: changes transitions, which the simulation can't apply yet (each bound node's effects would have to change too)`,
+            );
+          }
+          const changedContent = withConditions(content, changes.conditions);
+          const catalog = (await catalogFor(true, content))!;
+          const data = haveGameData(GAMEDATA, changes.game)
+            ? loadGameData(GAMEDATA, changes.game)
+            : null;
+          printReaches(
+            content,
+            catalog,
+            changes,
+            compileChangeSet(changes, content, catalogPlotIds(catalog), data),
+            data,
+          );
+
+          // Errors the change adds. The changed conditions' code differs from the database
+          // by design, so that check is left out for them.
+          const differs = changes.conditions
+            .filter((c) => c.code !== null)
+            .map((c) => `condition ${c.name}: code differs from`);
+          const errors = (c: Content): string[] =>
+            validate(c, { catalog, runs: 0 }).errors.filter(
+              (e) => !differs.some((d) => e.includes(d)),
+            );
+          const before = new Set(errors(content));
+          const added = errors(changedContent).filter((e) => !before.has(e));
+          console.log(added.length === 0 ? 'no new validation errors' : 'new validation errors:');
+          for (const e of added) console.log('ERROR   ' + e);
+
+          const base = new Engine(content);
+          const changed = new Engine(changedContent);
+          const start = (e: Engine): State =>
+            o.start === undefined ? e.initial() : e.fire(e.initial(), 'campaign.start', o.start);
+          // The warm-up's seed is apart from the paired runs' seeds (seed to seed + runs).
+          const counts =
+            o.uniform === true ? null : warmUp(base, start(base), o.runs, o.seed + 1_000_000);
+          const pairs = pairedRuns(base, changed, start, o.runs, o.seed, counts);
+          const exprs = o.expr.length ? o.expr.map((x) => [x, x] as const) : DEFAULT_OUTCOMES;
+          console.log('');
+          console.log(
+            experimentReport(compare(base, changed, pairs, exprs, o.within ?? null), o.runs),
+          );
+          if (added.length > 0) process.exitCode = 1;
+        } catch (e) {
+          if (!(e instanceof CompileError)) throw e;
+          console.error(e.message);
+          process.exitCode = 1;
+        }
+      },
+    );
 
   cli
     .command('atlas')

@@ -233,3 +233,10 @@ runs. Thirteen findings:
         | ----- | -------------- | ----------- | ------------- | ------------- |
         | ME2   | 14.9% → 19.8%  | 5.9% → 9.7% | 29.1% → 25.4% | 33.9% → 31.3% |
         | ME1   | 15.1% → 19.4%  | 6.4% → 8.9% | 29.5% → 22.9% | 35.0% → 30.4% |
+- 2026-11-24: step 3 done: `storylet experiment` (`src/storylet/experiment.ts`).
+    - **Changed along the way:** the paired runs don't sample uniformly by default.
+      Uniform choices reached peace in none of 300 ME2-started runs, where `outcomes`
+      reaches it in about 9%. A warm-up of coverage-guided runs on the unchanged content
+      now counts each option, and both contents use those weights frozen; the base rates
+      then match `outcomes`. `--uniform` remains.
+    - `compile` and `experiment` share the reach printer.

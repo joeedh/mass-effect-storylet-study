@@ -545,6 +545,38 @@ conversations:
   difference outside the splice.
 - The level file replaces the host's, so only one installed mod may override it.
 
+### Experiments: a change set against the content
+
+`pnpm storylet experiment changes/<name>.yaml` runs the content with and without a change
+set's condition changes and reports the difference. It is step 2 of step 9's loop: compare
+outcomes before compiling and playing.
+
+```sh
+pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me3.rannoch.peace --within 'me2.squad.legion.recruited'
+```
+
+- **First, as `compile` prints it:** each changed condition's reach. Then any validation
+  error the change adds. A changed condition's code differing from the database isn't
+  counted, since that is the point of the change.
+- **Paired runs.** Run _i_ of both contents uses the seed `seed + i`, so the two runs stay
+  identical until the change first matters. Differences are counted from discordant pairs:
+  runs where a value held in one content and not the other.
+- **Sampling.** `outcomes` samples coverage-guided, and its weights adapt from run to run,
+  which would also adapt to the change. Here a warm-up of guided runs on the unchanged
+  content counts each option, and both contents use those weights frozen. The base rates
+  then match `outcomes`. `--uniform` picks options uniformly instead; it seldom reaches
+  outcomes that need many choices to line up.
+- **Expressions** (`--expr`, repeatable; `outcomes`' list by default): each value's rate
+  in both contents, the change in points with a 95% interval for paired proportions, and
+  the discordant pairs as lost/gained.
+- **Storylets and choices** that fire in more discordant pairs than a Bonferroni-adjusted
+  threshold over all those tested, and those that fired in one content's runs and never in
+  the other's.
+- **`--within EXPR`** keeps only the pairs where `EXPR` held at the end of the baseline
+  run, to read a small population directly.
+- **Transitions:** a change set that changes transitions is refused. The simulation would
+  also need each bound node's effects changed.
+
 ### Changing transitions
 
 A change set's `transitions:` names game transitions, each with the writes that change.
