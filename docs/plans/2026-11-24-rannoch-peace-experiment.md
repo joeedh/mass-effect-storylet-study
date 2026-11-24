@@ -217,3 +217,19 @@ runs. Thirteen findings:
 ## Status
 
 - 2026-11-24: planned and reviewed; thirteen findings, all resolved.
+- 2026-11-24: steps 1 and 2 done.
+    - **Step 1:** the reach report leaves out a bound node whose transitions are all
+      general-purpose and names it. For the draft change set, the Citadel DLC's two nodes
+      move from "gated" to "not followed". The committed change sets lose no gate they
+      had.
+    - **Step 2, changed along the way:** the split goes the other way round. The new
+      storylet is the mission, `me3.rannoch.reaper` (with the `Gth002` trait, cond 56 and
+      the score). The three choices stay in `me3.rannoch.reaper_base`, now automatic, so
+      their ids, the tests and the docs that name them don't change. The golden career
+      holds the mission back, because it closes Koris's mission.
+    - **Step 2, measured** (1000 runs each):
+
+        | Start | Peace possible | Peace       | Quarians dead | Tali dead     |
+        | ----- | -------------- | ----------- | ------------- | ------------- |
+        | ME2   | 14.9% → 19.8%  | 5.9% → 9.7% | 29.1% → 25.4% | 33.9% → 31.3% |
+        | ME1   | 15.1% → 19.4%  | 6.4% → 8.9% | 29.5% → 22.9% | 35.0% → 30.4% |

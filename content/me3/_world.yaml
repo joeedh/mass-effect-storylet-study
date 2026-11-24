@@ -111,6 +111,14 @@ conditions:
     ref: me3.cond.178
     path: 'me3:Utility.Henchmen.ME2.Tali_is_present'
     code: 'me2.bool.40 == true'
+  me3.rannoch.landable:
+    ref: me3.cond.56
+    path: 'me3:Utility.Galaxy_Map.Planet_Gth002_Landable'
+    code: '(me3.int.10176 != 0 || me3.int.10174 != 0) && me3.int.10173 == 0'
+  me3.rannoch.koris_mission_done:
+    ref: me3.cond.483
+    path: 'me3:Global.Game_Progress.GthN7a_Completed'
+    code: 'me3.int.10174 != 0'
   me3.normandy.time_for_tali_r2:
     ref: me3.cond.847
     path: 'me3:Global.Henchmen.Tali.Normandy.Time_for_R2'
@@ -263,6 +271,8 @@ vars:
     { ref: me3.bool.17788, path: 'me3:Geth_Quarian.Gth002.Final_Decision.Quarians_Dead' }
   me3.rannoch.peace_chance:
     { ref: me3.int.10212, path: 'me3:Geth_Quarian.Gth002.Geth_2_Writing.Peace_Chance_Score' }
+  me3.rannoch.koris_saved:
+    { ref: me3.bool.18184, path: 'me3:Geth_Quarian.GthN7a.GthN7A_writing.saved_admiral_koris' }
   me3.squad.tali.in_party: { ref: me3.bool.17838, path: 'me3:Utility.Henchmen.In_Party.Tali' }
   me3.squad.tali.selectable:
     { ref: me3.bool.17839, path: 'me3:Utility.Henchmen.Is_Selectable.Tali' }

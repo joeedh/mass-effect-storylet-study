@@ -266,6 +266,17 @@ describe("a changed conditional's reach, on the fixture graphs", () => {
     );
   });
 
+  test('a node bound only through general-purpose transitions is left out, and named', () => {
+    // With a threshold of 0, every transition with a caller is general-purpose.
+    const r = conditionReach(content, CATALOG, LE3, finder, 9001, 0);
+    assert.deepEqual(r.gates, []);
+    assert.deepEqual(r.generalNodes, ['me3.scene', 'me3.scene.reply']);
+    assert.match(
+      reachReport(r, 'me3', [], new Set()),
+      /not followed: 2 bound nodes whose transitions are all general-purpose: me3\.scene, me3\.scene\.reply/,
+    );
+  });
+
   test('the report: no graphs, and repeats this change set changes or leaves', () => {
     const r = { ...conditionReach(content, CATALOG, LE3, null, 9001), general: 0 };
     const text = reachReport(r, 'me3', [9002, 9003], new Set([9003]));

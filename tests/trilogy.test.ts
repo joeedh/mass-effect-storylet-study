@@ -44,7 +44,14 @@ const GOLDEN: ReadonlyMap<string, string> = new Map(
     'me3.earth.catalyst'       : 'destroy',
   }),
 );
-const LAST = new Set(['me2.sm.launch', 'me3.import.me2_save', 'me3.cronos', 'me3.earth.london']);
+// Priority: Rannoch closes Admiral Koris's mission, so it waits like the others.
+const LAST = new Set([
+  'me2.sm.launch',
+  'me3.import.me2_save',
+  'me3.rannoch.reaper',
+  'me3.cronos',
+  'me3.earth.london',
+]);
 
 /**
  * Scripted picks are taken as soon as they are offered in ME2, where windows close (Legion must

@@ -396,3 +396,7 @@ them.
   squad's talks. AND-parent substates no longer clear their siblings. ME1 coverage reads
   84 of 84, so every quest plot in the trilogy is bound and step 8's coverage target is
   met. Next: step 9, or the further breadth in the README's roadmap.
+- 2026-11-24: step 9 started, with its first experiment's plan and review:
+  `2026-11-24-rannoch-peace-experiment.md`. Quarian–geth peace without the Geth Fighter
+  Squadrons mission. The model's Rannoch first had to match the game: its peace score and
+  Rannoch's landing gate are now the game's.

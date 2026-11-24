@@ -109,9 +109,11 @@ export function nodeGates(
   cat: Catalog,
   finderFor: (prefix: string) => GateFinder,
   id: string,
+  only?: ReadonlySet<string>,
 ): NodeGates | null {
   const node = findNode(content, id);
   if (node === null) return null;
+  const transitions = node.transitions.filter((t) => only?.has(t) ?? true);
   const used = new Set(names(node.expr));
   const condByRef = new Map(
     [...content.conditions.values()].filter((c) => c.ref !== null).map((c) => [c.ref!, c.name]),
@@ -121,7 +123,7 @@ export function nodeGates(
   let paths = 0;
   let callers = 0;
   let cut = false;
-  for (const t of node.transitions) {
+  for (const t of transitions) {
     const [prefix, , n] = t.split('.');
     const gate = finderFor(prefix!).transition(Number(n));
     callers += gate.callers.length;
@@ -192,8 +194,8 @@ export function nodeGates(
       showCheck(a.check).localeCompare(showCheck(b.check)),
   );
   return {
-    node       : id,
-    transitions: node.transitions,
+    node: id,
+    transitions,
     callers,
     capped: cut,
     rows,
@@ -271,13 +273,20 @@ export interface Reach {
   readonly gates: readonly ReachGate[] | null;
   /** Hops not followed because their setter is general-purpose (see SETTER_CALLERS). */
   readonly general: number;
+  /**
+   * Bound nodes left out because every transition they bind is general-purpose: a node
+   * bound to the game's paragon award would otherwise count as gated by every
+   * conversation that awards paragon.
+   */
+  readonly generalNodes: readonly string[];
 }
 
 /**
- * A hop's setter with more callers than this is general-purpose (LE1's 3649 records every
- * dialogue choice, from 147 places), so its gate says nothing about one node.
+ * A transition with more callers than this is general-purpose (LE1's 3649 records every
+ * dialogue choice, from 147 places; LE3's paragon award runs from 24), so its gate says
+ * nothing about one node. It applies to the node's own transitions and to hops.
  */
-const SETTER_CALLERS = 20;
+export const SETTER_CALLERS = 20;
 
 export interface ReachGate {
   readonly node: string;
@@ -304,6 +313,7 @@ export function conditionReach(
   data: GameData,
   finder: GateFinder | null,
   id: number,
+  setterCallers = SETTER_CALLERS,
 ): Reach {
   const sites = data
     .usages('conditional', id)
@@ -312,6 +322,7 @@ export function conditionReach(
   const prefix = `me${data.game.slice(2)}`;
   let gates: ReachGate[] | null = null;
   const general = new Set<number>();
+  const generalNodes: string[] = [];
   if (finder !== null) {
     gates = [];
     const mine = boundNodes(content).filter((n) =>
@@ -320,7 +331,14 @@ export function conditionReach(
     const isIt = (c: Check): boolean => c.k === 'conditional' && c.id === id;
     for (const n of mine) {
       let direct = false;
-      const rows = nodeGates(content, cat, () => finder, n)!.rows;
+      const specific = findNode(content, n)!.transitions.filter(
+        (t) => finder.transition(Number(t.split('.')[2])).callers.length <= setterCallers,
+      );
+      if (specific.length === 0) {
+        generalNodes.push(n);
+        continue;
+      }
+      const rows = nodeGates(content, cat, () => finder, n, new Set(specific))!.rows;
       // Hop only from checks on every path: one on some paths can't be said to gate the
       // node, and hopping from all of them costs minutes on the suicide mission.
       const every = new Set(rows.filter((r) => r.everywhere).map((r) => meaning(r.check)));
@@ -338,10 +356,10 @@ export function conditionReach(
       }
       if (direct) continue;
       const seen = new Set<string>();
-      for (const t of findNode(content, n)!.transitions) {
+      for (const t of specific) {
         const gate = finder.transition(Number(t.split('.')[2]));
         for (const h of finder.hop(gate, 6, (c) => every.has(meaning(c)))) {
-          if (h.gate.callers.length > SETTER_CALLERS) {
+          if (h.gate.callers.length > setterCallers) {
             general.add(h.setter);
             continue;
           }
@@ -372,6 +390,7 @@ export function conditionReach(
     packages     : [...new Set(sites.map((u) => u.file.split('/').pop()!))].sort(),
     gates,
     general: general.size,
+    generalNodes,
   };
 }
 
@@ -414,6 +433,11 @@ export function reachReport(
   if (r.general > 0) {
     lines.push(
       `  not followed: hops through ${plural(r.general, 'general-purpose setter')} (more than ${SETTER_CALLERS} callers each)`,
+    );
+  }
+  if (r.generalNodes.length > 0) {
+    lines.push(
+      `  not followed: ${plural(r.generalNodes.length, 'bound node')} whose transitions are all general-purpose: ${r.generalNodes.join(', ')}`,
     );
   }
   const show = (ids: readonly number[]): string => ids.map((c) => `${prefix}.cond.${c}`).join(', ');

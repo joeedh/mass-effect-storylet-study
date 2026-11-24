@@ -422,6 +422,12 @@ present:
   one hop back, through what its every-path checks read.
 - **Inline repeats:** conditionals that repeat its terms, split into those the change set
   changes too and those it leaves.
+- **What it doesn't follow:** a transition the game runs from more than 20 places is
+  general-purpose, and its gate says nothing about one node. Hops through one aren't
+  followed. A bound node whose transitions are all general-purpose isn't checked and is
+  named instead. ME3's Citadel DLC binds the paragon and renegade awards
+  (`me3.trans.2562`, `2565`), which Rannoch's big choice also runs; without this they
+  would read as gated by Rannoch.
 
 ```text
 changed   671  me1.feros.spectre_not_mentioned

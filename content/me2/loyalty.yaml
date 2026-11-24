@@ -9,6 +9,8 @@ vars:
   # Bindings recovered while porting ME3: these are the ME2 variables ME3's conditionals read.
   me2.legion.heretics_destroyed:
     { ref: me2.bool.757, path: 'me2:Loyalty_Missions.Geth_Loyalty.Heretic_Resolution.Blow_Them_Up' }
+  me2.conflict.kept_the_peace:
+    { ref: me2.bool.1585, path: 'me2:Global.Conflicts.Legion_Tali.Kept_The_Peace' }
   me2.legion.heretics_rewritten:
     { ref: me2.bool.759, path: 'me2:Loyalty_Missions.Geth_Loyalty.Heretic_Resolution.Rewrite_Them' }
   me2.mordin.saved_data:
@@ -543,7 +545,9 @@ storylets:
           id: resolve,
           label: Defuse it,
           requires: 'me2.player.persuasive',
-          effects: ["story.me2.conflict.tali_legion = 'resolved'"],
+          effects:
+            ["story.me2.conflict.tali_legion = 'resolved'", 'me2.conflict.kept_the_peace = true'],
+          transitions: [me2.trans.1473],
         }
       - {
           id: side_tali,

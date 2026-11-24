@@ -310,8 +310,6 @@ storylets:
       Shepard frees a geth platform: Legion, if Legion was reactivated in ME2 and survived,
       otherwise a new unit with Legion's memories. Tali rejoins if she lived.
     requires: 'me3.order.Cat003 > 0 && me3.order.Gth001 == 0'
-    effects:
-      - 'me3.rannoch.peace_chance += (me2.legion.heretics_rewritten ? 1 : 0) + (me2.squad.tali.loyal ? 1 : 0)'
     outcomes:
       - {
           id: tali_rejoins,
@@ -320,9 +318,8 @@ storylets:
           transitions: [me3.trans.250],
         }
     notes: >-
-      ME2 history seeds the peace chance (Peace_Chance_Score) that Priority Rannoch later
-      checks. Tali rejoins in the Normandy's Tali_Intro Kismet, which runs Set_Tali_True when
-      she is present from ME2.
+      Tali rejoins in the Normandy's Tali_Intro Kismet, which runs Set_Tali_True when she is
+      present from ME2. The peace score is added up on Rannoch (me3.rannoch.reaper).
     tags: [cross-game]
     evidence: ['me3:Geth_Quarian.Gth001', 'me3:Geth_Quarian.GthGlobals']
 
@@ -335,9 +332,14 @@ storylets:
     choices:
       - {
           id: save_koris,
-          effects: ['me3.rannoch.peace_chance += 1', 'story.me3.asset.quarian += 50'],
+          effects: ['me3.rannoch.koris_saved = true', 'story.me3.asset.quarian += 50'],
+          transitions: [me3.trans.578],
         }
       - { id: save_crew, label: Save his crew instead }
+    notes: >-
+      Koris's rescue (gthn7a_admiral_end_m_dlg entry 15, 578) and the mission itself
+      (GthN7a_Completed, cond 483) each add one to the peace score on Rannoch. Either this
+      mission or Geth Fighter Squadrons opens Rannoch (cond 56).
     evidence: ['me3:Geth_Quarian.GthN7a']
 
   - id: me3.rannoch.geth_consensus
@@ -346,22 +348,55 @@ storylets:
     traits: [{ me3.mission: { code: GthLeg } }]
     summary: Inside the geth Consensus, Legion shows Shepard the Morning War from the geth's side.
     requires: 'me3.order.Gth001 > 0 && me3.order.GthLeg == 0 && me3.order.Gth002 == 0 && !me3.rannoch.legion_is_hologram'
-    effects: ['me3.rannoch.peace_chance += 1']
+    notes: >-
+      The game's own gate (cond 57) has no Legion term; the model's keeps one. Doing this
+      mission is one of the four terms of Check_Peace_Possible_in_Theory (cond 157), and it
+      or Admiral Koris's mission opens Rannoch (cond 56).
     evidence: ['me3:Geth_Quarian.GthLeg']
 
-  - id: me3.rannoch.reaper_base
+  - id: me3.rannoch.reaper
     title: 'Priority: Rannoch'
     area: me3.rannoch
     traits: [{ me3.mission: { code: Gth002 } }]
     summary: >-
-      With the Reaper on Rannoch destroyed, the geth can be freed of Reaper code, which turns them
-      on the quarian fleet. Peace is possible only if ME2's Legion and Tali made it this far
-      (the lifted Check_Peace_Possible_in_Theory) and Shepard has built enough trust.
-    requires: 'me3.order.Gth001 > 0 && me3.order.Gth002 == 0'
+      Shepard lands on Rannoch with Legion and Tali, paints the Reaper for the quarian fleet,
+      and brings it down.
+    requires: 'me3.order.Gth001 > 0 && me3.rannoch.landable'
+    outcomes:
+      - id: peace_scored
+        when: 'me3.rannoch.peace_possible'
+        effects:
+          - >-
+            me3.rannoch.peace_chance += 2 * me2.legion.heretics_destroyed +
+            me3.rannoch.koris_mission_done + 2 * me3.rannoch.tali_admiral +
+            me3.rannoch.koris_saved + me2.conflict.kept_the_peace
+    notes: >-
+      Rannoch opens once Geth Fighter Squadrons or Admiral Koris's mission is done (cond 56,
+      lifted). The game adds up the peace score at the start of the big choice
+      (gth002_bigchoice_m_dlg): entry 12 checks cond 157, and entries 13 to 17 each run
+      Adjust_Peace_Chance (217, which takes an argument, so it isn't bound) when their check
+      passes. Heretics destroyed in ME2 add 2, Koris's mission 1, Tali an admiral 2, Koris
+      saved 1, and ME2's Tali and Legion kept at peace 1. The outcome makes the same sum here,
+      because a choice can't read its own storylet's effects.
+    tags: [cross-game]
+    evidence: ['me3:Geth_Quarian.Gth002']
+
+  - id: me3.rannoch.reaper_base
+    title: 'Rannoch: the geth or the quarians'
+    area: me3.rannoch
+    trigger: auto
+    priority: 10 # straight after the Reaper falls, before anything that waits for Rannoch
+    summary: >-
+      With the Reaper destroyed, the geth can be freed of Reaper code, which turns them on the
+      quarian fleet. Peace is possible only if ME2's Legion and Tali made it this far (the
+      lifted Check_Peace_Possible_in_Theory) and Shepard has built enough trust.
+    requires: >-
+      seen(me3.rannoch.reaper) && !me3.rannoch.peace && !me3.rannoch.quarians_dead &&
+      !me3.rannoch.geth_destroyed
     choices:
       - id: peace
         label: Broker peace
-        requires: 'me3.rannoch.peace_possible && me3.rannoch.peace_chance_at_least(3) && me3.player.persuasive'
+        requires: 'me3.rannoch.peace_possible && me3.rannoch.peace_chance_at_least(5) && me3.player.persuasive'
         effects:
           [
             'me3.rannoch.peace = true',
@@ -379,9 +414,12 @@ storylets:
         effects: ['me3.rannoch.geth_destroyed = true', 'story.me3.asset.quarian += 600']
         transitions: [me3.trans.191]
     notes: >-
-      LE3's Legion_is_Dead and Tali_is_Dead conditions encode the consequences: an ME2 Legion dies
-      completing Rannoch whatever the outcome, and Tali dies if the quarians are destroyed. Peace
-      chance accrual is approximate; Check_Peace_Chance itself is lifted.
+      The game's peace branch checks Check_Peace_Chance with 5 (entries 64 and 82), then a
+      Charm_Level_4 or Intimidate_Level_4 reply (conds 121 and 127, which compare reputation
+      with a threshold the game sets natively, int.10643). me3.player.persuasive stands in for
+      those two. LE3's Legion_is_Dead and Tali_is_Dead conditions encode the consequences: an
+      ME2 Legion dies completing Rannoch whatever the outcome, and Tali dies if the quarians
+      are destroyed.
     tags: [cross-game, death]
     evidence: ['me3:Geth_Quarian.Gth002']
 

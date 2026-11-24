@@ -70,6 +70,47 @@ means file order is deciding.
   mission trait, which makes ME2's ratio-based check _harder_ for balanced Shepards. It
   would also invert the trap: a choice testing `me3.order.<code> == 0` would see its own
   mission already counted.
+- **Superseded (step 9a):** the bonuses above were the model's own guess. The next entry
+  replaces them with the game's sum, made in `me3.rannoch.reaper`, the storylet before the
+  choice.
+
+### Rannoch's peace score was the model's guess, not the game's
+
+- **Symptom:** checking the game's peace test with its own argument
+  (`me3.rannoch.peace_chance_at_least(5)`) held in none of 500 runs. The model gated peace
+  on 3.
+- **Found by:** `meplot uses me3.int.10212`. The score is written only by
+  `Adjust_Peace_Chance` (`me3.trans.217`, `+= argument`), and that runs only in Rannoch's
+  big choice (`gth002_bigchoice_m_dlg`), entries 13 to 17. The conversation export
+  (`build/gamedata/le3/conversations.json`) gives each entry's check and argument.
+- **Cause:** the model accrued points over the missions: ME2's rewritten heretics, a loyal
+  Tali, Koris and the Geth Fighter Squadrons mission, one each. The game adds them up in
+  the conversation, after entry 12 checks cond 157, from different sources:
+    - heretics _destroyed_ in ME2, 2;
+    - Koris's mission done (cond 483), 1;
+    - Tali an admiral (cond 216), 2;
+    - Koris saved, 1;
+    - ME2's Tali and Legion kept at peace (`me2.bool.1585`), 1. The reply after each
+      passing entry leads to the first passing entry after it, so the entries add up. Geth
+      Fighter Squadrons isn't a source; it is a term of cond 157.
+- **Fix:** `me3.rannoch.reaper` (the mission) makes the same sum in an outcome gated on
+  cond 157. The choices moved to `me3.rannoch.reaper_base`, which follows it, and peace
+  needs 5. Peace rose from about 6% to about 9% of ME2- and ME1-started runs. The model's
+  persuasion still stands in for the game's `Charm_Level_4` and `Intimidate_Level_4`,
+  whose threshold the game sets natively.
+
+### Priority: Rannoch ran without either optional mission
+
+- **Symptom:** in 500 ME2-started runs, 111 played Priority: Rannoch with neither Geth
+  Fighter Squadrons nor Admiral Koris's mission done.
+- **Found by:** the review of step 9a's plan. LE3's galaxy map lands on Rannoch only under
+  `Planet_Gth002_Landable` (`me3.cond.56`): either mission done, and Rannoch not.
+- **Cause:** the model gated the mission on the Geth Dreadnought alone. The sampler then
+  launched it early and skipped both side missions, which Rannoch closes.
+- **Fix:** cond 56 is lifted into `me3.rannoch.reaper`'s `requires`. Because more runs now
+  play Geth Fighter Squadrons first, peace is possible in theory in about 20% of runs
+  rather than 15%. The golden career in `tests/trilogy.test.ts` holds Priority: Rannoch
+  back, as it does other storylets that close optional content.
 
 ### Mordin could never be talked out of the cure
 
