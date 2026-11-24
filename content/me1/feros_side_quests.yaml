@@ -1,0 +1,168 @@
+# ME1's Feros side quests: the colonists' three quests, Fai Dan's command post and Dead Man's
+# Gun. The colonists' quests are open before the colonists turn and, if the colony survives
+# under a willing Jeong, again after the Thorian. See
+# docs/plans/2026-11-23-me1-feros-noveria-squad.md.
+game: me1
+area: me1.feros_side
+
+vars:
+  me1.feros.told_about_command_post:
+    { ref: me1.bool.4327, path: "me1:CH2_Feros.Zhou's_Hope.Told_about_Command_Post" }
+  me1.feros.command_post_destroyed:
+    { ref: me1.bool.4332, path: "me1:CH2_Feros.Zhou's_Hope.Command_Post_Destroyed" }
+  me1.feros.command_post_informed:
+    { ref: me1.bool.5519, path: "me1:CH2_Feros.Zhou's_Hope.Command_Post_Informed" }
+  me1.feros.cells.given_quest:
+    { ref: me1.bool.5520, path: 'me1:CH2_Feros.Batteries_not_Included.Given_Quest' }
+  me1.feros.cells.got_cells:
+    { ref: me1.bool.5521, path: 'me1:CH2_Feros.Batteries_not_Included.Got_Cells' }
+  me1.feros.cells.gave_cells:
+    { ref: me1.bool.5522, path: 'me1:CH2_Feros.Batteries_not_Included.Gave_Cells' }
+  me1.feros.cells.may_colony_dead:
+    { ref: me1.bool.7239, path: 'me1:CH2_Feros.Batteries_not_Included.May_Colony_Dead' }
+  me1.feros.water.quest_given:
+    { ref: me1.bool.2785, path: 'me1:CH2_Feros.Dry_Lands.Quest_Given_To_Player' }
+  me1.feros.water.valve_1: { ref: me1.bool.4036, path: 'me1:CH2_Feros.Dry_Lands.Valve_1_opened' }
+  me1.feros.water.valve_2: { ref: me1.bool.4037, path: 'me1:CH2_Feros.Dry_Lands.Valve_2_opened' }
+  me1.feros.water.valve_3: { ref: me1.bool.4038, path: 'me1:CH2_Feros.Dry_Lands.Valve_3_opened' }
+  me1.feros.water.restored: { ref: me1.bool.2517, path: 'me1:CH2_Feros.Dry_Lands.Water_Restored' }
+  me1.feros.water.resolved: { ref: me1.bool.2782, path: 'me1:CH2_Feros.Dry_Lands.Resolution_given' }
+  me1.feros.water.macha_colony_dead:
+    { ref: me1.bool.7237, path: 'me1:CH2_Feros.Dry_Lands.Macha_Colony_dead' }
+  me1.feros.meat.started: { ref: me1.bool.2786, path: 'me1:CH2_Feros.Meat.Started' }
+  me1.feros.meat.alpha_dead: { ref: me1.bool.4048, path: 'me1:CH2_Feros.Meat.Alpha_male_dead' }
+  me1.feros.meat.resolved: { ref: me1.bool.2790, path: 'me1:CH2_Feros.Meat.Resolved' }
+  me1.feros.meat.got_reward: { ref: me1.bool.5840, path: 'me1:CH2_Feros.Meat.Got_Reward' }
+  me1.feros.meat.davin_colony_dead:
+    { ref: me1.bool.7240, path: 'me1:CH2_Feros.Meat.Davin_Colony_Dead' }
+  me1.feros.gun.told_of_plot:
+    { ref: me1.bool.2519, path: 'me1:CH2_Feros.Dead_Mans_Gun.Told_of_Plot' }
+  me1.feros.gun.xmod_found: { ref: me1.bool.2518, path: 'me1:CH2_Feros.Dead_Mans_Gun.X-mod_Found' }
+  me1.feros.gun.post_plot: { ref: me1.bool.2889, path: 'me1:CH2_Feros.Dead_Mans_Gun.Post_plot' }
+  me1.feros.gun.delivery_made:
+    { ref: me1.bool.2883, path: 'me1:CH2_Feros.Dead_Mans_Gun.Delivery_Made' }
+
+storylets:
+  - id: me1.feros.command_post
+    title: 'Feros: The geth transmitter'
+    summary: >-
+      Fai Dan tells Shepard about a geth transmitter in the tunnels under Zhu's Hope. Shepard
+      destroys it and reports back.
+    requires: >-
+      me1.feros.tower_clear && !me1.feros.thorian_revealed && !me1.feros.command_post_informed
+    effects:
+      - 'me1.feros.told_about_command_post = true'
+      - 'me1.feros.command_post_destroyed = true'
+      - 'me1.feros.command_post_informed = true'
+    transitions: [me1.trans.2526, me1.trans.2531, me1.trans.3882]
+    notes: >-
+      war20_faizhou_dlg tells of it (2526) and takes the report (3882); WAR20_12a's Transmitter
+      Kismet destroys it (2531). The report counts toward the colony's survival
+      (me1.feros.thrall_colonists).
+    tags: [side]
+    evidence: ["me1:CH2_Feros.Zhou's_Hope"]
+
+  - id: me1.feros.cells
+    title: 'Feros: Batteries Not Included'
+    summary: >-
+      May O'Connell needs power cells for the colony. Shepard finds a cache of them in the
+      tunnels and brings them back.
+    requires: >-
+      !me1.feros.cells.gave_cells && ((me1.feros.tower_clear && !me1.feros.thorian_revealed) ||
+      (me1.feros.thorian_dead && me1.feros.combined_good && !me1.citadel.grounded))
+    effects:
+      - 'me1.feros.cells.given_quest = true'
+      - 'me1.feros.cells.got_cells = true'
+      - 'me1.feros.cells.gave_cells = true'
+      - 'me1.player.paragon += 1'
+    transitions: [me1.trans.3885, me1.trans.3884, me1.trans.3883]
+    notes: >-
+      war20_mayoconnell_dlg gives the quest at the first talk (3885) once the tower is clear,
+      or after the Thorian under Combined_Good (cond 245, after 3886). The cells are in
+      WAR20_11's Power_Cells (3884). Handing them over runs 3883 with ParagonMedium (4030).
+      Only a delivery before the colonists turn counts toward the colony's survival. May's
+      own death in the thrall fight isn't modeled; a lost colony closes the quest.
+    tags: [side]
+    evidence: ['me1:CH2_Feros.Batteries_not_Included']
+
+  - id: me1.feros.water
+    title: 'Feros: Dry Lands'
+    summary: >-
+      Macha Doyle says the colony's water supply has failed. Shepard opens three valves in the
+      tunnels to restore it.
+    requires: >-
+      !me1.feros.water.resolved && ((me1.feros.tower_clear && !me1.feros.thorian_revealed) ||
+      (me1.feros.thorian_dead && me1.feros.combined_good && !me1.citadel.grounded))
+    effects:
+      - 'me1.feros.water.quest_given = true'
+      - 'me1.feros.water.valve_1 = true'
+      - 'me1.feros.water.valve_2 = true'
+      - 'me1.feros.water.valve_3 = true'
+      - 'me1.feros.water.restored = true'
+      - 'me1.feros.water.resolved = true'
+      - 'me1.player.paragon += 1'
+    transitions:
+      [me1.trans.687, me1.trans.3933, me1.trans.3932, me1.trans.3931, me1.trans.4760, me1.trans.684]
+    notes: >-
+      war20_machadoyle_dlg gives the quest (687; after the Thorian, after 685). WAR20_10's
+      Water_Valves Kismet opens the valves (3933, 3932, 3931, each with 3934, which counts
+      them in int.44, not modeled) and restores the water (4760, cond 1185). The report runs
+      684 with ParagonMedium (4030). 689 (offering to ship water in) has no consequence. Only
+      a report before the colonists turn counts toward the colony's survival.
+    tags: [side]
+    evidence: ['me1:CH2_Feros.Dry_Lands']
+
+  - id: me1.feros.meat
+    title: 'Feros: Varren Meat'
+    summary: >-
+      Davin is trying to feed the colony on varren meat, but an alpha varren leads the pack.
+      Shepard kills it, and can ask to be paid.
+    requires: >-
+      !me1.feros.meat.resolved && ((me1.feros.tower_clear && !me1.feros.thorian_revealed) ||
+      (me1.feros.thorian_dead && me1.feros.combined_good && !me1.citadel.grounded))
+    effects:
+      - 'me1.feros.meat.started = true'
+      - 'me1.feros.meat.alpha_dead = true'
+      - 'me1.feros.meat.resolved = true'
+      - 'me1.feros.meat.got_reward = true'
+      - 'me1.player.paragon += 1'
+    transitions: [me1.trans.688, me1.trans.2240, me1.trans.691, me1.trans.4260]
+    choices:
+      - { id: thank, label: 'Leave it there' }
+      - { id: demand_pay, label: 'Demand payment', effects: ['me1.player.renegade += 1'] }
+    notes: >-
+      war20_davinandersson_dlg: accepting runs 688 (only before the colonists turn), the
+      alpha dies in WAR20_11a's Varren_Alpha (2240), and the claim runs 691 with
+      ParagonMedium (4030). Demanding payment adds RenegadeMinor (4032); 4260 runs on either
+      path and nothing reads it. Under GOOD_PLUS after the Thorian, the first talk resolves it
+      at once (cond 1745); not modeled. Only a claim before the colonists turn counts toward
+      the colony's survival.
+    tags: [side]
+    evidence: ['me1:CH2_Feros.Meat']
+
+  - id: me1.feros.gun.offer
+    title: "Feros: Dead Man's Gun"
+    summary: >-
+      In the refugee camp, Gavin Hossle asks Shepard to recover a weapon mod his dead brother
+      left in ExoGeni's headquarters.
+    requires: 'me1.feros.tower_clear && !me1.feros.thorian_revealed && !me1.feros.gun.told_of_plot'
+    effects: ['me1.feros.gun.told_of_plot = true']
+    transitions: [me1.trans.841]
+    notes: >-
+      war40_gunman_dlg (WAR40_06): hearing him out runs 841. The mod is found at a console in
+      WAR50_10 (449), which me1.feros.exogeni models.
+    tags: [side]
+    evidence: ['me1:CH2_Feros.Dead_Mans_Gun']
+
+  - id: me1.feros.gun.delivery
+    title: "Feros: Gavin's mod"
+    summary: Shepard gives Gavin Hossle the weapon mod from ExoGeni's headquarters.
+    requires: >-
+      me1.feros.gun.xmod_found && !me1.feros.gun.delivery_made && !me1.citadel.grounded
+    effects: ['me1.feros.gun.post_plot = true', 'me1.feros.gun.delivery_made = true']
+    transitions: [me1.trans.849, me1.trans.842]
+    notes: >-
+      war40_gunman_dlg, cond 410: 849 and 842, in the refugee camp or, after the Thorian, at
+      Zhu's Hope, whatever the colony's fate. There's no morality. ME3 reads Delivery_Made.
+    tags: [side, cross-game]
+    evidence: ['me1:CH2_Feros.Dead_Mans_Gun']

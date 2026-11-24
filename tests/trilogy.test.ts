@@ -112,6 +112,30 @@ describe('trilogy', () => {
     }
   });
 
+  it("decides the Feros colony's fate by the game's rule", () => {
+    // WAR20_03a's Was_colony_Saved?: GOOD_PLUS on Jeong saves the colony; otherwise it is lost
+    // below int.76 survivors, or at int.75 or fewer with Shiala killed.
+    const fates = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const trace = engine.run(engine.initial(), new PyRandom(seed), 2000, undefined, {
+        until: 'me1.feros.colony_fate',
+      });
+      if (trace.steps.at(-1)?.storylet !== 'me1.feros.colony_fate') continue;
+      const v = (name: string) => engine.get(trace.final, name);
+      const alive = Number(v('me1.feros.colonists_alive'));
+      const lost =
+        v('me1.feros.jeong_good_plus') !== true &&
+        (alive < Number(v('me1.feros.fail_below')) ||
+          (alive <= Number(v('me1.feros.fail_with_shiala_at')) &&
+            v('me1.feros.shiala_killed') === true));
+      assert.equal(v('me1.feros.too_many_killed'), lost, `seed ${seed}`);
+      assert.equal(v('me1.feros.outcome_fail'), lost, `seed ${seed}`);
+      if (alive === 16) assert.equal(lost, false, `seed ${seed}`);
+      fates.add(lost ? 'lost' : 'survived');
+    }
+    assert.deepEqual([...fates].sort(), ['lost', 'survived']);
+  });
+
   it('plays nothing after the ending', () => {
     // The Catalyst and the refusal end the trilogy; side content must have closed by then.
     for (let seed = 0; seed < 200; seed++) {

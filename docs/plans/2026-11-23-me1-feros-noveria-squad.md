@@ -326,3 +326,26 @@ how each was resolved:
 
 - 2026-11-23: planned and reviewed; research by three agents, spot-checked; twelve review
   findings, all resolved.
+- 2026-11-23: done. 21 new storylets and five reworked ones across `hub_missions.yaml`,
+  `feros_side_quests.yaml`, `noveria_side_quests.yaml` and `squad_quests.yaml`, with eight
+  new ME2 import mappings and two corrected ones. ME1 coverage reads 55 of 83. Results:
+    - `validate`: 0 errors; 266 of 266 storylets fire. `meplot lifted`: 158 same, 2 mod;
+      561 bound transitions with no "different" verdicts. 311 tests pass, including a new
+      one that checks the colony's fate against the game's rule.
+    - Outcomes over 500 ME1 runs: the Feros colony survives in 75% (it was the spared half
+      before); Jeong is talked down in 49%. Garrus's ME2 flags are set in 5% (Spectres)
+      and 3% (C-Sec) of runs. Tali gets the data in 40% and is refused in 41%. The
+      trilogy-wide outcomes moved within noise; Wrex survives Virmire in 10.4% (12.6%
+      before).
+    - Changes from the plan:
+        - `zhus_hope` doesn't bind Tower_Clear's transition (2556). It runs from tower
+          Kismet that doesn't read the node's gate, which broke the node report's
+          lifted-gate test; the effect stays and the notes name it.
+        - The Dry Lands valve counter (int.44, 3934) and Opold's package carrying
+          (656, 1083) aren't bound, since one transition runs three times and the other
+          pair cancels out.
+        - Garrus's influence transitions (3696, 3697) take an argument, so they are named
+          in notes rather than bound.
+    - Persuading Talin is rare (7 of 105 runs reaching Noveria were persuasive by then),
+      because Peak 15 plays straight after Port Hanshan; `validate` warned once that it
+      went unchosen in 300 runs.

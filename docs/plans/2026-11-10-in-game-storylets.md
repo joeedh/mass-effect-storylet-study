@@ -385,3 +385,8 @@ them.
   side-quest plots are ported in 40 storylets, and the escape from the grounded Normandy
   is a player storylet, so the two quests placed only while grounded can be played. ME1
   coverage reads 41 of 83. Next in step 8: 8i, Feros, Noveria and the squad.
+- 2026-11-23: **step 8i done** (`2026-11-23-me1-feros-noveria-squad.md`). Feros, Noveria
+  and Garrus's and Tali's quests are ported in 21 storylets. Feros gains a player-chosen
+  trip to ExoGeni and the game's rule for the colony's fate, which corrects a reversed
+  binding of the colonist counter; Peak 15 gains three automatic beats. ME1 coverage reads
+  55 of 83. Next in step 8: 8j, the uncharted worlds.

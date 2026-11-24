@@ -1,0 +1,333 @@
+# ME1's Port Hanshan side quests on Noveria: Opold's Special Delivery and RP101, Rich Man's
+# House. Port Hanshan can be left and revisited, so both stay open until the Normandy is
+# grounded. See docs/plans/2026-11-23-me1-feros-noveria-squad.md.
+game: me1
+area: me1.noveria_side
+
+vars:
+  me1.noveria.delivery.opolds_problem:
+    {
+      ref: me1.bool.2696,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Opolds_Problem',
+    }
+  me1.noveria.delivery.accepted:
+    {
+      ref: me1.bool.2697,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Accepted_Mission',
+    }
+  me1.noveria.delivery.package_delivery:
+    {
+      ref: me1.bool.2701,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Package_Delivery',
+    }
+  me1.noveria.delivery.to_opold:
+    {
+      ref: me1.bool.2702,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Package_Delivery.Given_to_Opold',
+    }
+  me1.noveria.delivery.to_inamorda:
+    {
+      ref: me1.bool.2703,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Package_Delivery.Given_to_Inamorda',
+    }
+  me1.noveria.delivery.to_anoleis:
+    {
+      ref: me1.bool.2705,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Package_Delivery.Given_to_Anoleis',
+    }
+  me1.noveria.delivery.told_anoleis:
+    {
+      ref: me1.bool.2704,
+      path: 'me1:CH2_Noveria.ICE20_Conversation_Flags.Anoleis.Told_About_Opold_Package',
+    }
+  me1.noveria.delivery.inamorda_knows:
+    {
+      ref: me1.bool.2763,
+      path: 'me1:CH2_Noveria.ICE20_Conversation_Flags.Inamorda.Knows_Player_Is_Courier',
+    }
+  me1.noveria.delivery.ambush:
+    {
+      ref: me1.bool.2709,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Ambush_Triggered',
+    }
+  me1.noveria.delivery.refused:
+    {
+      ref: me1.bool.2710,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Ambush_Triggered.Player_Refuses',
+    }
+  me1.noveria.delivery.betrayed:
+    {
+      ref: me1.bool.2712,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Ambush_Triggered.Player_Betrayed',
+    }
+  me1.noveria.delivery.kept_package:
+    {
+      ref: me1.bool.7018,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Player_Kept_Package',
+    }
+  me1.noveria.delivery.inamorda_killed:
+    {
+      ref: me1.bool.2752,
+      path: 'me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery.Inamorda_Killed',
+    }
+  me1.rp101.met_mallene:
+    {
+      ref: me1.bool.4978,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Met_Mallene',
+    }
+  me1.rp101.job_explained:
+    {
+      ref: me1.bool.4979,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Job_Explained',
+    }
+  me1.rp101.job_accepted:
+    {
+      ref: me1.bool.4980,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Job_Accepted',
+    }
+  me1.rp101.denied:
+    { ref: me1.bool.4998, path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Denied' }
+  me1.rp101.working_alliance:
+    {
+      ref: me1.bool.5016,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Working_Alliance',
+    }
+  me1.rp101.wiretapping:
+    {
+      ref: me1.bool.4984,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Wiretapping',
+    }
+  me1.rp101.third_node:
+    {
+      ref: me1.bool.4987,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Wiretapping.Third_Node',
+    }
+  me1.rp101.cover_blown:
+    {
+      ref: me1.bool.4988,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Cover_Blown',
+    }
+  me1.rp101.turncoat:
+    { ref: me1.bool.4989, path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Turncoat' }
+  me1.rp101.final:
+    {
+      ref: me1.bool.4991,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Final_Mallene',
+    }
+  me1.rp101.turned_and_told:
+    {
+      ref: me1.bool.4994,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Final_Mallene.Turned_and_Told',
+    }
+  me1.rp101.duped:
+    {
+      ref: me1.bool.4995,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Final_Mallene.Duped',
+    }
+  me1.rp101.job_done:
+    {
+      ref: me1.bool.4997,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Final_Mallene.Job_Done',
+    }
+  me1.rp101.abandoned:
+    {
+      ref: me1.bool.5003,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Final_Mallene.Abandoned',
+    }
+  me1.rp101.failed:
+    {
+      ref: me1.bool.5004,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Final_Mallene.Failed',
+    }
+  me1.rp101.mallene_left:
+    {
+      ref: me1.bool.5105,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Mallene_Left',
+    }
+
+storylets:
+  - id: me1.noveria.special_delivery
+    title: 'Noveria: Special Delivery'
+    summary: >-
+      Opold, a shopkeeper in Port Hanshan, asks Shepard to collect a package at the docks and
+      bring it to him. Inamorda, a turian in the lounge, wants it for himself, and
+      Administrator Anoleis would like to know about it.
+    requires: >-
+      me1.noveria.begin && !me1.noveria.delivery.opolds_problem && !me1.citadel.grounded
+    effects: ['me1.noveria.delivery.opolds_problem = true']
+    transitions: [me1.trans.654]
+    choices:
+      - {
+          id: opold,
+          label: 'Deliver it to Opold',
+          effects:
+            [
+              'me1.noveria.delivery.accepted = true',
+              'me1.noveria.delivery.package_delivery = true',
+              'me1.noveria.delivery.to_opold = true',
+            ],
+          transitions: [me1.trans.655, me1.trans.659],
+        }
+      - {
+          id: inamorda,
+          label: 'Sell it to Inamorda',
+          effects:
+            [
+              'me1.noveria.delivery.accepted = true',
+              'me1.noveria.delivery.inamorda_knows = true',
+              'me1.noveria.delivery.package_delivery = true',
+              'me1.noveria.delivery.to_inamorda = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.655, me1.trans.672, me1.trans.660],
+        }
+      - {
+          id: anoleis,
+          label: 'Turn it over to Anoleis',
+          requires: '!me1.noveria.evidence_to_lorik && !me1.noveria.evidence_to_gianna',
+          effects:
+            [
+              'me1.noveria.delivery.accepted = true',
+              'me1.noveria.delivery.told_anoleis = true',
+              'me1.noveria.delivery.package_delivery = true',
+              'me1.noveria.delivery.to_anoleis = true',
+            ],
+          transitions: [me1.trans.655, me1.trans.816, me1.trans.661],
+        }
+      - {
+          id: keep,
+          label: 'Refuse Opold and keep the package',
+          effects:
+            [
+              'me1.noveria.delivery.ambush = true',
+              'me1.noveria.delivery.refused = true',
+              'me1.noveria.delivery.kept_package = true',
+              'me1.noveria.delivery.inamorda_killed = true',
+            ],
+          transitions: [me1.trans.657, me1.trans.5656, me1.trans.4412],
+        }
+      - {
+          id: betray_inamorda,
+          label: 'Lead Inamorda on and then betray him',
+          effects:
+            [
+              'me1.noveria.delivery.accepted = true',
+              'me1.noveria.delivery.inamorda_knows = true',
+              'me1.noveria.delivery.ambush = true',
+              'me1.noveria.delivery.betrayed = true',
+              'me1.noveria.delivery.inamorda_killed = true',
+            ],
+          transitions: [me1.trans.655, me1.trans.672, me1.trans.658, me1.trans.4412],
+        }
+    notes: >-
+      ice20_opold_dlg (ICE20_03D): his problem (654) and the job (655). The package is
+      collected at the docks (656, Player_Carrying_Package, cleared by 1083 on any delivery;
+      neither is bound, since the model doesn't track the carrying). Inamorda
+      (ice20_inamorda_dlg) learns Shepard is the courier (672) and buys it with RenegadeMinor
+      (4032). Anoleis needs telling first (816); he is gone once the evidence went to Lorik or
+      Gianna (cond 339). Refusing Opold (657, 5656) or betraying Inamorda (658) leads to the
+      docks ambush, where Inamorda dies (4412). The credit rewards, the persuasion lines that
+      raise them, and Stalling (2711, leaving Noveria with the job open) aren't modeled.
+    tags: [side]
+    evidence: ['me1:CH2_Noveria.Leaving_Hanshan_Port.Special_Delivery']
+
+  - id: me1.rp101.offer
+    title: "Noveria: Rich Man's House"
+    summary: >-
+      Mallene Calis, in Port Hanshan's lounge, wants proof that the executive Rafael Vargas is
+      corrupt, and asks Shepard to plant wiretaps during conversations with him.
+    requires: 'me1.noveria.begin && !me1.rp101.met_mallene && !me1.citadel.grounded'
+    effects: ['me1.rp101.met_mallene = true', 'me1.rp101.job_explained = true']
+    transitions: [me1.trans.3303, me1.trans.3304]
+    choices:
+      - {
+          id: accept,
+          label: 'Take the job',
+          effects: ['me1.rp101.job_accepted = true'],
+          transitions: [me1.trans.3305],
+        }
+      - {
+          id: deny,
+          label: 'Refuse to spy for her',
+          effects: ['me1.rp101.denied = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.3317],
+        }
+    notes: ice20_mallenecalis_dlg (ICE20_08). Refusing runs 3317 with ParagonMedium (4030).
+    tags: [side]
+    evidence: ['me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House']
+
+  - id: me1.rp101.wiretap
+    title: "Noveria: Vargas's wiretaps"
+    summary: >-
+      Shepard talks with Rafael Vargas and tries to plant the wiretaps without making him
+      suspicious, then decides what to tell Mallene.
+    requires: >-
+      me1.rp101.job_accepted && !me1.rp101.final && !me1.rp101.mallene_left &&
+      !me1.citadel.grounded
+    choices:
+      - {
+          id: job_done,
+          label: 'Plant all three wiretaps and report to Mallene',
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.rp101.wiretapping = true',
+              'me1.rp101.third_node = true',
+              'me1.rp101.final = true',
+              'me1.rp101.job_done = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3311, me1.trans.3315],
+        }
+      - {
+          id: cover_blown,
+          label: 'Make Vargas suspicious',
+          effects:
+            ['me1.rp101.cover_blown = true', 'me1.rp101.final = true', 'me1.rp101.failed = true'],
+          transitions: [me1.trans.3312, me1.trans.3324],
+        }
+      - {
+          id: turned_and_told,
+          label: 'Side with Vargas and tell Mallene so',
+          effects:
+            [
+              'me1.rp101.working_alliance = true',
+              'me1.rp101.turncoat = true',
+              'me1.rp101.final = true',
+              'me1.rp101.turned_and_told = true',
+              'me1.rp101.mallene_left = true',
+            ],
+          transitions: [me1.trans.3335, me1.trans.3313, me1.trans.3314, me1.trans.3428],
+        }
+      - {
+          id: duped,
+          label: 'Side with Vargas and feed Mallene false data',
+          effects:
+            [
+              'me1.rp101.working_alliance = true',
+              'me1.rp101.turncoat = true',
+              'me1.rp101.final = true',
+              'me1.rp101.duped = true',
+              'me1.player.renegade += 1',
+            ],
+          transitions: [me1.trans.3335, me1.trans.3313, me1.trans.3316],
+        }
+      - {
+          id: abandon,
+          label: 'Tell Mallene the job is off',
+          effects:
+            ['me1.rp101.final = true', 'me1.rp101.abandoned = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.3323],
+        }
+    notes: >-
+      ice20_rafaelvargas_dlg: the three wiretap nodes (3309, 3310, 3311) are exclusive
+      substates of Wiretapping, so the model sets only the third. Each node's plain reply can
+      make Vargas suspicious (3360, 3375); a charm or intimidation reply avoids it (8, 11 and
+      13, two lower with a matching attitude, 3307 or 3308). The model abstracts this as
+      me1.player.persuasive. A suspicious Vargas blows Shepard's cover (3312). With a working
+      alliance (3335) Shepard can turn (3313). At Mallene: Job_Done (3315, RenegadeMinor
+      4032), Failed (3324), Turned_and_Told (3314, then a Minor reply of either morality, not
+      modeled, and 3428 as she leaves), Duped (3316, RenegadeMedium 4033) or Abandoned (3323,
+      ParagonMinor 4029).
+    tags: [side]
+    evidence: ['me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House']

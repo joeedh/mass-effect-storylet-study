@@ -1,0 +1,232 @@
+# ME1's squad personal quests: Garrus and Dr. Saleon, Tali and the geth data. Wrex's armor is
+# in hub_missions.yaml. Each closes when the Normandy is grounded. See
+# docs/plans/2026-11-23-me1-feros-noveria-squad.md.
+game: me1
+area: me1.squad
+
+conditions:
+  me1.garrus.paragon:
+    ref: me1.cond.1082
+    path: 'me1:Global_Plots.Henchman_Garrus.Check_if_Garrus_is_Paragon_Yet'
+    code: 'me1.int.37 >= 4'
+  me1.garrus.renegade:
+    ref: me1.cond.1083
+    path: 'me1:Global_Plots.Henchman_Garrus.Check_if_Garrus_is_Renegade_Yet'
+    code: 'me1.int.38 >= 4'
+
+vars:
+  me1.garrus.transponder:
+    {
+      ref: me1.bool.4637,
+      path: 'me1:Global_Plots.Henchman_Garrus.Player_Has_Transponder_Frequency',
+    }
+  me1.garrus.saleon_dead:
+    { ref: me1.bool.5350, path: 'me1:Global_Plots.Henchman_Garrus.Dr_Saleon_Encounter.Saleon_Dead' }
+  me1.garrus.garrus_killed_saleon:
+    {
+      ref: me1.bool.5351,
+      path: 'me1:Global_Plots.Henchman_Garrus.Dr_Saleon_Encounter.Saleon_Dead.Garrus_Killed_him',
+    }
+  me1.garrus.shepard_killed_saleon:
+    {
+      ref: me1.bool.5352,
+      path: 'me1:Global_Plots.Henchman_Garrus.Dr_Saleon_Encounter.Saleon_Dead.Player_Killed_him',
+    }
+  me1.garrus.tried_to_arrest_saleon:
+    {
+      ref: me1.bool.5353,
+      path: 'me1:Global_Plots.Henchman_Garrus.Dr_Saleon_Encounter.Saleon_Dead.Player_tried_to_Arrest_him',
+    }
+  me1.garrus.killed_saleon_without_him:
+    {
+      ref: me1.bool.5361,
+      path: 'me1:Global_Plots.Henchman_Garrus.Dr_Saleon_Encounter.Player_Killed_Saleon_without_Garrus',
+    }
+  me1.garrus.landed_on_saleons_ship:
+    { ref: me1.bool.6972, path: 'me1:Global_Plots.Henchman_Garrus.Landed_on_Saleons_Ship' }
+  me1.garrus.paragon_influence:
+    { ref: me1.int.37, path: 'me1:Global_Plots.Henchman_Garrus.Making_Garrus_Paragon' }
+  me1.garrus.renegade_influence:
+    { ref: me1.int.38, path: 'me1:Global_Plots.Henchman_Garrus.Making_Garrus_Renegade' }
+  me1.tali.has_geth_data:
+    { ref: me1.bool.4597, path: "me1:Global_Plots.Henchman_Tali.Has_Tali's_plot_item" }
+  me1.tali.pilgrimage_complete:
+    { ref: me1.bool.4596, path: 'me1:Global_Plots.Henchman_Tali.Tali_plot_complete' }
+  me1.tali.refused: { ref: me1.bool.4600, path: 'me1:Global_Plots.Henchman_Tali.Tali_refused' }
+
+storylets:
+  - id: me1.garrus.talks
+    title: "Garrus's past"
+    summary: >-
+      Over several conversations on the Normandy, Garrus talks about his years in C-Sec and his
+      frustration with its rules. He mentions Dr. Saleon, the one criminal who got away, and
+      gives Shepard the frequency to track his ship.
+    requires: >-
+      me1.squad.garrus && !me1.garrus.transponder && !me1.garrus.saleon_dead &&
+      !me1.garrus.killed_saleon_without_him && me1.world.therum_done + me1.world.feros_done +
+      me1.world.noveria_done + me1.world.virmire_done >= 2 && !me1.citadel.grounded
+    effects: ['me1.garrus.transponder = true']
+    transitions: [me1.trans.3703]
+    choices:
+      - {
+          id: by_the_rules,
+          label: 'Tell him the rules matter',
+          effects: ['me1.garrus.paragon_influence += 2'],
+        }
+      - {
+          id: ends_and_means,
+          label: 'Tell him results matter more than rules',
+          effects: ['me1.garrus.renegade_influence += 2'],
+        }
+      - {
+          id: mixed,
+          label: 'Take each case as it comes',
+          effects: ['me1.garrus.paragon_influence += 1', 'me1.garrus.renegade_influence += 1'],
+        }
+    notes: >-
+      cha00_turian_garrus_dlg's first three stages (int.18 = 0 to 2; each runs 3698). Each stage
+      after the first needs Time_Has_Passed (5356), which the four world-done transitions and
+      every uncharted world's rover cutscene (2986) set, and clears it. The model counts
+      completed worlds only; step 8j's uncharted worlds can widen this. Talks 2 and 3 each
+      offer a reply that adds 1 to Garrus's paragon (3696) or renegade (3697) influence, or
+      neither; the choices fold those two points together. These are Garrus's influence, not
+      Shepard's morality. The third talk gives the transponder (3703, cond 1088: Saleon not
+      dead and int.18 at least 3).
+    tags: [side, squad]
+    evidence: ['me1:Global_Plots.Henchman_Garrus']
+
+  - id: me1.garrus.saleon
+    title: 'Dr. Saleon'
+    summary: >-
+      Shepard tracks Dr. Saleon's ship, where the fugitive geneticist is posing as one of his
+      own victims. Once he is unmasked, Shepard decides how he is dealt with.
+    requires: >-
+      me1.garrus.transponder && !me1.garrus.saleon_dead && !me1.garrus.killed_saleon_without_him
+      && !me1.citadel.grounded
+    effects: ['me1.garrus.landed_on_saleons_ship = true']
+    transitions: [me1.trans.5608]
+    choices:
+      - {
+          id: garrus_shoots,
+          label: 'Let Garrus shoot him',
+          effects:
+            [
+              'me1.garrus.saleon_dead = true',
+              'me1.garrus.garrus_killed_saleon = true',
+              'me1.garrus.renegade_influence += 2',
+            ],
+          transitions: [me1.trans.3692],
+        }
+      - {
+          id: shepard_shoots,
+          label: 'Shoot him yourself',
+          effects:
+            [
+              'me1.garrus.saleon_dead = true',
+              'me1.garrus.shepard_killed_saleon = true',
+              'me1.garrus.renegade_influence += 1',
+            ],
+          transitions: [me1.trans.3693],
+        }
+      - {
+          id: arrest,
+          label: 'Try to arrest him',
+          effects:
+            [
+              'me1.garrus.saleon_dead = true',
+              'me1.garrus.tried_to_arrest_saleon = true',
+              'me1.garrus.paragon_influence += 2',
+            ],
+          transitions: [me1.trans.3694],
+        }
+      - {
+          id: without_garrus,
+          label: 'Deal with him without Garrus',
+          effects: ['me1.garrus.killed_saleon_without_him = true'],
+          transitions: [me1.trans.3704],
+        }
+    notes: >-
+      Saleon's ship (FRE34) is a galaxy-map row whose gates read the transponder (4637).
+      Landing runs 5608. With Garrus in the landing party (3819) cha00_trig_garrus_dlg plays:
+      3692, 3693 or 3694 (exclusive substates of Saleon_Dead), and the aftermath adds Garrus's
+      influence (3697 by 2 or 1, or 3696 by 2), named here rather than bound. Without him,
+      cha00_trig_garrus_left_behind_dlg runs 3704, and a later Normandy talk offers 3696 or
+      3697 with an argument of -1, not modeled. There's no Shepard morality.
+    tags: [side, squad]
+    evidence: ['me1:Global_Plots.Henchman_Garrus']
+
+  - id: me1.garrus.last_talk
+    title: "Garrus's outlook"
+    summary: >-
+      After Saleon, Garrus tells Shepard what the hunt taught him: whether the rules are worth
+      keeping, or whether getting results is what counts.
+    requires: >-
+      me1.squad.garrus && seen(me1.garrus.talks) && !seen(me1.garrus.last_talk) &&
+      me1.world.therum_done + me1.world.feros_done + me1.world.noveria_done +
+      me1.world.virmire_done >= 3 && !me1.citadel.grounded
+    choices:
+      - {
+          id: by_the_rules,
+          label: 'Encourage him to work within the rules',
+          effects: ['me1.garrus.paragon_influence += 1'],
+        }
+      - {
+          id: ends_and_means,
+          label: 'Encourage him to do what it takes',
+          effects: ['me1.garrus.renegade_influence += 1'],
+        }
+      - { id: neither, label: 'Leave it to him' }
+    notes: >-
+      cha00_turian_garrus_dlg's fourth stage (int.18 = 3), which adds 1 to either influence
+      (3696, 3697) or neither, and the conclusion (int.18 = 4, start 136), which branches on
+      renegade influence of 4 or more (cond 1083) first, then paragon (cond 1082), and sets only
+      a codex entry. In the game the conclusion needs a fourth time pass; with completed worlds
+      as the only passes, that would fall after the grounding, so the two are merged. ME2's
+      Garrus_Influence flags are imported from the two conds.
+    tags: [side, squad, cross-game]
+    evidence: ['me1:Global_Plots.Henchman_Garrus']
+
+  - id: me1.tali.geth_data
+    title: 'Geth data'
+    summary: >-
+      On an uncharted world Shepard recovers data from a geth installation, the kind of gift
+      Tali needs to bring home from her Pilgrimage.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.tali.has_geth_data && !me1.tali.pilgrimage_complete
+      && !me1.tali.refused && !me1.citadel.grounded
+    effects: ['me1.tali.has_geth_data = true']
+    transitions: [me1.trans.2850]
+    notes: >-
+      UNC55_02's Tali_Subplot Kismet: a container's minigame runs 2850, with no gate on Tali or
+      her quest. UNC55's system unlocks with SP115's Begin_Plot (4763), set by a squad comment
+      on any of the four other worlds of its cluster; step 8j adds that gate.
+    tags: [side, squad]
+    evidence: ['me1:Global_Plots.Henchman_Tali']
+
+  - id: me1.tali.pilgrimage
+    title: "Tali's Pilgrimage"
+    summary: >-
+      Shepard shows Tali the geth data. It would make a fine Pilgrimage gift for the Migrant
+      Fleet, if Shepard lets her have it.
+    requires: 'me1.squad.tali && me1.tali.has_geth_data && !me1.citadel.grounded'
+    effects: ['me1.tali.has_geth_data = false']
+    transitions: [me1.trans.2851]
+    choices:
+      - {
+          id: give,
+          label: 'Give Tali the data',
+          effects: ['me1.tali.pilgrimage_complete = true'],
+          transitions: [me1.trans.2849],
+        }
+      - {
+          id: keep,
+          label: 'Keep the data',
+          effects: ['me1.tali.refused = true'],
+          transitions: [me1.trans.2854],
+        }
+    notes: >-
+      cha00_quarian_tali_dlg start 7 (holding the data) outranks her other talks. There's no
+      morality. After a refusal (4600) her later conversations end at once. ME2 imports
+      Tali_pilgrimmage_completed. Her other talks (4591 to 4594) aren't modeled.
+    tags: [side, squad, cross-game]
+    evidence: ['me1:Global_Plots.Henchman_Tali']

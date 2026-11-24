@@ -57,6 +57,53 @@ vars:
       ref: me2.bool.1533,
       path: 'me2:ME1_Plots_for_ME2.Background_and_Relationships.Background.Spacer',
     }
+  # Feros's colony outcome (Julianna's debrief); two Normandy messages read the substates.
+  # The importer is native code; these follow the names.
+  me2.import.feros_give_good_plus:
+    {
+      ref: me2.bool.5363,
+      path: 'me2:ME1_Plots_for_ME2.CH2_Feros.Frontier_Lost.Colony_Outcome.Give_Good_Plus',
+    }
+  me2.import.feros_give_good:
+    {
+      ref: me2.bool.5364,
+      path: 'me2:ME1_Plots_for_ME2.CH2_Feros.Frontier_Lost.Colony_Outcome.Give_Good',
+    }
+  me2.import.feros_give_failed:
+    {
+      ref: me2.bool.5366,
+      path: 'me2:ME1_Plots_for_ME2.CH2_Feros.Frontier_Lost.Colony_Outcome.Give_Failed',
+    }
+  me2.import.feros_renegade:
+    {
+      ref: me2.bool.5367,
+      path: 'me2:ME1_Plots_for_ME2.CH2_Feros.Frontier_Lost.Colony_Outcome.Renegade',
+    }
+  # Noveria: Han Olar's first talk; a Normandy message (Time_for_38) reads it.
+  me2.import.han_olar_talked_once:
+    {
+      ref: me2.bool.5384,
+      path: 'me2:ME1_Plots_for_ME2.CH2_Noveria.ICE_60_Conversation_Flags.Han_Olar.Talked_Once',
+    }
+  # The squad: two Garrus conversations read his influence and Tali's introduction reads her
+  # Pilgrimage. The exports have no import table; these follow meaning: Pushed_to_Spectres
+  # is the renegade outcome, Pushed_back_to_CSec the paragon one, checked in the order of
+  # Garrus's ME1 conclusion.
+  me2.import.garrus_pushed_back_to_csec:
+    {
+      ref: me2.bool.3922,
+      path: 'me2:ME1_Plots_for_ME2.Background_and_Relationships.Garrus_Influence.Pushed_back_to_CSec',
+    }
+  me2.import.garrus_pushed_to_spectres:
+    {
+      ref: me2.bool.3923,
+      path: 'me2:ME1_Plots_for_ME2.Background_and_Relationships.Garrus_Influence.Pushed_to_Spectres',
+    }
+  me2.import.tali_pilgrimage_completed:
+    {
+      ref: me2.bool.1531,
+      path: 'me2:ME1_Plots_for_ME2.Background_and_Relationships.Tali_pilgrimmage_completed',
+    }
   # Bring Down the Sky. Galaxy news and a Normandy message (Time_for_25) read the hostages.
   me2.import.bdts_finished:
     { ref: me2.bool.5360, path: 'me2:ME1_Plots_for_ME2.DLC_UNC.UNC52.Plot_Finished' }
@@ -259,8 +306,16 @@ storylets:
       - 'me2.import.kirrahe_survived = me1.virmire.geth_flyers_disabled && me1.virmire.geth_flyers_reported'
       - 'me2.import.rachni_alive = me1.noveria.queen_released'
       - 'me2.import.lorik_testified = me1.noveria.evidence_to_lorik'
-      - 'me2.import.shiala_lived = story.me1.shiala_spared'
-      - 'me2.import.feros_colony_survived = me1.feros.colonists_killed == 0'
+      - 'me2.import.shiala_lived = !me1.feros.shiala_killed'
+      - 'me2.import.feros_colony_survived = !me1.feros.too_many_killed'
+      - 'me2.import.feros_give_good_plus = me1.feros.outcome_good_plus'
+      - 'me2.import.feros_give_good = me1.feros.outcome_good'
+      - 'me2.import.feros_give_failed = me1.feros.outcome_fail'
+      - 'me2.import.feros_renegade = me1.feros.outcome_renegade'
+      - 'me2.import.han_olar_talked_once = me1.noveria.han_olar_talked_once'
+      - 'me2.import.garrus_pushed_to_spectres = me1.garrus.renegade'
+      - 'me2.import.garrus_pushed_back_to_csec = me1.garrus.paragon && !me1.garrus.renegade'
+      - 'me2.import.tali_pilgrimage_completed = me1.tali.pilgrimage_complete'
       - 'me2.import.fist_left_alive = story.me1.fist_spared'
       - 'me2.import.bdts_finished = me1.unc52.finished'
       - 'me2.import.bdts_hostages_saved = me1.unc52.hostages_rescued'

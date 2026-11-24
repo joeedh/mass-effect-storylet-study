@@ -67,15 +67,15 @@ pnpm storylet compile changes/wrex-confrontation-marked.yaml   # one that change
 
 | Game | Storylets                                                                                                                                 | Notes |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| ME1  | 84: critical path, squad, romance, cross-game decisions, Bring Down the Sky, the Citadel's side quests                                    | v1    |
+| ME1  | 105: critical path, squad, romance, cross-game decisions, Bring Down the Sky, side quests on the Citadel, Feros and Noveria, squad quests | v1    |
 | ME2  | 87: ME1 import + Genesis, recruitment, loyalty, crit path, N7 assignments, the rule-driven suicide mission, LotSB, Arrival                | v2    |
 | ME3  | 73: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel | v3    |
 
-Across the trilogy: 245 storylets bound to 669 plot variables, 155 conditionals lifted
+Across the trilogy: 266 storylets bound to 791 plot variables, 158 conditionals lifted
 verbatim from the plot databases (mission gating, galaxy-map gates, crew survival,
-cross-game fates, the Tuchanka bomb timer, the Illusive Man persuasion formula), 337
+cross-game fates, the Tuchanka bomb timer, the Illusive Man persuasion formula), 391
 storylets, choices and outcomes bound to the game transitions that make their effects, and
-52 documented `story.*` variables for state the plot tables don't hold or that hasn't been
+51 documented `story.*` variables for state the plot tables don't hold or that hasn't been
 located yet.
 
 ## Docs
@@ -95,15 +95,15 @@ located yet.
 
 ## Roadmap
 
-- **Breadth.** Quest/mission plots bound: ME1 41/83, ME2 47/47, ME3 39/39
+- **Breadth.** Quest/mission plots bound: ME1 55/83, ME2 47/47, ME3 39/39
   (`pnpm storylet coverage`). ME1's count includes many small side quests and leaves out 6
   cut plots (Pinnacle Station, which the Legendary Edition doesn't include, and three
   unused journals). ME2's counts its 19 N7 assignments and leaves out 6 cut plots and one
   that isn't a quest. ME3's counts the Leviathan, Omega and Citadel DLC missions (14 of
-  the 39, all bound), and leaves out 7 cut plots the game never plays. ME1's remaining
-  side quests are next (Feros, Noveria and the squad; the uncharted worlds), then ME2's
-  DLC N7s (Firewalker, Overlord), ME3's N7 missions and romances, and the Citadel DLC's
-  hangouts. They are mostly content work on the existing schema.
+  the 39, all bound), and leaves out 7 cut plots the game never plays. ME1's uncharted
+  worlds are next, then ME2's DLC N7s (Firewalker, Overlord), ME3's N7 missions and
+  romances, and the Citadel DLC's hangouts. They are mostly content work on the existing
+  schema.
 - **Close the `story.*` gaps.** Shiala, Fist, Shepard's sex in ME1. Look for later-game
   conditionals that read them, as was done for Legion and Mordin.
 - **Who calls what.** The game data exports now record which conversation line or Kismet

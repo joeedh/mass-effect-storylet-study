@@ -667,6 +667,14 @@ means file order is deciding.
   `Timer_begins`, set only by Anderson's escape conversation. The lockoffs only update the
   journal. Two quests (RP104, RP107) are placed only while grounded. Found in step 8h's
   review.
+- ME1's `Colonist_Killed_Counter` (int.40) counts surviving colonists, not kills. WAR00's
+  `Update_Count` starts at 16 and subtracts each colonist killed and not gassed. The
+  content had bound it as `colonists_killed` and set 0 for sparing them, which is the
+  game's value for everyone dead. ME2's `Colony_Survived` import read `== 0`, so the two
+  mistakes cancelled and nothing looked wrong. Found in step 8i's research; the Kismet
+  that reads it (`Was_colony_Saved?`, WAR20_03a) compares it with the side-quest
+  thresholds int.75 and int.76. Don't trust a variable's name for its meaning; read what
+  writes it.
 - In the ME1 outlines, `⇒` entries such as `Asari_Companion.Plot_Complete` (4766) are
   consequence-map rewards (XP, credits, salvage), and the `←` list beside a state can name
   one with its numeric argument (`me1.trans.4840=6`). `meplot effects` shows which map an

@@ -2,6 +2,12 @@
 game: me1
 area: me1.hub
 
+conditions:
+  me1.feros.combined_good:
+    ref: me1.cond.245
+    path: 'me1:CH2_Feros.The_Company_Man.Combined_Good'
+    code: 'me1.bool.2514 == false && (me1.bool.2490 == true || me1.bool.2491 == true)'
+
 vars:
   me1.therum.begin: { ref: me1.bool.5246, path: 'me1:CH2_Liara.Caleston_Critical_Path.Begin_Plot' }
   me1.therum.liara_joined:
@@ -9,14 +15,44 @@ vars:
 
   me1.feros.begin: { ref: me1.bool.5245, path: 'me1:CH2_Feros.Feros_Critical_Path.Begin_Plot' }
   me1.feros.thorian_dead: { ref: me1.bool.2498, path: 'me1:CH2_Feros.Frontier_Lost.Thorian_Dead' }
-  me1.feros.colonists_killed:
+  me1.feros.colonists_alive:
     {
       ref: me1.int.40,
       path: 'me1:CH2_Feros.Frontier_Lost.Colonists_Killed.Colonist_Killed_Counter',
     }
-  story.me1.shiala_spared:
-    type: bool
-    doc: Shiala survives the Thorian. ME2 reads ME1_Plots_for_ME2.CH2_Feros.Shiala_Lived; ME1 source var not yet located.
+  me1.feros.tower_clear: { ref: me1.bool.4357, path: "me1:CH2_Feros.Zhou's_Hope.Tower_Clear" }
+  me1.feros.thorian_revealed:
+    { ref: me1.bool.2499, path: 'me1:CH2_Feros.Frontier_Lost.Thorian_revealed' }
+  me1.feros.too_many_killed:
+    { ref: me1.bool.2514, path: 'me1:CH2_Feros.Frontier_Lost.Too_Many_Killed' }
+  me1.feros.fail_below:
+    {
+      ref: me1.int.76,
+      path: 'me1:CH2_Feros.Frontier_Lost.Colonists_Killed.Definitely_Failed_Count',
+    }
+  me1.feros.fail_with_shiala_at:
+    { ref: me1.int.75, path: 'me1:CH2_Feros.Frontier_Lost.Colonists_Killed.Potential_Fail_Count' }
+  me1.feros.shiala_killed:
+    { ref: me1.bool.3798, path: 'me1:CH2_Feros.Frontier_Lost.asari_fate_decided_Killed_Asari' }
+  me1.feros.shiala_decided:
+    { ref: me1.bool.4133, path: 'me1:CH2_Feros.Frontier_Lost.asari_decided' }
+  me1.feros.jeong_good: { ref: me1.bool.2490, path: 'me1:CH2_Feros.The_Company_Man.GOOD' }
+  me1.feros.jeong_good_plus: { ref: me1.bool.2491, path: 'me1:CH2_Feros.The_Company_Man.GOOD_PLUS' }
+  me1.feros.jeong_charmed:
+    { ref: me1.bool.4378, path: 'me1:CH2_Feros.The_Company_Man.GOOD_PLUS.Charmed' }
+  me1.feros.jeong_intimidated:
+    { ref: me1.bool.4377, path: 'me1:CH2_Feros.The_Company_Man.GOOD_PLUS.Intimidated' }
+  me1.feros.jeong_renegade: { ref: me1.bool.2493, path: 'me1:CH2_Feros.The_Company_Man.RENEGADE' }
+  me1.feros.colony_outcome:
+    { ref: me1.bool.6250, path: 'me1:CH2_Feros.Frontier_Lost.Colony_Outcome' }
+  me1.feros.outcome_good_plus:
+    { ref: me1.bool.6252, path: 'me1:CH2_Feros.Frontier_Lost.Colony_Outcome.Give_Good_Plus' }
+  me1.feros.outcome_good:
+    { ref: me1.bool.6253, path: 'me1:CH2_Feros.Frontier_Lost.Colony_Outcome.Give_Good' }
+  me1.feros.outcome_renegade:
+    { ref: me1.bool.6254, path: 'me1:CH2_Feros.Frontier_Lost.Colony_Outcome.Renegade' }
+  me1.feros.outcome_fail:
+    { ref: me1.bool.6380, path: 'me1:CH2_Feros.Frontier_Lost.Colony_Outcome.Give_Fail' }
 
   me1.noveria.begin:
     { ref: me1.bool.5244, path: 'me1:CH2_Noveria.Noveria_Critical_Path.Begin_Plot' }
@@ -43,6 +79,98 @@ vars:
     { ref: me1.bool.2587, path: 'me1:CH2_Noveria.Rachni_Queen.Queen_Dealt_With.Queen_Released' }
   me1.noveria.queen_eliminated:
     { ref: me1.bool.2588, path: 'me1:CH2_Noveria.Rachni_Queen.Queen_Dealt_With.Queen_eliminated' }
+
+  me1.noveria.power_down:
+    { ref: me1.bool.2725, path: 'me1:CH2_Noveria.Peak_15_Restoration.Power_Down' }
+  me1.noveria.repair_known:
+    { ref: me1.bool.6581, path: 'me1:CH2_Noveria.Peak_15_Restoration.Reactor_Repair.Repair_Known' }
+  me1.noveria.repairs_complete:
+    {
+      ref: me1.bool.2940,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Reactor_Repair.Repairs_Complete',
+    }
+  me1.noveria.coolant_restored:
+    {
+      ref: me1.bool.2941,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Reactor_Repair.Repairs_Complete.Coolant_Line_Restored',
+    }
+  me1.noveria.landlines_down:
+    {
+      ref: me1.bool.2943,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Restore_Network.Landlines_Down',
+    }
+  me1.noveria.rachni_encounter:
+    {
+      ref: me1.bool.2959,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Restore_Network.Rachni_Encounter',
+    }
+  me1.noveria.landlines_repaired:
+    {
+      ref: me1.bool.2944,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Restore_Network.Landlines_Repaired',
+    }
+  me1.noveria.decon_sealed:
+    { ref: me1.bool.2732, path: 'me1:CH2_Noveria.Peak_15_Restoration.Decon_Block.Decon_Sealed' }
+  me1.noveria.through_decon:
+    { ref: me1.bool.2733, path: 'me1:CH2_Noveria.Peak_15_Restoration.Decon_Block.Through_Decon' }
+  me1.noveria.decon_unlocked:
+    {
+      ref: me1.bool.6587,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Decon_Block.Through_Decon.Unlocked_Door',
+    }
+  me1.noveria.decon_purged:
+    {
+      ref: me1.bool.6588,
+      path: 'me1:CH2_Noveria.Peak_15_Restoration.Decon_Block.Through_Decon.Plasma_Purge',
+    }
+  me1.noveria.unlock_decon_door:
+    { ref: me1.bool.2740, path: 'me1:CH2_Noveria.Peak_15_Restoration.Unlock_Decon_Door' }
+  me1.noveria.plasma_purge_fired:
+    { ref: me1.bool.2950, path: 'me1:CH2_Noveria.Peak_15_Restoration.Plasma_Purge_Fired' }
+  me1.noveria.rift_arrived: { ref: me1.bool.2571, path: 'me1:CH2_Noveria.Science_Station.Arrived' }
+  me1.noveria.player_defended:
+    { ref: me1.bool.3858, path: 'me1:CH2_Noveria.Science_Station.Player_Defended' }
+  me1.noveria.directed_to_hot_labs:
+    { ref: me1.bool.2574, path: 'me1:CH2_Noveria.Science_Station.PC_directed_to_Hot_Labs' }
+  me1.noveria.han_olar_talked_once:
+    { ref: me1.bool.3860, path: 'me1:CH2_Noveria.ICE_60_Conversation_Flags.Han_Olar.Talked_Once' }
+  me1.noveria.closed_labs_aware:
+    {
+      ref: me1.bool.2649,
+      path: 'me1:CH2_Noveria.Science_Station.Investigation_Flags.Closed_Labs_Aware',
+    }
+  me1.noveria.labs_card:
+    { ref: me1.bool.2576, path: 'me1:CH2_Noveria.Science_Station.Closed_Labs_Card_Acquired' }
+  me1.noveria.secret_lab_accessed:
+    { ref: me1.bool.2581, path: 'me1:CH2_Noveria.Science_Station.Secret_Lab_Accessed' }
+  me1.noveria.disable_execution:
+    { ref: me1.bool.7176, path: 'me1:CH2_Noveria.Science_Station.Disable_Execution' }
+  me1.noveria.station_hostile:
+    { ref: me1.bool.2570, path: 'me1:CH2_Noveria.Science_Station.Station_Hostile' }
+  me1.noveria.hostile_by_player:
+    { ref: me1.bool.2572, path: 'me1:CH2_Noveria.Science_Station.Station_Hostile.PC_Triggered' }
+  me1.noveria.hostile_by_matriarch:
+    {
+      ref: me1.bool.2573,
+      path: 'me1:CH2_Noveria.Science_Station.Station_Hostile.Matriarch_Triggered',
+    }
+  me1.noveria.infection.started:
+    { ref: me1.bool.2606, path: 'me1:CH2_Noveria.Infection.Infection_Started' }
+  me1.noveria.infection.lab_access:
+    { ref: me1.bool.2607, path: 'me1:CH2_Noveria.Infection.Lab_Access_Gained' }
+  me1.noveria.infection.guard_allowed:
+    { ref: me1.bool.3947, path: 'me1:CH2_Noveria.Infection.Quarantine_Guard_Allowed_Entrance' }
+  me1.noveria.infection.cure_made:
+    { ref: me1.bool.2608, path: 'me1:CH2_Noveria.Infection.Cure_Manufactured' }
+  me1.noveria.infection.guard_accused:
+    { ref: me1.bool.2609, path: 'me1:CH2_Noveria.Infection.Guard_Accused' }
+  me1.noveria.infection.complete:
+    { ref: me1.bool.2610, path: 'me1:CH2_Noveria.Infection.Infection_Complete' }
+  me1.noveria.hot_labs_entered: { ref: me1.bool.7125, path: 'me1:CH2_Noveria.Hot_Labs.Entered_Lab' }
+  me1.noveria.purge_mentioned:
+    { ref: me1.bool.5220, path: 'me1:CH2_Noveria.Hot_Labs.Purge_Mentioned' }
+  me1.noveria.neutron_purge_fired:
+    { ref: me1.bool.2760, path: 'me1:CH2_Noveria.Hot_Labs.Purge_Fired' }
 
   me1.wrex.got_armor: { ref: me1.bool.5335, path: 'me1:Global_Plots.Henchman_WREX.Got_Wrex_Armor' }
 
@@ -71,34 +199,131 @@ storylets:
       Shepard drives the geth from the colony of Zhu's Hope, whose colonists act strangely, and
       learns that ExoGeni's research site in the skyway holds the answer.
     requires: 'me1.feros.spectre_not_mentioned && !me1.feros.begin'
-    effects: ['me1.feros.begin = true']
+    effects: ['me1.feros.begin = true', 'me1.feros.tower_clear = true']
     transitions: [me1.trans.3548]
     notes: >-
       The game's gate is me1.feros.spectre_not_mentioned, which adds "the ambassador hasn't
       mentioned it" (bool 3948) to Spectre status. Nothing in the content sets bool 3948, so
-      the gate behaves as me1.citadel.player_is_spectre here.
+      the gate behaves as me1.citadel.player_is_spectre here. Clearing the tower opens the
+      colonists' side quests; its transition (2556) runs from WAR20_05a's tower Kismet, which
+      doesn't read the gate, so it isn't bound to this node.
     evidence: ['me1:CH2_Feros.Feros_Critical_Path', "me1:CH2_Feros.Zhou's_Hope"]
+
+  - id: me1.feros.exogeni
+    title: "Feros: ExoGeni's secret"
+    area: me1.feros
+    summary: >-
+      Shepard crosses the skyway to ExoGeni's headquarters and learns what the company was
+      studying. In the refugee camp on the way back, ExoGeni's Hea Jeong wants to deal with
+      the colony in the company's own way.
+    requires: >-
+      me1.feros.tower_clear && !me1.feros.jeong_good && !me1.feros.jeong_good_plus &&
+      !me1.feros.jeong_renegade && !me1.citadel.grounded
+    choices:
+      - {
+          id: jeong_stands_down,
+          label: 'Let Jeong stand down',
+          effects: ['me1.feros.jeong_good = true'],
+          transitions: [me1.trans.415],
+        }
+      - {
+          id: jeong_charmed,
+          label: 'Talk Jeong out of it',
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.feros.jeong_good_plus = true',
+              'me1.feros.jeong_charmed = true',
+              'me1.player.paragon += 2',
+            ],
+          transitions: [me1.trans.2576],
+        }
+      - {
+          id: jeong_intimidated,
+          label: 'Frighten Jeong out of it',
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.feros.jeong_good_plus = true',
+              'me1.feros.jeong_intimidated = true',
+              'me1.player.renegade += 2',
+            ],
+          transitions: [me1.trans.2575],
+        }
+      - {
+          id: jeong_threatened,
+          label: 'Threaten Jeong',
+          requires: 'me1.player.persuasive',
+          effects: ['me1.feros.jeong_renegade = true', 'me1.player.renegade += 2'],
+          transitions: [me1.trans.418],
+        }
+    outcomes:
+      - {
+          id: xmod_found,
+          when: 'me1.feros.gun.told_of_plot',
+          effects: ['me1.feros.gun.xmod_found = true'],
+          transitions: [me1.trans.449],
+        }
+    notes: >-
+      war40_heajeong_dlg (refugee camp, after ExoGeni's HQ, WAR50): GOOD (415) has no check;
+      GOOD_PLUS by charm 12 (2576, ParagonMajor 3712) or intimidate 10 (2575, RenegadeMajor
+      4034); RENEGADE (418) by intimidate 6 with RenegadeMajor. EVIL (417) is dead. A follow-up
+      reply after GOOD_PLUS or RENEGADE can add ParagonMinor or RenegadeMinor; not modeled.
+      GOOD_PLUS saves the colony whatever else happens (me1.feros.colony_fate). Shepard
+      chooses when to go, so the colony's side quests fit before it; the data has no lock on
+      leaving Feros mid-mission, so other worlds aren't locked out. The X-mod console in
+      ExoGeni (449) is usable without Gavin's quest; here it is found only when he asked.
+      Julianna's gas grenades (4657, 1941) aren't modeled.
+    evidence: ['me1:CH2_Feros.The_Company_Man', 'me1:CH2_Feros.Dead_Mans_Gun']
 
   - id: me1.feros.thrall_colonists
     title: "Feros: The Thorian's thralls"
     area: me1.feros
     trigger: auto
     summary: >-
-      The colonists are controlled by the Thorian, an ancient plant creature, and attack Shepard.
-      They can be subdued with gas grenades from the ExoGeni lab, or gunned down.
-    requires: 'me1.feros.begin && seen(me1.feros.zhus_hope) && !me1.feros.thorian_dead'
+      Back at Zhu's Hope the colonists, controlled by the Thorian, an ancient plant creature,
+      attack Shepard. They can be subdued with gas grenades from the refugee camp, or gunned
+      down.
+    requires: >-
+      (me1.feros.jeong_good || me1.feros.jeong_good_plus || me1.feros.jeong_renegade) &&
+      !me1.feros.thorian_revealed
+    effects:
+      - 'me1.feros.thorian_revealed = true'
+      - >-
+        me1.feros.fail_below = 8 - (me1.feros.water.resolved + me1.feros.meat.resolved +
+        me1.feros.cells.gave_cells + me1.feros.command_post_informed)
+      - >-
+        me1.feros.fail_with_shiala_at = 12 - (me1.feros.water.resolved +
+        me1.feros.meat.resolved + me1.feros.cells.gave_cells + me1.feros.command_post_informed)
+    transitions: [me1.trans.420]
     choices:
       - {
-          id: spare_colonists,
-          label: 'Use the gas grenades',
-          effects: ['me1.feros.colonists_killed = 0', 'me1.player.paragon += 2'],
+          id: gas_all,
+          label: 'Use the gas grenades on all of them',
+          effects: ['me1.feros.colonists_alive = 16', 'me1.player.paragon += 2'],
         }
       - {
-          id: kill_colonists,
-          label: 'Shoot through them',
-          effects: ['me1.feros.colonists_killed = 13', 'me1.player.renegade += 2'],
+          id: some_killed,
+          label: 'Gas most of them but kill a few',
+          effects:
+            [
+              'me1.feros.colonists_alive = 10',
+              'me1.player.paragon += 1',
+              'me1.player.renegade += 1',
+            ],
         }
-    notes: The real counter tracks individual colonists; modeled as all-or-nothing.
+      - {
+          id: shoot_through,
+          label: 'Shoot through them',
+          effects: ['me1.feros.colonists_alive = 0', 'me1.player.renegade += 2'],
+        }
+    notes: >-
+      int.40 counts survivors: WAR00's Update_Count starts at 16 and subtracts each colonist
+      killed and not gassed. The middle value, 10, is ours; the game counts colonists one at a
+      time. ColonistKilledReward (WAR30_00) gives paragon points for survivors and renegade
+      points for the dead, so the middle choice gives both. The two thresholds (int.76 and
+      int.75) are WAR00's Fudge_Factor_for_side_quests, set when the counter is enabled: one
+      less for each of the water, the meat, the cells and the command post finished by then.
     evidence: ['me1:CH2_Feros.Frontier_Lost.Colonists_Killed']
 
   - id: me1.feros.thorian
@@ -108,7 +333,7 @@ storylets:
     summary: >-
       Shepard kills the Thorian, freeing the colony. Its asari thrall Shiala survives and gives
       Shepard the Cipher needed to understand the beacon vision, then begs for mercy.
-    requires: 'seen(me1.feros.thrall_colonists) && !me1.feros.thorian_dead'
+    requires: 'me1.feros.thorian_revealed && !me1.feros.thorian_dead'
     choices:
       - {
           id: spare_shiala,
@@ -116,10 +341,10 @@ storylets:
           effects:
             [
               'me1.feros.thorian_dead = true',
-              'story.me1.shiala_spared = true',
+              'me1.feros.shiala_decided = true',
               'me1.world.feros_done = true',
-              'me1.player.paragon += 2',
             ],
+          transitions: [me1.trans.2330],
         }
       - {
           id: kill_shiala,
@@ -127,11 +352,70 @@ storylets:
           effects:
             [
               'me1.feros.thorian_dead = true',
+              'me1.feros.shiala_decided = true',
+              'me1.feros.shiala_killed = true',
               'me1.world.feros_done = true',
-              'me1.player.renegade += 2',
+              'me1.player.renegade += 1',
             ],
+          transitions: [me1.trans.2330, me1.trans.1969],
         }
+    notes: >-
+      war30_thorianasari_dlg: killing her follows a reply with RenegadeMedium (4033) and runs
+      1969; sparing her runs no morality transition.
     tags: [cross-game]
+
+  - id: me1.feros.colony_fate
+    title: "Feros: The colony's fate"
+    area: me1.feros
+    trigger: auto
+    summary: >-
+      Back at Zhu's Hope, Julianna Baynham tells Shepard what became of the colony: whether
+      enough colonists survived to keep it going, and what ExoGeni will do now.
+    requires: 'me1.feros.thorian_dead && !me1.feros.colony_outcome'
+    resolve: first
+    outcomes:
+      - id: lost
+        when: >-
+          !me1.feros.jeong_good_plus && (me1.feros.colonists_alive < me1.feros.fail_below ||
+          (me1.feros.colonists_alive <= me1.feros.fail_with_shiala_at && me1.feros.shiala_killed))
+        effects:
+          - 'me1.feros.too_many_killed = true'
+          - 'me1.feros.meat.davin_colony_dead = true'
+          - 'me1.feros.water.macha_colony_dead = true'
+          - 'me1.feros.cells.may_colony_dead = true'
+          - 'me1.feros.colony_outcome = true'
+          - 'me1.feros.outcome_fail = true'
+        transitions: [me1.trans.444, me1.trans.5949, me1.trans.5950, me1.trans.5951, me1.trans.5020]
+      - {
+          id: saved,
+          when: 'me1.feros.jeong_good_plus',
+          effects: ['me1.feros.colony_outcome = true', 'me1.feros.outcome_good_plus = true'],
+          transitions: [me1.trans.4740],
+        }
+      - {
+          id: renegade,
+          when: 'me1.feros.jeong_renegade',
+          effects: ['me1.feros.colony_outcome = true', 'me1.feros.outcome_renegade = true'],
+          transitions: [me1.trans.4742],
+        }
+      - {
+          id: survived,
+          when: 'true',
+          effects:
+            [
+              'me1.feros.colony_outcome = true',
+              'me1.feros.outcome_good = true',
+              'me1.player.paragon += 1',
+            ],
+          transitions: [me1.trans.4741],
+        }
+    notes: >-
+      WAR20_03a's Was_colony_Saved? runs on the return after the Thorian: GOOD_PLUS on Jeong
+      saves the colony; otherwise it is lost (444, and 5949 to 5951 for the three quest
+      givers) if the survivors are below int.76, or at most int.75 with Shiala killed.
+      Julianna's debrief (war40_juliannabaynham_dlg) then sets Colony_Outcome in this order;
+      Give_Good comes with ParagonMedium (4030). The debrief is assumed to play.
+    evidence: ['me1:CH2_Feros.Frontier_Lost']
 
   # --- Noveria ------------------------------------------------------------------------------
   - id: me1.noveria.port_hanshan
@@ -170,6 +454,228 @@ storylets:
         }
     evidence: ['me1:CH2_Noveria.Noveria_Critical_Path', 'me1:CH2_Noveria.Leaving_Hanshan_Port']
 
+  - id: me1.noveria.peak15_restoration
+    title: 'Noveria: Restoring Peak 15'
+    area: me1.noveria
+    trigger: auto
+    summary: >-
+      Peak 15 is dark and overrun. Its VI asks Shepard to restore the reactor's coolant line
+      and the station's landlines, fighting rachni on the way. That leaves the
+      decontamination block between Shepard and the tram, which can be unlocked or flushed
+      with a plasma purge.
+    requires: 'me1.noveria.begin && !me1.noveria.through_decon'
+    effects:
+      - 'me1.noveria.power_down = true'
+      - 'me1.noveria.repair_known = true'
+      - 'me1.noveria.repairs_complete = true'
+      - 'me1.noveria.coolant_restored = true'
+      - 'me1.noveria.landlines_down = true'
+      - 'me1.noveria.rachni_encounter = true'
+      - 'me1.noveria.landlines_repaired = true'
+      - 'me1.noveria.decon_sealed = true'
+    transitions:
+      [
+        me1.trans.918,
+        me1.trans.5167,
+        me1.trans.1130,
+        me1.trans.919,
+        me1.trans.1319,
+        me1.trans.1202,
+        me1.trans.2092,
+      ]
+    choices:
+      - {
+          id: unlock,
+          label: 'Unlock the decontamination door',
+          effects:
+            [
+              'me1.noveria.through_decon = true',
+              'me1.noveria.decon_unlocked = true',
+              'me1.noveria.unlock_decon_door = true',
+            ],
+          transitions: [me1.trans.5171, me1.trans.948],
+        }
+      - {
+          id: plasma_purge,
+          label: 'Fire the plasma purge',
+          effects:
+            [
+              'me1.noveria.through_decon = true',
+              'me1.noveria.decon_purged = true',
+              'me1.noveria.plasma_purge_fired = true',
+            ],
+          transitions: [me1.trans.5172, me1.trans.926],
+        }
+    notes: >-
+      Peak_15_Restoration's three sub-plots, in ICE50. The VI's welcome runs 918; its first
+      talk opens the reactor (5167) and network (919) repairs. The coolant line is a console in
+      ICE50_08 (1130); the landlines follow a rachni fight in ICE50_04 (1319) and a console in
+      ICE50_10 (1202). With both done the VI seals the decon block (2092, cond 1493). It can be
+      unlocked through the VI or a console bypass (5171, 948; the bypass turns decon hostile,
+      a fight not modeled) or purged from another console (5172, 926). There's no morality.
+    evidence:
+      [
+        'me1:CH2_Noveria.Peak_15_Restoration.Reactor_Repair',
+        'me1:CH2_Noveria.Peak_15_Restoration.Restore_Network',
+        'me1:CH2_Noveria.Peak_15_Restoration.Decon_Block',
+      ]
+
+  - id: me1.noveria.rift_station
+    title: 'Noveria: Rift Station'
+    area: me1.noveria
+    trigger: auto
+    summary: >-
+      The tram reaches Rift Station, where Binary Helix's surviving staff hold out behind a
+      barricade. Shepard helps them fight off a rachni assault, and Juleth points Shepard to the
+      Hot Labs, where the trouble started.
+    requires: 'me1.noveria.through_decon && !me1.noveria.rift_arrived'
+    effects:
+      - 'me1.noveria.rift_arrived = true'
+      - 'me1.noveria.player_defended = true'
+      - 'me1.noveria.directed_to_hot_labs = true'
+    transitions: [me1.trans.547, me1.trans.2321, me1.trans.548]
+    notes: >-
+      ice60_julethventralis_dlg (ICE60_02): arrival (547), the barricade fight (2321) and the
+      lead to the Hot Labs (548, which the ICE60_13 elevator checks). Juleth's tone replies
+      (ParagonMinor or RenegadeMinor) are flavour and aren't modeled.
+    evidence: ['me1:CH2_Noveria.Science_Station']
+
+  - id: me1.noveria.han_olar
+    title: 'Noveria: Han Olar'
+    area: me1.noveria
+    trigger: auto
+    summary: >-
+      Han Olar, a volus in quarantine at Rift Station, is willing to talk to Shepard about the
+      station and its sealed labs.
+    requires: 'me1.noveria.rift_arrived && !seen(me1.noveria.han_olar)'
+    choices:
+      - {
+          id: talk,
+          label: 'Talk to Han Olar',
+          effects: ['me1.noveria.han_olar_talked_once = true'],
+          transitions: [me1.trans.2041],
+        }
+      - { id: pass_by, label: 'Pass him by' }
+    notes: >-
+      ice60_hanolar_dlg (ICE60_06): the first ordinary talk runs 2041 (Talked_Once), which
+      ME2's Normandy message Time_for_38 reads through the import. Earlier starts (after the
+      neutron purge, or once the station is hostile) pre-empt it. His hint about the labs
+      (2107) isn't modeled; persuading Talin needs that or the maintenance door (594).
+    tags: [cross-game]
+    evidence: ['me1:CH2_Noveria.ICE_60_Conversation_Flags']
+
+  - id: me1.noveria.sealed_labs
+    title: 'Noveria: The sealed labs'
+    area: me1.noveria
+    trigger: auto
+    summary: >-
+      The way to Benezia runs through Rift Station's sealed labs. Administrator Talin will hand
+      over his keycard if Shepard cures the quarantine's infection, or if Shepard can talk him
+      into it; otherwise Shepard can force the doors and turn the station against them.
+    requires: 'seen(me1.noveria.han_olar) && !me1.noveria.secret_lab_accessed'
+    choices:
+      - {
+          id: cure_infection,
+          label: 'Cure the infection for Talin',
+          effects:
+            [
+              'me1.noveria.infection.started = true',
+              'me1.noveria.infection.lab_access = true',
+              'me1.noveria.infection.guard_allowed = true',
+              'me1.noveria.infection.cure_made = true',
+              'me1.noveria.infection.guard_accused = true',
+              'me1.noveria.closed_labs_aware = true',
+              'me1.noveria.labs_card = true',
+              'me1.noveria.infection.complete = true',
+              'me1.noveria.secret_lab_accessed = true',
+              'me1.noveria.disable_execution = true',
+              'me1.player.paragon += 2',
+            ],
+          transitions:
+            [
+              me1.trans.595,
+              me1.trans.596,
+              me1.trans.2131,
+              me1.trans.597,
+              me1.trans.598,
+              me1.trans.594,
+              me1.trans.549,
+              me1.trans.599,
+              me1.trans.551,
+              me1.trans.5868,
+            ],
+        }
+      - {
+          id: persuade_talin,
+          label: 'Talk Talin into handing over the card',
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.noveria.closed_labs_aware = true',
+              'me1.noveria.labs_card = true',
+              'me1.noveria.secret_lab_accessed = true',
+              'me1.noveria.disable_execution = true',
+            ],
+          transitions: [me1.trans.594, me1.trans.549, me1.trans.551, me1.trans.5868],
+        }
+      - {
+          id: break_in,
+          label: 'Force the maintenance door',
+          effects:
+            [
+              'me1.noveria.station_hostile = true',
+              'me1.noveria.hostile_by_player = true',
+              'me1.noveria.secret_lab_accessed = true',
+              'me1.noveria.disable_execution = true',
+            ],
+          transitions: [me1.trans.5182, me1.trans.551, me1.trans.5868],
+        }
+    notes: >-
+      Infection (Talin, ice60_talinsomaai_dlg) folds into this choice, because curing it is one
+      of the ways in: the quest (595), lab access from Juleth (596), the quarantine guard
+      (2131), the cure (597, 598), then the card (549, if Shepard knows about the labs, 594)
+      and completion (599) with ParagonMajor (3712). A charm or intimidate bonus (4702) isn't
+      modeled. Persuading Talin needs charm 5 or intimidate 4 (cond 311). Forcing the
+      maintenance door (a bypass in ICE60_04, or the ICE60_04A trigger) runs 5182 and turns the
+      station hostile, which closes Infection. Entering the labs runs 551 and 5868 (ICE60_08).
+      Infection failing after a purge (6012) can't arise once it folds into this choice.
+    evidence: ['me1:CH2_Noveria.Science_Station', 'me1:CH2_Noveria.Infection']
+
+  - id: me1.noveria.hot_labs
+    title: 'Noveria: The Hot Labs'
+    area: me1.noveria
+    trigger: auto
+    summary: >-
+      In the Hot Labs, where Binary Helix bred the rachni, the surviving scientist and the VI
+      give Shepard the means to fire a neutron purge that would kill everything inside.
+    requires: 'me1.noveria.secret_lab_accessed && !seen(me1.noveria.hot_labs)'
+    effects: ['me1.noveria.hot_labs_entered = true', 'me1.noveria.purge_mentioned = true']
+    transitions: [me1.trans.5808, me1.trans.3525]
+    choices:
+      - {
+          id: fire_purge,
+          label: 'Fire the neutron purge',
+          effects: ['me1.noveria.neutron_purge_fired = true'],
+          transitions: [me1.trans.662],
+        }
+      - { id: leave_it, label: 'Leave the purge unfired' }
+    outcomes:
+      - {
+          id: station_turns,
+          when: 'me1.noveria.neutron_purge_fired && !me1.noveria.station_hostile',
+          effects:
+            ['me1.noveria.station_hostile = true', 'me1.noveria.hostile_by_matriarch = true'],
+          transitions: [me1.trans.5177],
+        }
+    notes: >-
+      ICE60_13 and ICE60_14 (the elevator needs 548): entering runs 5808 and 3525.
+      Tartakovsky's two paths to the purge codes and the VI's arming key aren't modeled; the
+      console's reply R14 fires the purge (662). Firing it turns the station hostile (5177);
+      if it isn't fired, that happens after the queen instead (me1.noveria.rachni_queen). In
+      the game the Hot Labs can come before or after Benezia, who is with the queen in
+      ICE60_12 behind the sealed labs; the model always takes them first.
+    evidence: ['me1:CH2_Noveria.Hot_Labs']
+
   - id: me1.noveria.benezia
     title: 'Noveria: Matriarch Benezia'
     area: me1.noveria
@@ -177,7 +683,7 @@ storylets:
     summary: >-
       At Peak 15 Shepard finds Binary Helix breeding rachni. Benezia, indoctrinated by Saren,
       fights Shepard; dying, she breaks free long enough to hand over the Mu relay coordinates.
-    requires: 'me1.noveria.begin && !me1.noveria.met_matriarch'
+    requires: 'seen(me1.noveria.hot_labs) && !me1.noveria.met_matriarch'
     effects: ['me1.noveria.met_matriarch = true']
     transitions: [me1.trans.3489]
     evidence: ['me1:CH2_Noveria.Tracking_the_Matriarch', 'me1:CH2_Noveria.Peak_15_Restoration']
@@ -213,6 +719,17 @@ storylets:
               'me1.player.renegade += 3',
             ],
         }
+    outcomes:
+      - {
+          id: station_turns,
+          when: '!me1.noveria.station_hostile',
+          effects:
+            ['me1.noveria.station_hostile = true', 'me1.noveria.hostile_by_matriarch = true'],
+          transitions: [me1.trans.5177],
+        }
+    notes: >-
+      ICE60_12's Level_Events turns Rift Station hostile (5177) after the queen's decision
+      if neither the neutron purge nor a break-in already did.
     tags: [cross-game]
     evidence: ['me1:CH2_Noveria.Rachni_Queen']
 
