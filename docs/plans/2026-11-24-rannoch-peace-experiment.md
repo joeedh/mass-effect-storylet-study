@@ -164,53 +164,40 @@ The model has to match the game before the experiment's prediction means anythin
     - **Built:** `build/mod/rannoch-peace-without-consensus/`, with
       `ConditionalsDLC_MOD_rannochpeacewithoutconsensus.cnd` (one entry). The compiled
       code reads bools 198, 40 and 1499 and no longer 10176.
-5. **In-game run (LE3), by the user.** The checklist:
-    - **The save:** a genuine one, made before the Reaper fight on Priority: Rannoch,
-      with:
-        - Admiral Koris's mission done and Geth Fighter Squadrons not played;
-        - an ME2 import where Legion was loyal and survived, and Tali was in the party;
-        - sources totalling at least 5: destroyed heretics (2), Koris's mission (1) and
-          Tali an admiral (2) are enough;
-        - reputation above the game's Level4 threshold.
-    - **Before playing,** dump the save (`tse-plot dump`) and read the five sources with
-      `pnpm meplot plot show save.json --grep` on `me2.bool.757`, `me3.int.10174`,
-      `me2.bool.2933`/`2935`/`2936`, `me3.bool.18184` and `me2.bool.1585`. That gives the
-      predicted score.
-    - **Vanilla run** (mod not installed; `plot mark before rannoch`, play the fight and
-      the big choice, `plot mark after`):
+5. **In-game run (LE3), by the user.**
+    - **The save:** `Save_0026.pcsav` in the career folder `John_13_Infiltrator_031126_…`,
+      on the Normandy with Priority: Rannoch open (bools 18853 and 17821 true, int 10173
+      at 0). It is genuine, not patched. Its dump (`tse-plot`, 2026-11-24) has:
+        - GthN7a done (int 10174 at 20) and GthLeg not played (10176 at 0), so cond 157 is
+          false in vanilla;
+        - ME2's Legion alive (bool 198 false) and loyal (1499 true), and Tali in ME2's
+          party (40 true);
+        - the score's sources: heretics destroyed (757, 2), GthN7a (1), Tali an admiral
+          (40 and 2935, 2) and Koris saved (18184, 1); Kept_The_Peace (1585) false. The
+          predicted score is 6;
+        - reputation (10380 + 10159 + 10160) × (1 + float 10065) = 804 × 1.12 ≈ 900, above
+          Level4 (10643, 840), so conds 121 and 127 pass.
+    - **The same career confirms the score.** It later played GthLeg (`Save_0032`: 10176
+      at 25) and then Rannoch (`Save_0041`). There the game wrote 10212 = 6, the sum step
+      2 models; GthLeg isn't a source. Peace was reached by intimidation (17811 and 17789
+      true).
+    - **What can be observed.** PlotHarness doesn't log conditionals checked by
+      conversations, or transitions they run (`docs/modding.md`), and several writes in
+      one tick merge. So the checks are on writes and the wheel.
+    - **Modded run** (the DLC mod installed, game restarted): `plot mark before rannoch`,
+      fly to Rannoch, play the mission through the Reaper fight and the big choice,
+      `plot mark after`.
+        - `me3.int.10212` is written, ending at 6;
+        - the peace options appear on the wheel;
+        - choosing one writes 17810 or 17811 (charmed or intimidated) and 17789 (peace).
+    - **Vanilla run** (the mod uninstalled, game restarted; reload `Save_0026`, same
+      marks):
         - no write to `me3.int.10212`;
         - no peace option on the wheel;
-        - `GAW_Assets` logs its check of cond 485 as false, which is vanilla.
-    - **Modded run** (the DLC mod installed; reload the same save):
-        - `me3.int.10212` is written with the predicted score. Several writes in one tick
-          can merge, so the final value is what counts;
-        - with a score of 5 or more and enough reputation, the peace options appear;
-          choosing one writes 17810 or 17811 (charmed or intimidated) and 17789 (peace);
-        - a score under 5 still shows the change: the 10212 write alone means cond 157
-          passed.
+        - the logged `GAW_Assets` Kismet checks cond 485 as false, which is vanilla.
+    - The whole mission is replayed in each run, since a scene can't be left partway.
     - Record any line in the peace branch that refers to the Consensus visit Shepard
       didn't make.
-    - The Reaper fight is replayed in each run, since a scene can't be left partway.
-    - **The save:** a genuine one, not patched. It needs:
-        - `GthN7a` done and `GthLeg` skipped;
-        - a real, loyal ME2 Legion and Tali present;
-        - sources totalling at least 5 (destroyed heretics, `GthN7a` and Tali an admiral
-          make 5);
-        - reputation above Level4. Clearing 10176 on a save that played `GthLeg` would
-          leave its other state behind, and a real Legion can't be patched in.
-    - **What can be observed.** PlotHarness doesn't log conditionals checked by
-      conversations or transitions they run (`docs/modding.md`), and several writes in one
-      tick merge. The checklist uses:
-        - `me3.int.10212`: vanilla writes nothing; with the mod it is written with the
-          predicted final score.
-        - The wheel: peace options appear only with a score of 5 or more and the
-          reputation check passed.
-        - Writes to 17810 or 17811 (charmed or intimidated) and 17789 (peace).
-        - The logged `GAW_Assets` Kismet nodes: the check of 17789, and cond 485 false.
-          The latter awards the geth fighters asset and is expected, not a failure.
-    - The Reaper fight is replayed for each run (vanilla, then the mod), since scenes
-      can't be quit partway. A save whose score is under 5 still shows the 10212 write.
-    - Record any line that refers to the Consensus visit Shepard didn't make.
 6. **Close.** README (counts, the experiment command), `docs/compiling.md`, this plan's
    status, the parent plan's status.
 
@@ -291,3 +278,6 @@ runs. Thirteen findings:
 - 2026-11-24: step 4 done. The change set is
   `changes/rannoch-peace-without-consensus.yaml`; the prediction and the in-game checklist
   are in steps 4 and 5. The `.cnd` is built. Step 5 waits on an in-game run by the user.
+- 2026-11-24: **step 5's save chosen:** `Save_0026` (John career). Every term holds and
+  the predicted score is 6. The career's later `Save_0041`, after GthLeg and Rannoch, has
+  10212 = 6 written by the game, which confirms step 2's sum on a real save.
