@@ -350,3 +350,26 @@ resolved:
 
 - 2026-11-23: planned and reviewed; research by three agents, spot-checked; ten review
   findings, all resolved.
+- 2026-11-23: steps 1 and 2 done. SP122 is counted (55 of 84), and AND-parent substates
+  keep their siblings.
+- 2026-11-23: **steps 3 to 8 done.** 44 storylets in three files, and 14 ME2 import
+  mappings. ME1 coverage reads 84 of 84.
+    - **Changed along the way:**
+        - SP108's message gate (cond 1014) also reads a journal hookup the model never
+          sets, so it is written out without that term instead of lifted.
+        - Garrus's talks count 3 passes per completed world plus 1 per landing. Passes
+          stack between talks here; in the game a pass is a flag. Noted on the storylets.
+        - `Fought_Cerberus` leaves out the dead 4607.
+    - **Calibration:** SP125 and SP126 open at 13 abstract points.
+        - That is the 75th percentile of paragon and of renegade at the grounding.
+        - Measured with both offers off: 696 ME1 runs from 2000 seeds.
+        - The medians there are 10 (paragon) and 11 (renegade).
+        - The offers fire in 13% of ME1 runs.
+    - **Outcomes,** 500 ME1 runs against the committed 8i content:
+        - Tali's pilgrimage (ME2 import) drops from 34% to 20%, as expected from SP115's
+          gate.
+        - Garrus's talks rise from 24% to 26%, his last talk from 18% to 23%.
+        - Kirrahe survives in 49% of runs (was 50%); the Feros colony in 79% (was 76%).
+        - Over the trilogy (`outcomes --start me1`), refusals rise from 24.2% to 26.6%,
+          and the quarians win in 63% of runs (was 69%).
+    - **Landings:** median 18 per ME1 run.

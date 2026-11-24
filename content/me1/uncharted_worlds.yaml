@@ -1,0 +1,722 @@
+# ME1's uncharted worlds: the five collections, and the assignments SP100 to SP104, SP114 to
+# SP116, SP118 and sp119. Galaxy-map content needs Spectre status and closes when the Normandy
+# is grounded. See docs/plans/2026-11-23-me1-uncharted-worlds.md.
+game: me1
+area: me1.uncharted
+
+vars:
+  me1.collect.asari_writings:
+    {
+      ref: me1.int.54,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Asari_Writings.Asari_Writings',
+    }
+  me1.collect.medallions:
+    {
+      ref: me1.int.43,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_League_of_One.League_Medallion',
+    }
+  me1.collect.id_tags:
+    {
+      ref: me1.int.56,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_League_of_One.Captain_ID_Tag',
+    }
+  me1.collect.data_discs:
+    {
+      ref: me1.int.53,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Prothean_Data_Discs.Prothean_Data_Discs',
+    }
+  me1.collect.emblems:
+    {
+      ref: me1.int.55,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Turian_Emblems.Turian_Emblems',
+    }
+  me1.collect.light_metals:
+    {
+      ref: me1.int.48,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Minerals_and_Metals.Light_Metals',
+    }
+  me1.collect.heavy_metals:
+    {
+      ref: me1.int.50,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Minerals_and_Metals.Heavy_Metals',
+    }
+  me1.collect.gasses:
+    {
+      ref: me1.int.51,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Minerals_and_Metals.Gasses',
+    }
+  me1.collect.rare_earths:
+    {
+      ref: me1.int.52,
+      path: 'me1:Light_Content_Subplots.Collection_Quest_Minerals_and_Metals.Rare_Earth_Elements',
+    }
+  me1.sp100.begin:
+    { ref: me1.bool.4662, path: 'me1:Light_Content_Subplots.SP100_Lost_Research_Team.Begin_Plot' }
+  me1.sp100.entered_camp:
+    { ref: me1.bool.4870, path: 'me1:Light_Content_Subplots.SP100_Lost_Research_Team.Entered_Camp' }
+  me1.sp100.explored_camp:
+    {
+      ref: me1.bool.4663,
+      path: 'me1:Light_Content_Subplots.SP100_Lost_Research_Team.Explored_Camp',
+    }
+  me1.sp100.zombies_seen:
+    { ref: me1.bool.7036, path: 'me1:Light_Content_Subplots.SP100_Lost_Research_Team.Zombies_Seen' }
+  me1.sp100.complete:
+    {
+      ref: me1.bool.4664,
+      path: 'me1:Light_Content_Subplots.SP100_Lost_Research_Team.Plot_Complete',
+    }
+  me1.sp101.talked_to_garoth:
+    {
+      ref: me1.bool.5239,
+      path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Talked_To_Garoth',
+    }
+  me1.sp101.begin:
+    { ref: me1.bool.4622, path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Begin_plot' }
+  me1.sp101.refused:
+    {
+      ref: me1.bool.4625,
+      path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Player_refused_to_help',
+    }
+  me1.sp101.found_debris:
+    { ref: me1.bool.4626, path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Found_Debris' }
+  me1.sp101.geth_ambush:
+    {
+      ref: me1.bool.5839,
+      path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Geth_Ambush_Triggered',
+    }
+  me1.sp101.brother_dead:
+    { ref: me1.bool.4623, path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Brother_dead' }
+  me1.sp101.complete:
+    { ref: me1.bool.4624, path: 'me1:Light_Content_Subplots.SP101_Privateer_Revenge.Plot_Complete' }
+  me1.sp102.begin:
+    { ref: me1.bool.4670, path: 'me1:Light_Content_Subplots.SP102_MonkeyFun.Begin_plot' }
+  me1.sp102.monkey_trouble:
+    { ref: me1.bool.4671, path: 'me1:Light_Content_Subplots.SP102_MonkeyFun.Monkey_Trouble' }
+  me1.sp102.monkey_shot:
+    { ref: me1.bool.6872, path: 'me1:Light_Content_Subplots.SP102_MonkeyFun.Monkey_Shot' }
+  me1.sp102.data_module:
+    { ref: me1.bool.6871, path: 'me1:Light_Content_Subplots.SP102_MonkeyFun.Data_Module_Recovered' }
+  me1.sp102.geth_ambushed:
+    { ref: me1.bool.6873, path: 'me1:Light_Content_Subplots.SP102_MonkeyFun.Geth_Ambushed' }
+  me1.sp102.end: { ref: me1.bool.4672, path: 'me1:Light_Content_Subplots.SP102_MonkeyFun.End_plot' }
+  me1.sp103.begin:
+    { ref: me1.bool.4681, path: 'me1:Light_Content_Subplots.SP103_GhostInTheMachine.Begin_Plot' }
+  me1.sp103.core_1:
+    {
+      ref: me1.bool.6838,
+      path: 'me1:Light_Content_Subplots.SP103_GhostInTheMachine.Core_1_Destroyed',
+    }
+  me1.sp103.core_2:
+    {
+      ref: me1.bool.6839,
+      path: 'me1:Light_Content_Subplots.SP103_GhostInTheMachine.Core_2_Destroyed',
+    }
+  me1.sp103.core_3:
+    {
+      ref: me1.bool.6841,
+      path: 'me1:Light_Content_Subplots.SP103_GhostInTheMachine.Core_3_Destroyed',
+    }
+  me1.sp103.complete:
+    { ref: me1.bool.4682, path: 'me1:Light_Content_Subplots.SP103_GhostInTheMachine.Plot_Complete' }
+  me1.sp104.on_ship:
+    { ref: me1.bool.4744, path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.On_Ship' }
+  me1.sp104.cockpit_log:
+    {
+      ref: me1.bool.6885,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Heard_Cockpit_Log',
+    }
+  me1.sp104.crew_log:
+    {
+      ref: me1.bool.6884,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Heard_Crew_Log',
+    }
+  me1.sp104.medical_log:
+    {
+      ref: me1.bool.6883,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Heard_Medical_Log',
+    }
+  me1.sp104.doctors_log:
+    {
+      ref: me1.bool.4737,
+      path: "me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Heard_Doctor's_log",
+    }
+  me1.sp104.examined_body:
+    {
+      ref: me1.bool.6881,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Examined_Body',
+    }
+  me1.sp104.disconnected:
+    {
+      ref: me1.bool.4717,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Comatose_man_disconnected',
+    }
+  me1.sp104.shut_off_machine:
+    {
+      ref: me1.bool.6882,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Shut_Off_Machine',
+    }
+  me1.sp104.biotic_attack:
+    {
+      ref: me1.bool.4715,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Biotic_attack',
+    }
+  me1.sp104.complete:
+    {
+      ref: me1.bool.4716,
+      path: 'me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation.Plot_Completion',
+    }
+  me1.sp114.begin:
+    { ref: me1.bool.4755, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.Begin_Plot' }
+  me1.sp114.unc17_complete:
+    { ref: me1.bool.5862, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.UNC17_Complete' }
+  me1.sp114.unc21_complete:
+    { ref: me1.bool.5863, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.UNC21_Complete' }
+  me1.sp114.unc83_complete:
+    { ref: me1.bool.5864, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.UNC83_Complete' }
+  me1.sp114.unc93_complete:
+    { ref: me1.bool.5865, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.UNC93_Complete' }
+  me1.sp114.number_destroyed:
+    { ref: me1.int.42, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.Number_Destroyed' }
+  me1.sp114.complete:
+    { ref: me1.bool.4757, path: 'me1:Light_Content_Subplots.SP114_Geth_Incursions.Plot_Complete' }
+  me1.sp115.begin:
+    { ref: me1.bool.4763, path: 'me1:Light_Content_Subplots.SP115_Geth_Bunker.Begin_Plot' }
+  me1.sp115.geth_killed:
+    { ref: me1.bool.5108, path: 'me1:Light_Content_Subplots.SP115_Geth_Bunker.Geth_Killed' }
+  me1.sp115.complete:
+    { ref: me1.bool.4764, path: 'me1:Light_Content_Subplots.SP115_Geth_Bunker.Quest_Complete' }
+  me1.sp116.first_encounter:
+    {
+      ref: me1.bool.4881,
+      path: 'me1:Light_Content_Subplots.SP116_Freighter_of_Doom.First_Encounter',
+    }
+  me1.sp116.end:
+    { ref: me1.bool.4843, path: 'me1:Light_Content_Subplots.SP116_Freighter_of_Doom.End_Plot' }
+  me1.sp118.begin:
+    { ref: me1.bool.4640, path: 'me1:Light_Content_Subplots.SP118_BaitandSwitch.Begin_Plot' }
+  me1.sp118.trap_sprung:
+    { ref: me1.bool.7184, path: 'me1:Light_Content_Subplots.SP118_BaitandSwitch.Trap_Sprung' }
+  me1.sp118.warning_given:
+    {
+      ref: me1.bool.6842,
+      path: 'me1:Light_Content_Subplots.SP118_BaitandSwitch.Plot_Complete.Warning_Given',
+    }
+  me1.sp118.ambush_done:
+    {
+      ref: me1.bool.6840,
+      path: 'me1:Light_Content_Subplots.SP118_BaitandSwitch.Plot_Complete.Ambush_Done',
+    }
+  me1.sp118.complete:
+    { ref: me1.bool.4642, path: 'me1:Light_Content_Subplots.SP118_BaitandSwitch.Plot_Complete' }
+  me1.sp119.begin:
+    { ref: me1.bool.4898, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Begin_Plot' }
+  me1.sp119.ruthless:
+    {
+      ref: me1.bool.4934,
+      path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Begin_Plot.Ruthless_Reputation',
+    }
+  me1.sp119.not_ruthless:
+    {
+      ref: me1.bool.4935,
+      path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Begin_Plot.Not_Ruthless',
+    }
+  me1.sp119.gate_opened:
+    { ref: me1.bool.6845, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Gate_Opened' }
+  me1.sp119.gate_closed:
+    { ref: me1.bool.6844, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Gate_Closed' }
+  me1.sp119.gate_hacked:
+    { ref: me1.bool.6847, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Gate_Hacked' }
+  me1.sp119.camp_hostile:
+    { ref: me1.bool.6846, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Camp_Hostile' }
+  me1.sp119.gate_guards_met:
+    { ref: me1.bool.4899, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Gate_Guards_Met' }
+  me1.sp119.guards_persuaded:
+    {
+      ref: me1.bool.4900,
+      path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Gate_Guards_Met.Persuaded',
+    }
+  me1.sp119.guards_dead:
+    {
+      ref: me1.bool.4901,
+      path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Gate_Guards_Met.Dead',
+    }
+  me1.sp119.met_kyle:
+    { ref: me1.bool.4902, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Met_Kyle' }
+  me1.sp119.kyle_surrendered:
+    {
+      ref: me1.bool.4903,
+      path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Met_Kyle.Surrender',
+    }
+  me1.sp119.violence:
+    {
+      ref: me1.bool.4904,
+      path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Met_Kyle.Violence',
+    }
+  me1.sp119.bunker_defeated:
+    { ref: me1.bool.7133, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Bunker_Defeated' }
+  me1.sp119.wrap_up:
+    { ref: me1.bool.5001, path: 'me1:Light_Content_Subplots.sp119_apocalypse_now.Hackett_Wrap_Up' }
+
+storylets:
+  # --- the collections ----------------------------------------------------------------------
+  - id: me1.collect.asari_writings
+    title: 'Collection: Asari Writings'
+    summary: >-
+      Across the uncharted worlds Shepard finds ten fragments of old asari writing, scanned from
+      orbit or picked up on the surface.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.collect.asari_writings < 10
+      && 8 + me1.sp109.coordinates + me1.world.feros_done + me1.world.noveria_done +
+      me1.sp115.begin + 4 * me1.sp125.rep_planets_open >= 10
+    effects: ['me1.collect.asari_writings = 10']
+    notes: >-
+      There's no giver or decision: the journal opens at the first item and completes at ten
+      (int.54). Each item's Set_Found transition adds one; the model sets the total. Of the 16
+      sources (8 planet scans, 8 landed artifacts) 8 are always open; the rest sit behind
+      SP109's coordinates (Paravin), Feros (Pataiton), Noveria (Altahe), SP115 (Solcrum) and
+      cond 1669 (four on Chohe and Nonuel), which the gate counts. ME3 reads int.54 of 10 or
+      more in one Citadel conversation.
+    tags: [side, collection, cross-game]
+    evidence: ['me1:Light_Content_Subplots.Collection_Quest_Asari_Writings']
+
+  - id: me1.collect.league_of_one
+    title: 'Collection: The League of One'
+    summary: >-
+      Shepard tracks down the medallions and ID tags of the League of One, an elite unit that
+      turned on itself.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.collect.medallions < 10 &&
+      7 + me1.sp124.active + me1.sp115.begin + me1.sp109.coordinates +
+      me1.sp125.rep_planets_open + me1.world.noveria_done >= 10 && 1 + me1.sp109.coordinates +
+      me1.sp122.heard_quest + me1.sp124.active >= 3
+    effects: ['me1.collect.medallions = 10', 'me1.collect.id_tags = 3']
+    notes: >-
+      Ten medallions (int.43) and three ID tags (int.56); cond 1198 completes the journal on
+      both. Seven of the twelve medallion sources are open; the others are behind SP124
+      (Gromar), SP115 (Benda), SP109 (Klensal), cond 1669 (Nonuel) and Noveria (Nepmos). One of
+      the four ID tags is open (Casbin); the others are on Mavigon (SP109), Edolus (SP122) and
+      Nepheron (SP124). The gate counts both.
+    tags: [side, collection]
+    evidence: ['me1:Light_Content_Subplots.Collection_Quest_League_of_One']
+
+  - id: me1.collect.data_discs
+    title: 'Collection: Prothean Data Discs'
+    summary: Shepard recovers seven Prothean data discs from the uncharted worlds.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.collect.data_discs < 7 && 5
+      + 2 * me1.world.feros_done + me1.world.noveria_done + 2 * me1.sp123.begin >= 7
+    effects: ['me1.collect.data_discs = 7']
+    notes: >-
+      Seven discs (int.53). Five of the ten sources are open; the others are behind Feros
+      (Chasca and a Matano asteroid), Noveria (Wermani) and SP123 (Binthu and Alrumter).
+    tags: [side, collection]
+    evidence: ['me1:Light_Content_Subplots.Collection_Quest_Prothean_Data_Discs']
+
+  - id: me1.collect.emblems
+    title: 'Collection: Turian Insignias'
+    summary: Shepard gathers thirteen turian insignias lost across the uncharted worlds.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.collect.emblems < 13 && 9 +
+      me1.world.noveria_done + me1.sp109.coordinates + 2 * me1.sp109.killed_crimelords + 2 *
+      me1.world.feros_done + me1.sp101.found_debris + me1.sp119.begin >= 13
+    effects: ['me1.collect.emblems = 13']
+    notes: >-
+      Thirteen emblems (int.55). Nine of the 17 sources are open; the others are behind
+      Noveria (an Acheron asteroid), SP109's coordinates (Raysha) and crime lords (Maganlis,
+      Amaranthine), Feros (Antida, Nodacrux), SP101's debris (Xawin) and sp119 (Presrop).
+    tags: [side, collection]
+    evidence: ['me1:Light_Content_Subplots.Collection_Quest_Turian_Emblems']
+
+  - id: me1.collect.minerals
+    title: 'Collection: Minerals and Metals'
+    summary: >-
+      Shepard surveys the uncharted worlds for light and heavy metals, rare earths and gases.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.collect.light_metals < 20
+    effects:
+      - 'me1.collect.light_metals = 20'
+      - 'me1.collect.heavy_metals = 20'
+      - 'me1.collect.rare_earths = 20'
+      - 'me1.collect.gasses = 6'
+    notes: >-
+      Twenty each of light metals (int.48), heavy metals (int.50) and rare earths (int.52), and
+      six gases (int.51); cond 1196 completes the survey. About ten of the 49 scan sources are
+      gated, and the export doesn't type the landed deposits. With 34 to 46 sources of each
+      solid type and ten open gas sources the totals look reachable without assignments, but
+      that is unverified.
+    tags: [side, collection]
+    evidence: ['me1:Light_Content_Subplots.Collection_Quest_Minerals_and_Metals']
+
+  # --- Hackett's assignments and found worlds ------------------------------------------------
+  - id: me1.sp100.trebin
+    title: 'Lost Research Team'
+    summary: >-
+      A news report tells of a research team gone silent on Trebin. Shepard finds their camp
+      and the creatures that killed them.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp100.complete'
+    effects:
+      - 'me1.sp100.begin = true'
+      - 'me1.sp100.entered_camp = true'
+      - 'me1.sp100.explored_camp = true'
+      - 'me1.sp100.zombies_seen = true'
+      - 'me1.sp100.complete = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.2944, me1.trans.3184, me1.trans.2945, me1.trans.5705, me1.trans.2946]
+    notes: >-
+      sp_news_vids starts it (2944, cond 1133: Spectre). Trebin (UNC20) is never gated, and
+      completing it needs no Begin. The camp (3184, 2945) and the fight in UNC20_03 (5705,
+      2946). There's no choice.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP100_Lost_Research_Team']
+
+  - id: me1.sp101.garoth
+    title: 'Privateer Revenge'
+    area: me1.citadel_side
+    summary: >-
+      Garoth, a privateer on the Citadel, asks Shepard to find out what happened to his
+      brother's ship.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.sp101.talked_to_garoth && !me1.sp101.complete &&
+      !me1.citadel.grounded
+    effects: ['me1.sp101.talked_to_garoth = true']
+    transitions: [me1.trans.3540]
+    choices:
+      - {
+          id: accept,
+          label: 'Agree to look',
+          effects: ['me1.sp101.begin = true'],
+          transitions: [me1.trans.2878],
+        }
+      - {
+          id: refuse,
+          label: 'Turn him down',
+          effects: ['me1.sp101.refused = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.2881],
+        }
+    notes: >-
+      sp101_garoth_dlg (STA70_02A), while cond 1034 holds (Spectre, quest not complete).
+      Accepting runs 2878 (one reply with ParagonMinor, not modeled); refusing runs 2881 with
+      RenegadeMinor. A later talk lets Shepard reconsider (2883, then 2878); not modeled. The
+      follow-up needs the galaxy map, so the offer closes at the grounding.
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP101_Privateer_Revenge']
+
+  - id: me1.sp101.xawin
+    title: 'The wreck of the Majesty'
+    summary: >-
+      Debris from the MSV Majesty leads Shepard to Xawin, where geth wait in ambush and
+      Garoth's brother lies dead.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp101.brother_dead'
+    effects:
+      - 'me1.sp101.found_debris = true'
+      - 'me1.sp101.geth_ambush = true'
+      - 'me1.sp101.brother_dead = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.2882, me1.trans.4259, me1.trans.2879]
+    notes: >-
+      Scanning the Majesty's debris in Strenuus (cond 1092) runs 2882, which unlocks Xawin
+      (UNC11, planet gate 4626); it doesn't check that Garoth asked. The geth ambush (4259) and
+      the brother's body (2879, UNC11_02).
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP101_Privateer_Revenge']
+
+  - id: me1.sp101.report
+    title: "Garoth's brother"
+    area: me1.citadel_side
+    summary: Shepard tells Garoth what became of his brother.
+    requires: >-
+      me1.sp101.brother_dead && !me1.sp101.complete && !me1.citadel.escape_over
+    effects: ['me1.sp101.complete = true']
+    transitions: [me1.trans.2880]
+    notes: >-
+      sp101_garoth_dlg reply 26 (needs 4623, offered whether or not Shepard accepted, cond
+      1231). Its replies carry ParagonMinor, RenegadeMinor or nothing; not modeled. The Citadel
+      lockoff (5829) sets 6558 for the journal.
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP101_Privateer_Revenge']
+
+  - id: me1.sp102.eletania
+    title: 'Data Recovery'
+    summary: >-
+      An Alliance probe's data module is lost on Eletania, and a pyjak has run off with it.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp102.end'
+    effects:
+      - 'me1.sp102.begin = true'
+      - 'me1.sp102.monkey_trouble = true'
+      - 'me1.sp102.data_module = true'
+      - 'me1.sp102.geth_ambushed = true'
+      - 'me1.sp102.end = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.2955, me1.trans.2956, me1.trans.5478, me1.trans.5480, me1.trans.2957]
+    choices:
+      - {
+          id: shoot,
+          label: 'Shoot the pyjak',
+          effects: ['me1.sp102.monkey_shot = true'],
+          transitions: [me1.trans.5479],
+        }
+      - { id: catch, label: 'Catch the pyjak' }
+    notes: >-
+      A galaxy-map message in Hercules (cond 1093, which reads the galaxy view) runs 2955.
+      UNC84: 2956, then the module is recovered by shooting the pyjak (5479, 5478) or catching
+      it (5478), the geth ambush (5480), and the end (2957). Nothing reads the choice and
+      there's no morality.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP102_MonkeyFun']
+
+  - id: me1.sp103.luna
+    title: 'Lost Module: the rogue VI on Luna'
+    summary: >-
+      Hackett sends Shepard to Luna, where an Alliance training VI has turned its defences on
+      the marines. Shepard destroys its three cores.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp103.complete &&
+      me1.world.therum_done + me1.world.feros_done + me1.world.noveria_done +
+      me1.world.virmire_done >= 2
+    effects:
+      - 'me1.sp103.begin = true'
+      - 'me1.sp103.core_1 = true'
+      - 'me1.sp103.core_2 = true'
+      - 'me1.sp103.core_3 = true'
+      - 'me1.sp103.complete = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.2971, me1.trans.5443, me1.trans.5444, me1.trans.5445, me1.trans.2972]
+    notes: >-
+      sp103_transmission (cond 1094: level 20 or more) runs 2971, which opens the Local
+      Cluster and Luna (4681). The model has no XP; level 20 stands as two main worlds done.
+      The flavour replies carry ParagonMinor or RenegadeMinor; not modeled. The cores (5443 to
+      5445) and completion (2972). ME2 imports Plot_Complete (galaxy news) and ME3 reads it in
+      an EDI log.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP103_GhostInTheMachine']
+
+  - id: me1.sp104.worthington
+    title: 'The MSV Worthington'
+    summary: >-
+      Aboard the drifting MSV Worthington Shepard pieces together the crew's fate from their
+      logs and finds one man still alive, comatose and wired into a machine.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp104.complete'
+    effects:
+      - 'me1.sp104.on_ship = true'
+      - 'me1.sp104.cockpit_log = true'
+      - 'me1.sp104.crew_log = true'
+      - 'me1.sp104.medical_log = true'
+      - 'me1.sp104.doctors_log = true'
+      - 'me1.sp104.examined_body = true'
+      - 'me1.sp104.complete = true'
+    transitions:
+      [
+        me1.trans.3056,
+        me1.trans.5494,
+        me1.trans.5493,
+        me1.trans.5492,
+        me1.trans.3050,
+        me1.trans.5490,
+        me1.trans.3026,
+      ]
+    choices:
+      - {
+          id: disconnect,
+          label: 'Disconnect him',
+          effects: ['me1.sp104.disconnected = true', 'me1.sp104.biotic_attack = true'],
+          transitions: [me1.trans.3027, me1.trans.3025],
+        }
+      - {
+          id: shut_off,
+          label: 'Shut off the machine',
+          effects: ['me1.sp104.shut_off_machine = true', 'me1.sp104.biotic_attack = true'],
+          transitions: [me1.trans.5491, me1.trans.3025],
+        }
+      - { id: leave_him, label: 'End it without a fight' }
+    notes: >-
+      FRE33 (Ming, Gemini Sigma), ungated; Begin (3024) is dead. sp104_triggers (3056), the
+      three logs (5494, 5493, 5492), the doctor's log (3050) and the body (5490). In
+      sp104_comatose, disconnecting him (3027) or shutting off the machine (5491) brings a
+      biotic attack (3025); the other reply ends it at once. All end in 3026. A freighter, so
+      no landing.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP104_CrimeSceneInvestigation']
+
+  - id: me1.sp114.geth_incursions
+    title: 'Geth Incursions'
+    summary: >-
+      Hackett reports geth activity in the Armstrong Nebula. Shepard destroys the four geth
+      bases there, and the last one reveals a larger installation.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp114.complete'
+    effects:
+      - 'me1.sp114.begin = true'
+      - 'me1.sp114.unc17_complete = true'
+      - 'me1.sp114.unc21_complete = true'
+      - 'me1.sp114.unc83_complete = true'
+      - 'me1.sp114.unc93_complete = true'
+      - 'me1.sp114.number_destroyed = 4'
+      - 'me1.sp114.complete = true'
+      - 'me1.sp115.begin = true'
+      - 'story.me1.uncharted_landings += 4'
+    transitions:
+      [
+        me1.trans.3066,
+        me1.trans.4286,
+        me1.trans.4287,
+        me1.trans.4288,
+        me1.trans.4289,
+        me1.trans.3071,
+        me1.trans.3073,
+      ]
+    notes: >-
+      sp114_transmission (cond 1064, which reads the galaxy view) runs 3066, with an optional
+      RenegadeMinor reply. The bases on Antibaar, Rayingri, Casbin and Maji (UNC17, 21, 83,
+      93) can be done in any order (4286 to 4289; int.42 counts them). The fourth runs 3071,
+      then sp114_triggers_dlg runs SP115's Begin (3073, 4763), which opens Solcrum. Hookups on
+      Therum and Virmire (5643) only set a journal hint.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP114_Geth_Incursions']
+
+  - id: me1.sp115.solcrum
+    title: 'The geth bunker on Solcrum'
+    summary: Shepard assaults the geth installation on Solcrum and reports to Hackett.
+    requires: 'me1.sp115.begin && !me1.sp115.geth_killed && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp115.geth_killed = true'
+      - 'me1.sp115.complete = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3432, me1.trans.3072]
+    notes: >-
+      UNC55_02's GethDead (3432), then sp115_transmission in the comm room (cond 1557, 3072).
+      SP115 has no journal of its own; its states drive SP114's last task. Tali's geth data is
+      in the same level (me1.tali.geth_data).
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP115_Geth_Bunker']
+
+  - id: me1.sp116.cornucopia
+    title: 'The MSV Cornucopia'
+    summary: Shepard boards the derelict freighter MSV Cornucopia and finds what overran it.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.world.feros_done &&
+      !me1.sp116.end
+    effects: ['me1.sp116.first_encounter = true', 'me1.sp116.end = true']
+    transitions: [me1.trans.3206, me1.trans.3163]
+    notes: >-
+      FRE31 (Caspian, Maroon Sea: cluster and planet gated by Feros done). Begin (3162) is dead.
+      sp116_triggers runs 3163; its replies vary only with Virmire for flavour. A freighter, so
+      no landing.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP116_Freighter_of_Doom']
+
+  - id: me1.sp118.metgos
+    title: 'Bait and Switch'
+    summary: >-
+      A distress call from Metgos is a trap. Shepard walks into the ambush and fights out of it.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp118.complete'
+    effects:
+      - 'me1.sp118.begin = true'
+      - 'me1.sp118.trap_sprung = true'
+      - 'me1.sp118.warning_given = true'
+      - 'me1.sp118.ambush_done = true'
+      - 'me1.sp118.complete = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.2907, me1.trans.5881, me1.trans.5447, me1.trans.5446]
+    notes: >-
+      Viewing Metgos (cond 1104, which reads the galaxy view) or a laptop on the Citadel (5633)
+      starts it (2907). UNC71_01: a trigger springs the trap (5881), another gives a warning
+      (5447), and clearing the squad ends the ambush (5446). 5447 and 5446 are substates under
+      an AND parent (Plot_Complete, 4642), which the effects set.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP118_BaitandSwitch']
+
+  - id: me1.sp119.hackett
+    title: 'The cult on Presrop'
+    summary: >-
+      Hackett asks Shepard to deal with a cult that has taken over a research station on
+      Presrop and refuses to let anyone near.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp119.begin'
+    resolve: first
+    outcomes:
+      - {
+          id: ruthless,
+          when: 'me1.player.reputation == 3',
+          effects: ['me1.sp119.begin = true', 'me1.sp119.ruthless = true'],
+          transitions: [me1.trans.3258],
+        }
+      - {
+          id: not_ruthless,
+          when: 'true',
+          effects: ['me1.sp119.begin = true', 'me1.sp119.not_ruthless = true'],
+          transitions: [me1.trans.3257],
+        }
+    notes: >-
+      Hackett's transmission on viewing Century (cond 1105, which reads the galaxy view). A
+      Ruthless Shepard (reputation 3) gets 3258, anyone else 3257; both are substates of Begin
+      (4898), which opens Presrop.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.sp119_apocalypse_now']
+
+  - id: me1.sp119.presrop
+    title: 'Major Kyle'
+    summary: >-
+      On Presrop, the cult's gate guards and then its leader, the former Alliance officer Major
+      Kyle, stand between Shepard and the station.
+    requires: 'me1.sp119.begin && !me1.sp119.met_kyle && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp119.bunker_defeated = true'
+      - 'me1.sp119.wrap_up = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.5818, me1.trans.3322]
+    choices:
+      - id: talked_in_kyle_surrenders
+        label: 'Talk past the guards and talk Kyle into surrendering'
+        requires: 'me1.player.persuasive || me1.player.reputation == 3'
+        effects:
+          - 'me1.sp119.gate_opened = true'
+          - 'me1.sp119.gate_guards_met = true'
+          - 'me1.sp119.guards_persuaded = true'
+          - 'me1.sp119.met_kyle = true'
+          - 'me1.sp119.kyle_surrendered = true'
+        transitions: [me1.trans.5451, me1.trans.3222, me1.trans.3224]
+      - id: talked_in_then_violence
+        label: 'Talk past the guards, then fight Kyle'
+        requires: 'me1.player.persuasive || me1.player.reputation == 3'
+        effects:
+          - 'me1.sp119.gate_opened = true'
+          - 'me1.sp119.gate_guards_met = true'
+          - 'me1.sp119.guards_persuaded = true'
+          - 'me1.sp119.met_kyle = true'
+          - 'me1.sp119.violence = true'
+          - 'me1.sp119.camp_hostile = true'
+        transitions: [me1.trans.5451, me1.trans.3222, me1.trans.3230, me1.trans.5452]
+      - id: forced_in_kyle_surrenders
+        label: 'Hack the gate, then talk Kyle into surrendering'
+        requires: 'me1.player.persuasive'
+        effects:
+          - 'me1.sp119.gate_closed = true'
+          - 'me1.sp119.gate_hacked = true'
+          - 'me1.sp119.camp_hostile = true'
+          - 'me1.sp119.gate_guards_met = true'
+          - 'me1.sp119.guards_dead = true'
+          - 'me1.sp119.met_kyle = true'
+          - 'me1.sp119.kyle_surrendered = true'
+        transitions:
+          [me1.trans.5450, me1.trans.5453, me1.trans.5452, me1.trans.3223, me1.trans.3224]
+      - id: forced_in_then_violence
+        label: 'Hack the gate and fight through'
+        effects:
+          - 'me1.sp119.gate_closed = true'
+          - 'me1.sp119.gate_hacked = true'
+          - 'me1.sp119.camp_hostile = true'
+          - 'me1.sp119.gate_guards_met = true'
+          - 'me1.sp119.guards_dead = true'
+          - 'me1.sp119.met_kyle = true'
+          - 'me1.sp119.violence = true'
+        transitions:
+          [me1.trans.5450, me1.trans.5453, me1.trans.5452, me1.trans.3223, me1.trans.3230]
+    notes: >-
+      sp119_gate (UNC54_01): the gate opens (5451, 3222) for a Ruthless Shepard, a biotic
+      class, charm 3 (ParagonMinor) or intimidate 5 (RenegadeMinor); the morality differs, so
+      it isn't modeled, and a biotic class isn't tracked. Refused, the gate is hacked and the
+      camp turns hostile (5450, 5453, 5452, 3223). Kyle (UNC54_02) surrenders (3224) to charm 7
+      or intimidate 8 if the guards were persuaded, charm 8 or intimidate 10 if they died;
+      both are me1.player.persuasive here. Otherwise it ends in violence (3230). The bunker
+      (5818) and Hackett's wrap-up (3322) follow.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.sp119_apocalypse_now']

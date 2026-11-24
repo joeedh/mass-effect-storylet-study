@@ -104,6 +104,71 @@ vars:
       ref: me2.bool.1531,
       path: 'me2:ME1_Plots_for_ME2.Background_and_Relationships.Tali_pilgrimmage_completed',
     }
+  # ME1's uncharted worlds (step 8j): only the states ME2 reads.
+  me2.import.sp108_killed_sister:
+    {
+      ref: me2.bool.1259,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP108_SlaveQueen.Player_Killed_Sister',
+    }
+  me2.import.blake_agreed:
+    { ref: me2.bool.3731, path: 'me2:ME1_Plots_for_ME2.UNC_Hostile_Takeover.Blake_Agreed' }
+  me2.import.blake_persuaded:
+    { ref: me2.bool.3732, path: 'me2:ME1_Plots_for_ME2.UNC_Hostile_Takeover.Blake_Persuaded' }
+  me2.import.sp111_chairman_died:
+    {
+      ref: me2.bool.5377,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP111_Hostage_Situation.chairman_died',
+    }
+  me2.import.sp111_killed_biotics:
+    {
+      ref: me2.bool.5379,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP111_Hostage_Situation.Situation_Resolved.Killed_Biotics',
+    }
+  me2.import.sp111_biotics_surrendered:
+    {
+      ref: me2.bool.5380,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP111_Hostage_Situation.Situation_Resolved.Biotics_surrendered',
+    }
+  me2.import.sp103_complete:
+    {
+      ref: me2.bool.5599,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP103_GhostInTheMachine.Plot_Complete',
+    }
+  me2.import.sp120_convinced_soldier:
+    {
+      ref: me2.bool.5358,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete.Convinced_Soldier',
+    }
+  me2.import.sp120_killed_scientist:
+    {
+      ref: me2.bool.5359,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete.Killed_Scientist',
+    }
+  me2.import.sp125_outcome:
+    {
+      ref: me2.bool.5605,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP125_Insanity.Outcome',
+    }
+  me2.import.sp126_killed_darius:
+    {
+      ref: me2.bool.5601,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP126_Shepard_Unchained.Quest_Completed.Killed_Darius',
+    }
+  me2.import.sp126_treaty:
+    {
+      ref: me2.bool.5602,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.SP126_Shepard_Unchained.Quest_Completed.Negotiated_Treaty',
+    }
+  me2.import.heard_of_cerberus:
+    {
+      ref: me2.bool.2365,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.Cerberus_Plots.Heard_of_Cerberus',
+    }
+  me2.import.fought_cerberus:
+    {
+      ref: me2.bool.2366,
+      path: 'me2:ME1_Plots_for_ME2.Light_Content_Subplots.Cerberus_Plots.Fought_Cerberus',
+    }
   # Bring Down the Sky. Galaxy news and a Normandy message (Time_for_25) read the hostages.
   me2.import.bdts_finished:
     { ref: me2.bool.5360, path: 'me2:ME1_Plots_for_ME2.DLC_UNC.UNC52.Plot_Finished' }
@@ -319,6 +384,22 @@ storylets:
       - 'me2.import.fist_left_alive = story.me1.fist_spared'
       - 'me2.import.bdts_finished = me1.unc52.finished'
       - 'me2.import.bdts_hostages_saved = me1.unc52.hostages_rescued'
+      - 'me2.import.sp103_complete = me1.sp103.complete'
+      - 'me2.import.sp108_killed_sister = me1.sp108.killed_sister'
+      - 'me2.import.blake_agreed = me1.sp109.accepted_money'
+      - 'me2.import.blake_persuaded = me1.sp109.persuaded_criminal'
+      - 'me2.import.sp111_chairman_died = me1.sp111.chairman_died'
+      - 'me2.import.sp111_killed_biotics = me1.sp111.killed_biotics'
+      - 'me2.import.sp111_biotics_surrendered = me1.sp111.biotics_surrendered'
+      - 'me2.import.sp120_convinced_soldier = me1.sp120.convinced_soldier'
+      - 'me2.import.sp120_killed_scientist = me1.sp120.killed_scientist'
+      - 'me2.import.sp125_outcome = me1.sp125.outcome'
+      - 'me2.import.sp126_killed_darius = me1.sp126.killed_darius'
+      - 'me2.import.sp126_treaty = me1.sp126.treaty'
+      - 'me2.import.heard_of_cerberus = me1.sp122.heard_of_cerberus'
+      - >-
+        me2.import.fought_cerberus = me1.sp117.found_colony || me1.sp120.complete ||
+        me1.sp107.cerberus_culpable || me1.sp122.complete || me1.sp123.complete
       - 'me2.import.consort_complete = me1.consort.complete'
       - 'me2.import.consort_boon = me1.consort.received_boon'
       - 'me2.import.reporter_punched = me1.rp103.punched'
@@ -354,7 +435,10 @@ storylets:
     notes: >-
       The mapping is reconstructed from variable semantics, not from the importer's code (which is
       not in the plot DB). Wrex counts as dead if he is not on the roster when ME1 ends, i.e.
-      killed on Virmire or never recruited. Gianna's survival flag is left unmapped.
+      killed on Virmire or never recruited. Gianna's survival flag is left unmapped. SP125's ME1 Outcome
+      is an OR parent that Failure also sets, while ME2's has only the two wins under it; the
+      mapping copies ME1's parent. Fought_Cerberus copies the condition ME3 uses for the same
+      fact, less a term for a dead state (me1.bool.4607).
 
   # --- Genesis: no ME1 save ------------------------------------------------------------------
   - id: me2.genesis.shepard

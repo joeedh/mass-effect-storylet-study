@@ -47,6 +47,7 @@ storylets:
     requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.unc52.asteroid_unstable && !me1.unc52.spoke_to_surveyor'
     effects:
       - 'me1.unc52.spoke_to_surveyor = true'
+      - 'story.me1.uncharted_landings += 1'
       - 'me1.unc52.mine_field_seen = true'
       - 'me1.unc52.engineers_given = true'
     transitions: [me1.trans.6131, me1.trans.6130, me1.trans.6139]

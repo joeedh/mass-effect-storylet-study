@@ -1,0 +1,532 @@
+# ME1's uncharted worlds: the Cerberus assignments (SP117, SP120 to SP124) and the two
+# reputation assignments in Hades Gamma (SP125, SP126). See
+# docs/plans/2026-11-23-me1-uncharted-worlds.md.
+game: me1
+area: me1.uncharted
+
+conditions:
+  me1.sp125.rep_planets_open:
+    ref: me1.cond.1669
+    path: 'me1:Light_Content_Subplots.SP125_Insanity.rep_planets_available'
+    code: 'me1.bool.4936 == true || me1.bool.5070 == true'
+
+vars:
+  me1.sp117.found_colony:
+    {
+      ref: me1.bool.4605,
+      path: 'me1:Light_Content_Subplots.SP117_Cerberus_Zombie_Kill.Found_Colony',
+    }
+  me1.sp117.encountered_zombies:
+    {
+      ref: me1.bool.4942,
+      path: 'me1:Light_Content_Subplots.SP117_Cerberus_Zombie_Kill.Encountered_Zombies',
+    }
+  me1.sp117.found_logs:
+    { ref: me1.bool.4606, path: 'me1:Light_Content_Subplots.SP117_Cerberus_Zombie_Kill.Found_Logs' }
+  me1.sp120.received_quest:
+    {
+      ref: me1.bool.5036,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Received_Quest',
+    }
+  me1.sp120.complete:
+    {
+      ref: me1.bool.5037,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete',
+    }
+  me1.sp120.convinced_soldier:
+    {
+      ref: me1.bool.5038,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete.Convinced_Soldier',
+    }
+  me1.sp120.killed_scientist:
+    {
+      ref: me1.bool.5039,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete.Killed_Scientist',
+    }
+  me1.sp120.allowed_soldier_to_kill:
+    {
+      ref: me1.bool.5040,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete.Allowed_Soldier_to_Kill',
+    }
+  me1.sp120.killed_soldier:
+    {
+      ref: me1.bool.5044,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Quest_Complete.Killed_Soldier',
+    }
+  me1.sp120.final_briefing:
+    {
+      ref: me1.bool.5045,
+      path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Got_Final_Briefing',
+    }
+  me1.sp120.not_survivor:
+    { ref: me1.bool.5048, path: 'me1:Light_Content_Subplots.SP120_Survivors_Revenge.Not_Survivor' }
+  me1.sp121.active:
+    { ref: me1.bool.5066, path: 'me1:Light_Content_Subplots.SP121_SpectresOfThePast.Plot_Active' }
+  me1.sp121.refused:
+    { ref: me1.bool.5067, path: 'me1:Light_Content_Subplots.SP121_SpectresOfThePast.Plot_Refused' }
+  me1.sp121.found_mine:
+    { ref: me1.bool.5068, path: 'me1:Light_Content_Subplots.SP121_SpectresOfThePast.Found_Mine' }
+  me1.sp121.trap_sprung:
+    { ref: me1.bool.5069, path: 'me1:Light_Content_Subplots.SP121_SpectresOfThePast.Trap_Sprung' }
+  me1.sp121.bomb_defused:
+    { ref: me1.bool.7124, path: 'me1:Light_Content_Subplots.SP121_SpectresOfThePast.Bomb_Defused' }
+  me1.sp121.complete:
+    { ref: me1.bool.5888, path: 'me1:Light_Content_Subplots.SP121_SpectresOfThePast.Plot_Complete' }
+  me1.sp122.spoke_to_kahoku:
+    { ref: me1.bool.4538, path: 'me1:Light_Content_Subplots.SP122_CerberusTheTest.Spoke_to_Kahoku' }
+  me1.sp122.heard_quest:
+    { ref: me1.bool.4539, path: 'me1:Light_Content_Subplots.SP122_CerberusTheTest.Heard_Quest' }
+  me1.sp122.heard_from_kahoku:
+    {
+      ref: me1.bool.5889,
+      path: 'me1:Light_Content_Subplots.SP122_CerberusTheTest.Heard_Quest.Heard_from_Kahoku',
+    }
+  me1.sp122.found_beacon:
+    { ref: me1.bool.4540, path: 'me1:Light_Content_Subplots.SP122_CerberusTheTest.Found_Beacon' }
+  me1.sp122.complete:
+    { ref: me1.bool.5047, path: 'me1:Light_Content_Subplots.SP122_CerberusTheTest.Quest_complete' }
+  me1.sp122.heard_of_cerberus:
+    {
+      ref: me1.bool.5885,
+      path: 'me1:Light_Content_Subplots.SP122_CerberusTheTest.Heard_of_Cerberus',
+    }
+  me1.sp123.begin:
+    {
+      ref: me1.bool.4846,
+      path: 'me1:Light_Content_Subplots.SP123_CerberusResearchColony.Begin_Plot',
+    }
+  me1.sp123.bases_complete:
+    {
+      ref: me1.int.114,
+      path: 'me1:Light_Content_Subplots.SP123_CerberusResearchColony.Bases_Complete',
+    }
+  me1.sp123.complete:
+    {
+      ref: me1.bool.4848,
+      path: 'me1:Light_Content_Subplots.SP123_CerberusResearchColony.Quest_Complete',
+    }
+  me1.sp123.kahoku_dead:
+    {
+      ref: me1.bool.4857,
+      path: 'me1:Light_Content_Subplots.SP123_CerberusResearchColony.Kahoku_Dead',
+    }
+  me1.sp124.active:
+    { ref: me1.bool.7201, path: 'me1:Light_Content_Subplots.SP124_CerberusFinale.Plot_Active' }
+  me1.sp124.found_files:
+    { ref: me1.bool.4608, path: 'me1:Light_Content_Subplots.SP124_CerberusFinale.Found_Files' }
+  me1.sp124.destroyed_files:
+    { ref: me1.bool.4609, path: 'me1:Light_Content_Subplots.SP124_CerberusFinale.Destroyed_Files' }
+  me1.sp124.gave_files:
+    {
+      ref: me1.bool.4610,
+      path: 'me1:Light_Content_Subplots.SP124_CerberusFinale.Gave_Files_To_Shadow_Broker',
+    }
+  me1.sp125.got_mission:
+    { ref: me1.bool.4936, path: 'me1:Light_Content_Subplots.SP125_Insanity.Got_Mission' }
+  me1.sp125.leader_killed:
+    { ref: me1.bool.7037, path: 'me1:Light_Content_Subplots.SP125_Insanity.Leader_Killed' }
+  me1.sp125.finished:
+    { ref: me1.bool.4937, path: 'me1:Light_Content_Subplots.SP125_Insanity.Finished_Mission' }
+  me1.sp125.outcome:
+    { ref: me1.bool.6288, path: 'me1:Light_Content_Subplots.SP125_Insanity.Outcome' }
+  me1.sp125.total_win:
+    { ref: me1.bool.6289, path: 'me1:Light_Content_Subplots.SP125_Insanity.Outcome.Total_Win' }
+  me1.sp125.win:
+    { ref: me1.bool.6290, path: 'me1:Light_Content_Subplots.SP125_Insanity.Outcome.Win' }
+  me1.sp125.failure:
+    { ref: me1.bool.6291, path: 'me1:Light_Content_Subplots.SP125_Insanity.Outcome.Failure' }
+  me1.sp125.debriefed:
+    { ref: me1.bool.4938, path: 'me1:Light_Content_Subplots.SP125_Insanity.Debriefing_Finished' }
+  me1.sp126.received_quest:
+    {
+      ref: me1.bool.5070,
+      path: 'me1:Light_Content_Subplots.SP126_Shepard_Unchained.Received_Quest',
+    }
+  me1.sp126.complete:
+    {
+      ref: me1.bool.5071,
+      path: 'me1:Light_Content_Subplots.SP126_Shepard_Unchained.Quest_Completed',
+    }
+  me1.sp126.killed_darius:
+    {
+      ref: me1.bool.5072,
+      path: 'me1:Light_Content_Subplots.SP126_Shepard_Unchained.Quest_Completed.Killed_Darius',
+    }
+  me1.sp126.treaty:
+    {
+      ref: me1.bool.5073,
+      path: 'me1:Light_Content_Subplots.SP126_Shepard_Unchained.Quest_Completed.Negotiated_Treaty',
+    }
+  me1.sp126.debriefed:
+    {
+      ref: me1.bool.5074,
+      path: 'me1:Light_Content_Subplots.SP126_Shepard_Unchained.Debrief_Complete',
+    }
+
+storylets:
+  # --- Cerberus -------------------------------------------------------------------------------
+  - id: me1.sp117.chasca
+    title: 'Colony of the Dead'
+    summary: >-
+      On Chasca Shepard finds a colony whose people have been turned into husks, and logs
+      that point to a group called Cerberus.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.world.feros_done &&
+      !me1.sp117.found_logs
+    effects:
+      - 'me1.sp117.found_colony = true'
+      - 'me1.sp117.encountered_zombies = true'
+      - 'me1.sp117.found_logs = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.2876, me1.trans.3267, me1.trans.2877]
+    notes: >-
+      The Maroon Sea and Chasca are gated by Feros done. UNC81_01's triggers (2876, 3267) and
+      UNC81_04's logs (2877); a hookup on Feros (5640) only sets a journal hint. There's no
+      choice. The journal text varies with Heard_of_Cerberus. ME3 reads Found_Colony in one of
+      its terms for an ambient line.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP117_Cerberus_Zombie_Kill']
+
+  - id: me1.sp120.ontarom
+    title: 'Dead Scientists'
+    summary: >-
+      Hackett sends Shepard to Ontarom, where a marine who survived a thresher maw attack on
+      Akuze is holding the scientist responsible at gunpoint.
+    requires: 'me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp120.complete'
+    effects:
+      - 'me1.sp120.received_quest = true'
+      - 'me1.sp120.complete = true'
+      - 'me1.sp120.final_briefing = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3364, me1.trans.3372]
+    choices:
+      - {
+          id: convince_soldier,
+          label: 'Talk the marine down',
+          requires: 'me1.player.persuasive',
+          effects: ['me1.sp120.convinced_soldier = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.3365],
+        }
+      - {
+          id: kill_scientist,
+          label: 'Let the marine have his revenge, by intimidation',
+          requires: 'me1.player.persuasive',
+          effects: ['me1.sp120.killed_scientist = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3366],
+        }
+      - {
+          id: allow_soldier,
+          label: 'Stand aside',
+          effects: ['me1.sp120.allowed_soldier_to_kill = true'],
+          transitions: [me1.trans.3371],
+        }
+      - {
+          id: kill_soldier,
+          label: 'Shoot the marine',
+          requires: 'me1.player.reputation != 1',
+          effects: ['me1.sp120.killed_soldier = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3370],
+        }
+    outcomes:
+      - {
+          id: not_survivor,
+          when: 'me1.player.reputation != 1',
+          effects: ['me1.sp120.not_survivor = true'],
+          transitions: [me1.trans.3376],
+        }
+      - {
+          id: hears_of_cerberus,
+          when: '!me1.sp124.found_files',
+          effects: ['me1.sp122.heard_of_cerberus = true'],
+          transitions: [me1.trans.4307],
+        }
+    notes: >-
+      A galaxy-map message on viewing Newton (cond 1106, which reads the galaxy view) runs 3364;
+      there's no decline, and it isn't limited to a Sole Survivor. In sp120_standoff_dlg
+      (UNC82_02) a War Hero or Ruthless Shepard runs 3376. The hub: charm 10 (ParagonMedium,
+      3365), intimidate 8 (RenegadeMedium, 3366), standing aside (3371), or, except for a Sole
+      Survivor, shooting the marine (3370, RenegadeMinor). All four are substates of
+      Quest_Complete (5037). Midway it sets Heard_of_Cerberus (4307) unless SP124's files were
+      found. The debrief is 3372. ME2 imports Convinced_Soldier and Killed_Scientist; ME3
+      reads Quest_Complete.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP120_Survivors_Revenge']
+
+  - id: me1.sp121.offer
+    title: 'Espionage Probe'
+    summary: >-
+      Hackett asks Shepard to recover a crashed spy probe from Agebinium before anyone else
+      reaches it.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp121.active &&
+      !me1.sp121.refused
+    choices:
+      - {
+          id: accept,
+          label: 'Accept',
+          effects: ['me1.sp121.active = true'],
+          transitions: [me1.trans.3393],
+        }
+      - {
+          id: refuse,
+          label: 'Refuse',
+          effects: ['me1.sp121.refused = true'],
+          transitions: [me1.trans.3396],
+        }
+    notes: >-
+      sp121_hackett on viewing Amazon (cond 1107, which reads the galaxy view). A usable on
+      Feros (5635) is a journal hookup only.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP121_SpectresOfThePast']
+
+  - id: me1.sp121.agebinium
+    title: 'The probe on Agebinium'
+    summary: >-
+      The probe on Agebinium is bait in a trap set by an old enemy of the Alliance. Shepard
+      defuses the bomb and fights clear.
+    requires: 'me1.sp121.active && !me1.sp121.complete && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp121.found_mine = true'
+      - 'me1.sp121.trap_sprung = true'
+      - 'me1.sp121.bomb_defused = true'
+      - 'me1.sp121.complete = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3394, me1.trans.3395, me1.trans.5807, me1.trans.4320]
+    notes: >-
+      UNC53: the mine (3394), the trap (3395, sp121_mastermind_dlg), three hardpoints (5804 to
+      5806) and the bomb (5807), then the last squad (4320). The bomb's failure path isn't
+      modeled. There's no choice.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP121_SpectresOfThePast']
+
+  - id: me1.sp122.kahoku
+    title: 'Missing Marines'
+    area: me1.citadel_side
+    summary: >-
+      Admiral Kahoku, on the Citadel, has lost contact with a recon team of his marines and asks
+      Shepard to find them.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.sp122.heard_quest && !me1.citadel.grounded
+    effects:
+      - 'me1.sp122.spoke_to_kahoku = true'
+      - 'me1.sp122.heard_quest = true'
+      - 'me1.sp122.heard_from_kahoku = true'
+    transitions: [me1.trans.2772, me1.trans.4322]
+    notes: >-
+      sta70_kahoku_dlg (STA70_02A; needs Spectre). A beacon message on the galaxy map (4321,
+      cond 1108, which reads the galaxy view) is the other way in; not modeled. Heard_Quest
+      (4539) opens Edolus. The follow-up needs the galaxy map, so the offer closes at the
+      grounding.
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP122_CerberusTheTest']
+
+  - id: me1.sp122.edolus
+    title: 'The marines on Edolus'
+    summary: >-
+      On Edolus Shepard finds the marines' beacon, and the marines dead, lured into a thresher
+      maw nest.
+    requires: 'me1.sp122.heard_quest && !me1.sp122.found_beacon && !me1.citadel.grounded'
+    effects: ['me1.sp122.found_beacon = true', 'story.me1.uncharted_landings += 1']
+    transitions: [me1.trans.2774]
+    notes: UNC25_01's MarinesFound (2774).
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP122_CerberusTheTest']
+
+  - id: me1.sp122.report
+    title: 'Reporting to Kahoku'
+    area: me1.citadel_side
+    summary: Shepard tells Kahoku what happened to his marines, and he vows to find out who did it.
+    requires: 'me1.sp122.found_beacon && !me1.sp122.complete && !me1.citadel.escape_over'
+    effects: ['me1.sp122.complete = true']
+    transitions: [me1.trans.3374]
+    notes: >-
+      sta70_kahoku_dlg entry 12 (3374). ME3 reads Quest_complete in one of its terms for an
+      ambient line.
+    tags: [side, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP122_CerberusTheTest']
+
+  - id: me1.sp123.kahoku_call
+    title: "Kahoku's lead"
+    summary: >-
+      Kahoku calls the Normandy: he has traced the people behind his marines' deaths to a
+      research colony on Binthu, and is going in.
+    requires: 'me1.sp122.complete && !me1.sp123.begin && !me1.citadel.grounded'
+    effects: ['me1.sp123.begin = true']
+    transitions: [me1.trans.3188]
+    notes: >-
+      sp123_kahoku_dlg fires from the galaxy map's TransitionEvents under cond 1577 (SP122
+      complete, Begin false, and not viewing the Citadel's system). Begin (4846) opens Yangtze
+      and Binthu.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP123_CerberusResearchColony']
+
+  - id: me1.sp123.binthu
+    title: 'Cerberus on Binthu'
+    summary: >-
+      Shepard clears Cerberus's three bases on Binthu and finds Kahoku's body in the last one,
+      with a lead to Cerberus's next site.
+    requires: 'me1.sp123.begin && !me1.sp123.kahoku_dead && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp123.bases_complete = 3'
+      - 'me1.sp123.complete = true'
+      - 'me1.sp123.kahoku_dead = true'
+      - 'me1.sp124.active = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3193, me1.trans.5909]
+    notes: >-
+      UNC92: each base's squads clear in turn, int.114 counts them, and Kahoku's body is always
+      in the third base visited. Finding it runs 3189, 3190 and 3191, then 5909 (SP124's
+      Plot_Active, 7201) and 3193. The three base substates are inconsistent (3191 has no
+      parent, and 3189 and 3190 are siblings under the OR parent Quest_Complete, 4848), so
+      they aren't bound; the effects set Quest_Complete and the count. ME3 reads Quest_Complete
+      in one of its terms for an ambient line.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP123_CerberusResearchColony']
+
+  - id: me1.sp124.nepheron
+    title: 'Hades Dogs'
+    summary: >-
+      Kahoku's lead takes Shepard to Cerberus's base on Nepheron, where its files are waiting
+      to be taken.
+    requires: 'me1.sp124.active && !me1.sp124.found_files && !me1.citadel.grounded'
+    effects: ['me1.sp124.found_files = true', 'story.me1.uncharted_landings += 1']
+    transitions: [me1.trans.2886]
+    notes: >-
+      Columbia and Nepheron are gated by Plot_Active (7201). UNC62_02's console (2886).
+      Found_Base (2885) is dead, though ME3 reads it.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP124_CerberusFinale']
+
+  - id: me1.sp124.shadow_broker
+    title: "The Shadow Broker's offer"
+    summary: >-
+      The Shadow Broker calls the Normandy with an offer for Cerberus's files. Shepard can sell
+      them or destroy them.
+    requires: >-
+      me1.sp124.found_files && !me1.sp124.destroyed_files && !me1.sp124.gave_files &&
+      !me1.citadel.grounded
+    choices:
+      - {
+          id: destroy,
+          label: 'Destroy the files',
+          effects: ['me1.sp124.destroyed_files = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.2887],
+        }
+      - {
+          id: sell,
+          label: 'Give them to the Shadow Broker',
+          effects: ['me1.sp124.gave_files = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.2888],
+        }
+    notes: >-
+      sp124_shadow_broker_dlg, through the comm room's TransitionEvents (cond 1109). Destroying
+      runs 2887 with ParagonMedium; handing them over runs 2888 with RenegadeMedium. A Citadel
+      news line reads Found_Files.
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP124_CerberusFinale']
+
+  # --- the Hades Gamma reputation assignments --------------------------------------------------
+  - id: me1.sp125.offer
+    title: 'Besieged Base'
+    summary: >-
+      Impressed by Shepard's reputation, Hackett asks for help with a base on Chohe whose
+      researchers are held by biotic extremists.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp125.got_mission &&
+      me1.player.paragon >= 13
+    effects: ['me1.sp125.got_mission = true']
+    transitions: [me1.trans.3261]
+    notes: >-
+      sp125_transmission start 16 (cond 1110: 275 or more Paragon points, int.47). A decline
+      sets nothing, so the offer comes back; not modeled. The model's paragon is abstract, so 275
+      points can't be carried over. 13 is the 75th percentile of abstract paragon at the
+      grounding, measured with both reputation offers off. Got_Mission opens Cacus and Plutus
+      (cond 1669).
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP125_Insanity']
+
+  - id: me1.sp125.chohe
+    title: 'The base on Chohe'
+    summary: Shepard storms the base on Chohe, trying to keep the researchers alive.
+    requires: 'me1.sp125.got_mission && !me1.sp125.finished && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp125.leader_killed = true'
+      - 'me1.sp125.finished = true'
+      - 'me1.sp125.outcome = true'
+      - 'me1.sp125.debriefed = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.5706, me1.trans.3262, me1.trans.3263]
+    choices:
+      - {
+          id: total_win,
+          label: 'Every researcher survives',
+          effects: ['me1.sp125.total_win = true', 'me1.player.paragon += 2'],
+          transitions: [me1.trans.4808],
+        }
+      - {
+          id: win,
+          label: 'A few researchers die',
+          effects: ['me1.sp125.win = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.4807],
+        }
+      - {
+          id: failure,
+          label: 'Most of the researchers die',
+          effects: ['me1.sp125.failure = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.4806],
+        }
+    notes: >-
+      UNC30_02: killing the leader's squad runs 5706 and 3262, and the outcome follows the
+      researchers killed (int.31): none, Total_Win (4808); one to four, Win (4807); more,
+      Failure (4806). All three are substates of Outcome (6288). The debrief gives ParagonMajor,
+      ParagonMedium or RenegadeMedium, then 3263. ME2 imports Outcome.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP125_Insanity']
+
+  - id: me1.sp126.offer
+    title: 'The Negotiation'
+    summary: >-
+      Hackett, knowing Shepard's hard reputation, sends Shepard to negotiate with Lord Darius,
+      a warlord on Nonuel.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp126.received_quest &&
+      me1.player.renegade >= 13
+    effects: ['me1.sp126.received_quest = true']
+    transitions: [me1.trans.3397]
+    notes: >-
+      sp126_transmission start 11 (cond 1111: 275 or more Renegade points, int.46); there's no
+      decline. 13 is the 75th percentile of abstract renegade at the grounding, calibrated as for SP125. Received_Quest opens Plutus and Cacus
+      (cond 1669).
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP126_Shepard_Unchained']
+
+  - id: me1.sp126.nonuel
+    title: 'Lord Darius'
+    summary: Shepard meets Darius on Nonuel. The talks end in a treaty, or with Darius dead.
+    requires: 'me1.sp126.received_quest && !me1.sp126.complete && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp126.complete = true'
+      - 'me1.sp126.debriefed = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3400]
+    choices:
+      - {
+          id: treaty,
+          label: 'Negotiate a treaty',
+          effects: ['me1.sp126.treaty = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.3399],
+        }
+      - {
+          id: kill_darius,
+          label: 'Kill Darius',
+          effects: ['me1.sp126.killed_darius = true', 'me1.player.renegade += 2'],
+          transitions: [me1.trans.3398],
+        }
+    notes: >-
+      sp126_darius_dlg (UNC42_02) works through four topics (3401 to 3405); a rude reply warns
+      (3406) and a second ends in Darius's death (3398), as does refusing his terms or the
+      fight that follows (5465). Agreeing runs 3399. Both are substates of Quest_Completed
+      (5071). The debrief gives ParagonMedium for the treaty or RenegadeMajor for Darius's
+      death, then 3400. ME2 imports Killed_Darius and Negotiated_Treaty.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP126_Shepard_Unchained']

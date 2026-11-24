@@ -1,0 +1,544 @@
+# ME1's uncharted worlds: Rachni Rebirth (SP105 to SP107), the slaver queen (SP108), Hostile
+# Takeover (SP109), the Damned (SP110) and the Hostage Situation (SP111). See
+# docs/plans/2026-11-23-me1-uncharted-worlds.md.
+game: me1
+area: me1.uncharted
+
+conditions:
+  me1.sp107.freighter_available:
+    ref: me1.cond.1717
+    path: 'me1:Light_Content_Subplots.SP107_RachniRebirth_Depot.Freighter_Available'
+    code: 'me1.bool.4916 == false && me1.bool.7173 == true && me1.bool.4911 == true'
+  me1.sp109.helena_at_citadel:
+    ref: me1.cond.1566
+    path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Helena_at_Citadel'
+    code: 'me1.bool.3916 == true && me1.bool.5007 == false'
+
+vars:
+  me1.sp105.begin:
+    {
+      ref: me1.bool.5365,
+      path: 'me1:Light_Content_Subplots.SP105_RachniRebirth_LPAlpha.Begin_Plot',
+    }
+  me1.sp105.post_attack:
+    {
+      ref: me1.bool.4908,
+      path: 'me1:Light_Content_Subplots.SP105_RachniRebirth_LPAlpha.Post_Attack',
+    }
+  me1.sp105.attacks_done:
+    {
+      ref: me1.bool.7173,
+      path: 'me1:Light_Content_Subplots.SP105_RachniRebirth_LPAlpha.Attacks_Done',
+    }
+  me1.sp105.hive_defeated:
+    {
+      ref: me1.bool.6891,
+      path: 'me1:Light_Content_Subplots.SP105_RachniRebirth_LPAlpha.Rachni_Hive_Defeated',
+    }
+  me1.sp105.destroyed_big_base:
+    {
+      ref: me1.bool.5914,
+      path: 'me1:Light_Content_Subplots.SP105_RachniRebirth_LPAlpha.Destroyed_Big_Base',
+    }
+  me1.sp106.distress_call_alpha:
+    {
+      ref: me1.bool.4909,
+      path: 'me1:Light_Content_Subplots.SP106_RachniRebirth_LPTheta.Distress_Call_Alpha',
+    }
+  me1.sp106.supply_ship:
+    {
+      ref: me1.bool.4911,
+      path: 'me1:Light_Content_Subplots.SP106_RachniRebirth_LPTheta.Supply_Ship',
+    }
+  me1.sp106.plot_done:
+    { ref: me1.bool.6255, path: 'me1:Light_Content_Subplots.SP106_RachniRebirth_LPTheta.Plot_Done' }
+  me1.sp107.played_entry_3:
+    {
+      ref: me1.bool.6051,
+      path: 'me1:Light_Content_Subplots.SP107_RachniRebirth_Depot.Played_Entry_3',
+    }
+  me1.sp107.cerberus_culpable:
+    {
+      ref: me1.bool.4917,
+      path: 'me1:Light_Content_Subplots.SP107_RachniRebirth_Depot.Cerberus_Culpable',
+    }
+  me1.sp107.hadnt_heard_cerberus:
+    {
+      ref: me1.bool.6049,
+      path: 'me1:Light_Content_Subplots.SP107_RachniRebirth_Depot.Hadnt_Heard_Cerberus',
+    }
+  me1.sp107.scram_charge:
+    {
+      ref: me1.bool.7182,
+      path: 'me1:Light_Content_Subplots.SP107_RachniRebirth_Depot.Activated_ScramCharge',
+    }
+  me1.sp107.cleared_base:
+    {
+      ref: me1.bool.4916,
+      path: 'me1:Light_Content_Subplots.SP107_RachniRebirth_Depot.Cleared_Base',
+    }
+  me1.sp108.message_heard:
+    { ref: me1.bool.5254, path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.Message_heard' }
+  me1.sp108.knows_about_plot:
+    {
+      ref: me1.bool.4621,
+      path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.Player_knows_about_plot',
+    }
+  me1.sp108.accepted:
+    { ref: me1.bool.4616, path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.Plot_accepted' }
+  me1.sp108.killed_sister:
+    {
+      ref: me1.bool.6848,
+      path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.Player_Killed_Sister',
+    }
+  me1.sp108.knows_sister_is_slaver:
+    {
+      ref: me1.bool.4617,
+      path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.Player_knows_sister_is_slaver',
+    }
+  me1.sp108.asari_persuaded:
+    { ref: me1.bool.4619, path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.asari_persuaded' }
+  me1.sp108.asari_threatened:
+    { ref: me1.bool.4620, path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.asari_threatened' }
+  me1.sp108.extra_reward:
+    { ref: me1.bool.7099, path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.extra_reward' }
+  me1.sp108.complete:
+    { ref: me1.bool.4618, path: 'me1:Light_Content_Subplots.SP108_SlaverQueen.Plot_complete' }
+  me1.sp109.coordinates:
+    {
+      ref: me1.bool.5007,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Received_Coordinates',
+    }
+  me1.sp109.killed_crimelords:
+    {
+      ref: me1.bool.5881,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Killed_Crimelords',
+    }
+  me1.sp109.killed_first_crimelord:
+    {
+      ref: me1.bool.5882,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Killed_Crimelords.Killed_first_crimelord',
+    }
+  me1.sp109.killed_second_crimelord:
+    {
+      ref: me1.bool.5883,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Killed_Crimelords.Killed_second_crimelord',
+    }
+  me1.sp109.helena_hostile:
+    { ref: me1.bool.7217, path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Helen_Hostile' }
+  me1.sp109.complete:
+    { ref: me1.bool.5012, path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Quest_Complete' }
+  me1.sp109.killed_criminal:
+    {
+      ref: me1.bool.5013,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Quest_Complete.Killed_Criminal',
+    }
+  me1.sp109.accepted_money:
+    {
+      ref: me1.bool.5014,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Quest_Complete.Accepted_Money',
+    }
+  me1.sp109.persuaded_criminal:
+    {
+      ref: me1.bool.5015,
+      path: 'me1:Light_Content_Subplots.SP109_Hostile_Takeover.Quest_Complete.Persuaded_Criminal',
+    }
+  me1.sp110.begin: { ref: me1.bool.4799, path: 'me1:Light_Content_Subplots.SP110_the_damned.Begin' }
+  me1.sp110.complete:
+    { ref: me1.bool.4800, path: 'me1:Light_Content_Subplots.SP110_the_damned.Plot_Complete' }
+  me1.sp110.paid_off:
+    {
+      ref: me1.bool.4804,
+      path: 'me1:Light_Content_Subplots.SP110_the_damned.Plot_Complete.Paid_off',
+    }
+  me1.sp110.justice:
+    {
+      ref: me1.bool.4805,
+      path: 'me1:Light_Content_Subplots.SP110_the_damned.Plot_Complete.Justice',
+    }
+  me1.sp111.received_mission:
+    {
+      ref: me1.bool.4890,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Received_Mission',
+    }
+  me1.sp111.conversation_started:
+    {
+      ref: me1.bool.6877,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Conversation_Started',
+    }
+  me1.sp111.resolved:
+    {
+      ref: me1.bool.4884,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Situation_Resolved',
+    }
+  me1.sp111.killed_biotics:
+    {
+      ref: me1.bool.4885,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Situation_Resolved.Killed_biotics',
+    }
+  me1.sp111.biotics_surrendered:
+    {
+      ref: me1.bool.4886,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Situation_Resolved.Biotics_surrendered',
+    }
+  me1.sp111.chairman_died:
+    { ref: me1.bool.4883, path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.chairman_died' }
+  me1.sp111.final_reward:
+    { ref: me1.bool.6256, path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Final_Reward' }
+  me1.sp111.chairman_lives:
+    {
+      ref: me1.bool.6258,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Final_Reward.Chairman_Lives',
+    }
+  me1.sp111.debriefed:
+    {
+      ref: me1.bool.4887,
+      path: 'me1:Light_Content_Subplots.SP111_Hostage_Situation.Debriefing_Finished',
+    }
+
+storylets:
+  # --- Rachni Rebirth -----------------------------------------------------------------------
+  - id: me1.sp105.lp_alpha
+    title: 'Listening Post Alpha'
+    summary: >-
+      Rachni have overrun Listening Post Alpha on Nepmos. Shepard holds off three waves with
+      the survivors and can go on to destroy the hive beneath it.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.world.noveria_done &&
+      !me1.sp105.attacks_done
+    effects:
+      - 'me1.sp105.begin = true'
+      - 'me1.sp105.post_attack = true'
+      - 'me1.sp105.attacks_done = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3713, me1.trans.3227, me1.trans.5865]
+    choices:
+      - {
+          id: destroy_hive,
+          label: 'Destroy the hive',
+          effects: ['me1.sp105.hive_defeated = true', 'me1.sp105.destroyed_big_base = true'],
+          transitions: [me1.trans.5500, me1.trans.4353],
+        }
+      - { id: leave_hive, label: 'Leave the hive' }
+    notes: >-
+      Styx Theta and Nepmos are gated by Noveria done (2508). A distress call on viewing Erebus
+      (cond 1096, which reads the galaxy view) or LP Theta's comm console starts it (3713).
+      UNC73_01's waves, then Marie Durand (3227, 5865 Attacks_Done). The hive in UNC73_02 is
+      optional (5500, 4353). Nothing here reads the rachni queen's fate. The journal's
+      Mission_Start (5987) isn't modeled.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP105_RachniRebirth_LPAlpha']
+
+  - id: me1.sp106.lp_theta
+    title: 'Listening Post Theta'
+    summary: >-
+      Listening Post Theta on Altahe has gone quiet. Shepard finds it abandoned, recovers the
+      record of a supply ship, and picks up LP Alpha's distress call.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.world.noveria_done &&
+      !me1.sp106.plot_done
+    effects:
+      - 'me1.sp106.supply_ship = true'
+      - 'me1.sp106.plot_done = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.4597, me1.trans.4749]
+    outcomes:
+      - {
+          id: alpha_distress_call,
+          when: '!me1.sp105.begin',
+          effects: ['me1.sp106.distress_call_alpha = true', 'me1.sp105.begin = true'],
+          transitions: [me1.trans.3229, me1.trans.3713],
+        }
+    notes: >-
+      Altahe (UNC24, gated by Noveria done). Its start transitions (4294 to 4296) are dead;
+      it begins on landing. The supplies terminal (4597, 4749). The comm console plays LP
+      Alpha's distress call (3229, 3713) unless that is already under way.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP106_RachniRebirth_LPTheta']
+
+  - id: me1.sp107.depot
+    title: 'Depot Sigma-23'
+    summary: >-
+      The supply ship leads to Depot Sigma-23, where the rachni were shipped from. Its logs
+      show who was behind it, and Shepard sets a charge to destroy it.
+    requires: 'me1.sp107.freighter_available && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp107.played_entry_3 = true'
+      - 'me1.sp107.cerberus_culpable = true'
+      - 'me1.sp107.scram_charge = true'
+      - 'me1.sp107.cleared_base = true'
+    transitions: [me1.trans.4536, me1.trans.3239, me1.trans.5879, me1.trans.5878]
+    outcomes:
+      - {
+          id: first_heard_of_cerberus,
+          when: '!me1.sp122.heard_of_cerberus',
+          effects: ['me1.sp107.hadnt_heard_cerberus = true', 'me1.sp122.heard_of_cerberus = true'],
+          transitions: [me1.trans.4534],
+        }
+    notes: >-
+      FRE35 in Gorgon. Gorgon opens on cond 1237 (LP Alpha's attacks done and LP Theta's
+      supply ship) and the facility on cond 1717, lifted. The datalog plays in turn (4536,
+      then 3239 Cerberus_Culpable); 4534 runs, setting Heard_of_Cerberus, if Shepard hadn't
+      heard of Cerberus. The charge (5879) and the exit console (5878). ME3 reads
+      Cerberus_Culpable in one of its terms for an ambient line. A freighter, so no landing.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP107_RachniRebirth_Depot']
+
+  # --- SP108: the slaver queen ----------------------------------------------------------------
+  - id: me1.sp108.offer
+    title: "Nassana's sister"
+    area: me1.citadel_side
+    summary: >-
+      An asari diplomat's message brings Shepard to the embassies, where Nassana Dantius asks
+      for help finding her sister Dahlia on Sharjila.
+    requires: >-
+      !me1.sp108.message_heard && !me1.sp108.knows_sister_is_slaver && (me1.world.therum_done
+      || me1.world.feros_done || me1.world.noveria_done) && !me1.citadel.grounded
+    effects:
+      - 'me1.sp108.message_heard = true'
+      - 'me1.sp108.knows_about_plot = true'
+      - 'me1.sp108.accepted = true'
+    transitions: [me1.trans.3564, me1.trans.2874, me1.trans.2869]
+    notes: >-
+      The diplomat's message (3564) fires on a galaxy-map view under cond 1014 (Therum, Feros
+      or Noveria done; not Virmire), which also reads a journal hookup the model doesn't set;
+      the gate keeps its other terms. Nassana at the embassy (STA20_09A, cond 1044) tells
+      Shepard about it (2874) and Shepard accepts (2869). The message and meeting are merged.
+      Sharjila is always usable, so it can be played before this.
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP108_SlaverQueen']
+
+  - id: me1.sp108.sharjila
+    title: 'Dahlia on Sharjila'
+    summary: >-
+      On Sharjila Shepard finds that Nassana's sister runs a slaver base, and kills her. Her
+      datapad shows what she was.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded &&
+      !me1.sp108.knows_sister_is_slaver
+    effects:
+      - 'me1.sp108.killed_sister = true'
+      - 'me1.sp108.knows_sister_is_slaver = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.5454, me1.trans.2870]
+    notes: >-
+      UNC90_02: Dahlia's death (5454) and her datapad (2870). Killing her is ordinary combat;
+      there's no choice to spare her. ME2 imports Player_Killed_Sister (Dantius Towers on
+      Illium reads it).
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP108_SlaverQueen']
+
+  - id: me1.sp108.hand_in
+    title: 'Telling Nassana'
+    area: me1.citadel_side
+    summary: Shepard tells Nassana that her sister is dead and what she had become.
+    requires: >-
+      me1.sp108.knows_about_plot && me1.sp108.knows_sister_is_slaver && !me1.sp108.complete &&
+      !me1.citadel.escape_over
+    effects: ['me1.sp108.complete = true']
+    transitions: [me1.trans.2871]
+    choices:
+      - {
+          id: charm,
+          label: 'Persuade her to pay more',
+          requires: 'me1.player.persuasive',
+          effects: ['me1.sp108.asari_persuaded = true', 'me1.sp108.extra_reward = true'],
+          transitions: [me1.trans.2872, me1.trans.5782],
+        }
+      - {
+          id: intimidate,
+          label: 'Lean on her to pay more',
+          requires: 'me1.player.persuasive',
+          effects: ['me1.sp108.asari_threatened = true', 'me1.sp108.extra_reward = true'],
+          transitions: [me1.trans.2873, me1.trans.5782],
+        }
+      - { id: sympathize, label: 'Sympathize with her', effects: ['me1.player.paragon += 1'] }
+      - { id: report, label: 'Just report it' }
+      - {
+          id: threaten,
+          label: 'Threaten her',
+          effects: ['me1.sp108.asari_threatened = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.2873],
+        }
+    notes: >-
+      sp108_diplomat at the embassy (needs 4617; the lines differ by 4616): charm 3 (2872,
+      5782), intimidate 4 (2873, 5782), a ParagonMinor reply, a neutral one, or a threat
+      (2873, RenegadeMinor); each ends in 2871. The Citadel lockoff (5829) sets 6570 for the
+      journal.
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP108_SlaverQueen']
+
+  # --- SP109: Hostile Takeover ----------------------------------------------------------------
+  - id: me1.sp109.helena
+    title: 'Hostile Takeover'
+    area: me1.citadel_side
+    summary: >-
+      Helena Blake, a crime boss on the Citadel, wants two rivals in the Terminus systems dealt
+      with, and gives Shepard their coordinates.
+    requires: 'me1.sp109.helena_at_citadel && !me1.citadel.grounded'
+    effects: ['me1.sp109.coordinates = true']
+    transitions: [me1.trans.3327]
+    choices:
+      - { id: hard, label: 'Answer her coldly', effects: ['me1.player.renegade += 1'] }
+      - { id: open, label: 'Hear her out', effects: ['me1.player.paragon += 1'] }
+    notes: >-
+      Cond 1566 (Spectre, no coordinates yet), lifted; also a laptop in STA30_04A (5646). Both
+      replies run 3327, one with RenegadeMinor and one with ParagonMedium. The coordinates open
+      the Dis and Han systems (Klensal, Mavigon).
+    tags: [side]
+    evidence: ['me1:Light_Content_Subplots.SP109_Hostile_Takeover']
+
+  - id: me1.sp109.crimelords
+    title: 'The crime lords'
+    summary: Shepard hunts down the two crime lords on Klensal and Mavigon.
+    requires: 'me1.sp109.coordinates && !me1.sp109.killed_crimelords && !me1.citadel.grounded'
+    effects:
+      - 'me1.sp109.killed_first_crimelord = true'
+      - 'me1.sp109.killed_second_crimelord = true'
+      - 'me1.sp109.killed_crimelords = true'
+      - 'story.me1.uncharted_landings += 2'
+    transitions: [me1.trans.4305, me1.trans.4304]
+    notes: >-
+      UNC10_02 and UNC13_02 each check whether a crime lord is already dead and run 4304 (the
+      second) or 4305 (the first), so the two record kill order, not worlds. They are
+      substates under an AND parent, Killed_Crimelords (5881), which the effects set and which
+      opens Fortuna and Amaranthine.
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP109_Hostile_Takeover']
+
+  - id: me1.sp109.amaranthine
+    title: 'Helena Blake on Amaranthine'
+    summary: >-
+      On Amaranthine Shepard finds Helena Blake herself, who used Shepard to clear away her
+      rivals. She offers a share of the profits.
+    requires: 'me1.sp109.killed_crimelords && !me1.sp109.complete && !me1.citadel.grounded'
+    effects: ['me1.sp109.complete = true', 'story.me1.uncharted_landings += 1']
+    choices:
+      - {
+          id: take_money,
+          label: 'Take the money',
+          effects: ['me1.sp109.accepted_money = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3333],
+        }
+      - {
+          id: persuade,
+          label: 'Persuade her to go straight',
+          requires: 'me1.player.persuasive',
+          effects: ['me1.sp109.persuaded_criminal = true'],
+          transitions: [me1.trans.3334],
+        }
+      - {
+          id: refuse,
+          label: 'Refuse, and fight her people',
+          effects:
+            [
+              'me1.sp109.helena_hostile = true',
+              'me1.sp109.killed_criminal = true',
+              'me1.player.paragon += 1',
+            ],
+          transitions: [me1.trans.5930, me1.trans.3332],
+        }
+    notes: >-
+      UNC31_02. Taking the money runs 3333 with RenegadeMinor. Persuading her runs 3334 by
+      intimidate 7 (RenegadeMedium) or charm 10 (ParagonMedium); the morality differs, so none.
+      Refusing runs ParagonMinor and 5930, and her squad's death runs 3332. A threatening
+      opener (3331) only changes her line; not modeled. The three endings are substates of
+      Quest_Complete (5012). ME2 imports Accepted_Money and Persuaded_Criminal as Blake_Agreed
+      and Blake_Persuaded, which place her on Omega.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP109_Hostile_Takeover']
+
+  # --- SP110 and SP111 ------------------------------------------------------------------------
+  - id: me1.sp110.nodacrux
+    title: 'The Damned'
+    summary: >-
+      A distress call from Nodacrux leads Shepard to a researcher who sold out his colleagues.
+      He offers a bribe to be let go.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && me1.world.feros_done &&
+      !me1.sp110.complete
+    effects:
+      - 'me1.sp110.begin = true'
+      - 'me1.sp110.complete = true'
+      - 'story.me1.uncharted_landings += 1'
+    transitions: [me1.trans.3120]
+    choices:
+      - {
+          id: justice_paragon,
+          label: 'Bring him to justice',
+          effects: ['me1.sp110.justice = true', 'me1.player.paragon += 1'],
+          transitions: [me1.trans.3123],
+        }
+      - {
+          id: justice_renegade,
+          label: 'Execute him',
+          effects: ['me1.sp110.justice = true', 'me1.player.renegade += 1'],
+          transitions: [me1.trans.3123],
+        }
+      - {
+          id: paid_off,
+          label: 'Take the bribe',
+          effects: ['me1.sp110.paid_off = true'],
+          transitions: [me1.trans.3122],
+        }
+    notes: >-
+      The Maroon Sea and Nodacrux are gated by Feros done. Viewing the planet (cond 1098, which
+      reads the galaxy view) runs 3120. UNC80_02: a ParagonMedium or RenegadeMedium reply runs
+      3123 (Justice) and a fight; the neutral one runs 3122 (Paid_off). Both are substates of
+      Plot_Complete (4800).
+    tags: [side, uncharted]
+    evidence: ['me1:Light_Content_Subplots.SP110_the_damned']
+
+  - id: me1.sp111.ontario
+    title: 'Hostage Situation'
+    summary: >-
+      Biotic extremists have taken the MSV Ontario and hold its owner, a company chairman,
+      hostage. Shepard boards the ship.
+    requires: >-
+      me1.citadel.player_is_spectre && !me1.citadel.grounded && !me1.sp111.resolved
+    effects:
+      - 'me1.sp111.received_mission = true'
+      - 'me1.sp111.conversation_started = true'
+      - 'me1.sp111.resolved = true'
+      - 'me1.sp111.debriefed = true'
+    transitions: [me1.trans.3218, me1.trans.5486, me1.trans.3212]
+    choices:
+      - {
+          id: surrender,
+          label: 'Talk the biotics into surrendering',
+          requires: 'me1.player.persuasive',
+          effects:
+            [
+              'me1.sp111.biotics_surrendered = true',
+              'me1.sp111.final_reward = true',
+              'me1.sp111.chairman_lives = true',
+            ],
+          transitions: [me1.trans.3210, me1.trans.4758],
+        }
+      - {
+          id: fight_chairman_dies,
+          label: 'Fight, too late for the chairman',
+          effects: ['me1.sp111.killed_biotics = true', 'me1.sp111.chairman_died = true'],
+          transitions: [me1.trans.3209, me1.trans.3211],
+        }
+      - {
+          id: fight_chairman_lives,
+          label: 'Fight, and save the chairman',
+          effects:
+            [
+              'me1.sp111.killed_biotics = true',
+              'me1.sp111.final_reward = true',
+              'me1.sp111.chairman_lives = true',
+            ],
+          transitions: [me1.trans.3211, me1.trans.4758],
+        }
+    notes: >-
+      A galaxy-map message (cond 1099, which reads Active_World) or a news vid runs 3218, which
+      makes the ship (FRE32, Farinata) visible. The talk (5486): charm 6 (ParagonMedium) or
+      intimidate 5 (RenegadeMedium) gets a surrender (3210); the morality differs, so none.
+      Otherwise the squads turn hostile, and 3209 runs if they kill the chairman or a timer
+      runs out; when they die, 3211. A living chairman's talk runs 4758, and the debrief is
+      3212. The timer isn't modeled; a fight can go either way. ME2 imports chairman_died,
+      Killed_Biotics and Biotics_surrendered. A freighter, so no landing.
+    tags: [side, uncharted, cross-game]
+    evidence: ['me1:Light_Content_Subplots.SP111_Hostage_Situation']

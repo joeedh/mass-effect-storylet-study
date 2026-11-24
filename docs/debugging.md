@@ -573,6 +573,19 @@ means file order is deciding.
   nothing from an earlier game once the next has begun. Turning an auto storylet into a
   player one opens a window; audit what becomes available in it.
 
+### Two thirds of simulated runs never reached ME1's grounding
+
+- **Symptom:** calibrating step 8j's reputation thresholds, a run of
+  `engine.run(engine.initial(), rng, 2000, undefined, { until: 'me1.citadel.grounded' })`
+  over 600 seeds reached the grounding in only 217.
+- **Found by:** tallying each missed run's length, last storylet and whether it entered
+  ME2. They all ended at ME3's catalyst, about a third of them without touching ME2.
+- **Cause:** not a gating bug. `campaign.yaml`'s first storylet is a player choice of
+  which game to start, so the sampler starts in ME2 or ME3 about two times in three.
+- **Fix:** none needed. A per-game measurement should filter on the run reaching its
+  `until` storylet and size the seed count for about a third of runs, or start from a
+  state with `story.game` already set.
+
 ## Plot-database surprises
 
 - Some labels are corrupted by an old find-and-replace (`EndBossUnion` → `Enle1ssUnion`).

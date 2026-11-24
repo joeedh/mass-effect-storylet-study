@@ -63,8 +63,9 @@ storylets:
       gives Shepard the frequency to track his ship.
     requires: >-
       me1.squad.garrus && !me1.garrus.transponder && !me1.garrus.saleon_dead &&
-      !me1.garrus.killed_saleon_without_him && me1.world.therum_done + me1.world.feros_done +
-      me1.world.noveria_done + me1.world.virmire_done >= 2 && !me1.citadel.grounded
+      !me1.garrus.killed_saleon_without_him && 3 * (me1.world.therum_done +
+      me1.world.feros_done + me1.world.noveria_done + me1.world.virmire_done) +
+      story.me1.uncharted_landings >= 6 && !me1.citadel.grounded
     effects: ['me1.garrus.transponder = true']
     transitions: [me1.trans.3703]
     choices:
@@ -86,8 +87,9 @@ storylets:
     notes: >-
       cha00_turian_garrus_dlg's first three stages (int.18 = 0 to 2; each runs 3698). Each stage
       after the first needs Time_Has_Passed (5356), which the four world-done transitions and
-      every uncharted world's rover cutscene (2986) set, and clears it. The model counts
-      completed worlds only; step 8j's uncharted worlds can widen this. Talks 2 and 3 each
+      every third uncharted landing (2986, cond 1226) set, and clears it. The gate counts two
+      passes: 3 per completed world plus 1 per landing, against 6. In the game a pass is a
+      flag, so passes don't stack between talks; here they do. Talks 2 and 3 each
       offer a reply that adds 1 to Garrus's paragon (3696) or renegade (3697) influence, or
       neither; the choices fold those two points together. These are Garrus's influence, not
       Shepard's morality. The third talk gives the transponder (3703, cond 1088: Saleon not
@@ -161,9 +163,9 @@ storylets:
       After Saleon, Garrus tells Shepard what the hunt taught him: whether the rules are worth
       keeping, or whether getting results is what counts.
     requires: >-
-      me1.squad.garrus && seen(me1.garrus.talks) && !seen(me1.garrus.last_talk) &&
-      me1.world.therum_done + me1.world.feros_done + me1.world.noveria_done +
-      me1.world.virmire_done >= 3 && !me1.citadel.grounded
+      me1.squad.garrus && seen(me1.garrus.talks) && !seen(me1.garrus.last_talk) && 3 *
+      (me1.world.therum_done + me1.world.feros_done + me1.world.noveria_done +
+      me1.world.virmire_done) + story.me1.uncharted_landings >= 9 && !me1.citadel.grounded
     choices:
       - {
           id: by_the_rules,
@@ -180,8 +182,9 @@ storylets:
       cha00_turian_garrus_dlg's fourth stage (int.18 = 3), which adds 1 to either influence
       (3696, 3697) or neither, and the conclusion (int.18 = 4, start 136), which branches on
       renegade influence of 4 or more (cond 1083) first, then paragon (cond 1082), and sets only
-      a codex entry. In the game the conclusion needs a fourth time pass; with completed worlds
-      as the only passes, that would fall after the grounding, so the two are merged. ME2's
+      a codex entry. The gate counts three time passes (see me1.garrus.talks). In the game the
+      conclusion needs a fourth; the two are merged so that it can fall before the grounding
+      when only completed worlds pass time. ME2's
       Garrus_Influence flags are imported from the two conds.
     tags: [side, squad, cross-game]
     evidence: ['me1:Global_Plots.Henchman_Garrus']
@@ -192,14 +195,16 @@ storylets:
       On an uncharted world Shepard recovers data from a geth installation, the kind of gift
       Tali needs to bring home from her Pilgrimage.
     requires: >-
-      me1.citadel.player_is_spectre && !me1.tali.has_geth_data && !me1.tali.pilgrimage_complete
-      && !me1.tali.refused && !me1.citadel.grounded
+      me1.sp115.begin && !me1.tali.has_geth_data && !me1.tali.pilgrimage_complete &&
+      !me1.tali.refused && !me1.citadel.grounded
     effects: ['me1.tali.has_geth_data = true']
     transitions: [me1.trans.2850]
     notes: >-
       UNC55_02's Tali_Subplot Kismet: a container's minigame runs 2850, with no gate on Tali or
-      her quest. UNC55's system unlocks with SP115's Begin_Plot (4763), set by a squad comment
-      on any of the four other worlds of its cluster; step 8j adds that gate.
+      her quest. UNC55 (Solcrum) and its system unlock with SP115's Begin_Plot (4763), which
+      sp114_triggers_dlg sets in the fourth Geth Incursions base (me1.sp114.geth_incursions).
+      The data is found on the same visit as the bunker (me1.sp115.solcrum), so it adds no
+      landing.
     tags: [side, squad]
     evidence: ['me1:Global_Plots.Henchman_Tali']
 

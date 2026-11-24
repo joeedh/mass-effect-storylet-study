@@ -65,6 +65,13 @@ vars:
     }
   me1.player.paragon: { ref: me1.int.47, path: 'me1:Utility.PlayerInfo.Paragon_Points' }
   me1.player.renegade: { ref: me1.int.46, path: 'me1:Utility.PlayerInfo.Renegade_Points' }
+  story.me1.uncharted_landings:
+    type: int
+    doc: >-
+      Rover landings on ME1's uncharted (UNC) worlds. Each landing runs 4057, which counts up
+      int.57; every third (cond 1226) runs 2986, which sets the squad's Time_Has_Passed flags
+      and resets the count. The model keeps the running total instead, since int.57 resets.
+      Freighters (FRE31 to FRE35) don't count.
   story.shepard.female:
     type: bool
     doc: Shepard's sex. Engine-level player state, not in the plot tables; gates romances.

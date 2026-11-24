@@ -390,3 +390,9 @@ them.
   trip to ExoGeni and the game's rule for the colony's fate, which corrects a reversed
   binding of the colonist counter; Peak 15 gains three automatic beats. ME1 coverage reads
   55 of 83. Next in step 8: 8j, the uncharted worlds.
+- 2026-11-23: **step 8j done** (`2026-11-23-me1-uncharted-worlds.md`). ME1's uncharted
+  worlds are ported in 44 storylets: the five collections, gated by where their items are,
+  and SP100 to SP126. A count of uncharted landings stands in for time passing in the
+  squad's talks. AND-parent substates no longer clear their siblings. ME1 coverage reads
+  84 of 84, so every quest plot in the trilogy is bound and step 8's coverage target is
+  met. Next: step 9, or the further breadth in the README's roadmap.
