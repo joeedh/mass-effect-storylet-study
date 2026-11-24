@@ -97,6 +97,16 @@ vars:
       ref: me1.bool.4984,
       path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Wiretapping',
     }
+  me1.rp101.first_node:
+    {
+      ref: me1.bool.4985,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Wiretapping.First_Node',
+    }
+  me1.rp101.second_node:
+    {
+      ref: me1.bool.4986,
+      path: 'me1:CH2_Noveria.Roleplaying_Plots.RP101_Rich_Mans_House.Wiretapping.Second_Node',
+    }
   me1.rp101.third_node:
     {
       ref: me1.bool.4987,
@@ -272,12 +282,14 @@ storylets:
           effects:
             [
               'me1.rp101.wiretapping = true',
+              'me1.rp101.first_node = true',
+              'me1.rp101.second_node = true',
               'me1.rp101.third_node = true',
               'me1.rp101.final = true',
               'me1.rp101.job_done = true',
               'me1.player.renegade += 1',
             ],
-          transitions: [me1.trans.3311, me1.trans.3315],
+          transitions: [me1.trans.3309, me1.trans.3310, me1.trans.3311, me1.trans.3315],
         }
       - {
           id: cover_blown,
@@ -320,8 +332,8 @@ storylets:
           transitions: [me1.trans.3323],
         }
     notes: >-
-      ice20_rafaelvargas_dlg: the three wiretap nodes (3309, 3310, 3311) are exclusive
-      substates of Wiretapping, so the model sets only the third. Each node's plain reply can
+      ice20_rafaelvargas_dlg: the three wiretap nodes (3309, 3310, 3311) are substates of
+      Wiretapping under an AND parent, so all three stand and the effects set the parent. Each node's plain reply can
       make Vargas suspicious (3360, 3375); a charm or intimidation reply avoids it (8, 11 and
       13, two lower with a matching attitude, 3307 or 3308). The model abstracts this as
       me1.player.persuasive. A suspicious Vargas blows Shepard's cover (3312). With a working

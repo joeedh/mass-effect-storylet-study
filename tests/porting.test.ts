@@ -162,6 +162,16 @@ describe('ME1 quest plots', { skip: havePlots ? false : 'no plot databases' }, (
   const catalog = havePlots ? loadCatalog(PLOTDB) : undefined;
   const plots = catalog === undefined ? [] : me1QuestPlots(catalog);
 
+  test("count a real quest whose name contains 'Test'", () => {
+    // SP122_CerberusTheTest is Kahoku's missing marines, not a test area.
+    const paths = plots.map((p) => p.path);
+    assert.ok(paths.includes('Light_Content_Subplots.SP122_CerberusTheTest'));
+    assert.deepEqual(
+      paths.filter((p) => p.toUpperCase().startsWith('TEST_')),
+      [],
+    );
+  });
+
   test('include every cut plot', () => {
     const paths = new Set(plots.map((p) => p.path));
     assert.deepEqual(

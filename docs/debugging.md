@@ -667,6 +667,20 @@ means file order is deciding.
   `Timer_begins`, set only by Anderson's escape conversation. The lockoffs only update the
   journal. Two quests (RP104, RP107) are placed only while grounded. Found in step 8h's
   review.
+- A real ME1 quest was missing from `storylet coverage`. `isTestArea` dropped any plot
+  whose path contained `TEST`, and Kahoku's missing-marines quest is
+  `Light_Content_Subplots.SP122_CerberusTheTest`. Every real test region carries the word
+  in its first path segment (`TEST_Sanle1x`, `TEST_Sandbox`, `DLC_00_Test`, `DLC_Test*`),
+  so the filter now tests only that segment, plus any segment starting with `DELETED`.
+  Across the three games only SP122 changed. Found in step 8j's research.
+- A substate under an AND parent (`parentOr: false`) doesn't clear its siblings.
+  `meplot lifted` had expanded every substate as clearing its siblings, which would make
+  an AND parent impossible to satisfy. Yet LE1's galaxy map opens Amaranthine on SP109's
+  AND parent `Killed_Crimelords` (5881), whose two children are set one after the other.
+  The native plot code isn't exported (LegendaryExplorer only serializes the flag), so
+  this is inferred; `src/storylet/compile/effects.ts` now clears siblings only under
+  `parentOr`. LE1 has 26 AND parents and LE2 33. RP101's three wiretap nodes are one, and
+  are now all bound. Found in step 8j's review.
 - ME1's `Colonist_Killed_Counter` (int.40) counts surviving colonists, not kills. WAR00's
   `Update_Count` starts at 16 and subtracts each colonist killed and not gassed. The
   content had bound it as `colonists_killed` and set 0 for sparing them, which is the

@@ -101,8 +101,20 @@ export function me1QuestPlots(catalog: Catalog): Element[] {
   );
 }
 
+/**
+ * A plot in a test region, or one marked deleted. Test regions carry the word in their first
+ * path segment (`TEST_Sanle1x`, `DLC_00_Test`); a later segment can contain it by accident
+ * (ME1's `SP122_CerberusTheTest` is a real quest).
+ */
 function isTestArea(path: string): boolean {
-  return ['TEST', 'DELETED', 'DEBUG', 'SANDBOX'].some((t) => path.toUpperCase().includes(t));
+  const [region = ''] = path.toUpperCase().split('.');
+  return (
+    ['TEST', 'DELETED', 'DEBUG', 'SANDBOX'].some((t) => region.includes(t)) ||
+    path
+      .toUpperCase()
+      .split('.')
+      .some((seg) => seg.startsWith('DELETED'))
+  );
 }
 
 /**

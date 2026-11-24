@@ -111,12 +111,15 @@ export function gameWrites(
       case 'substate': {
         const value = constant(e.value);
         out.push({ ref: ref('bool', e.id), op: '=', value, from: 'substate' });
-        // Setting a substate clears its siblings, and sets an OR parent.
-        if (value === true) {
+        // Under an OR parent, setting a substate clears its siblings and sets the parent. An AND
+        // parent's children don't clear each other: it could never be true if they did, and
+        // LE1's galaxy map reads one (SP109's Killed_Crimelords, 5881). The native code isn't
+        // exported, so this is inferred; see docs/debugging.md.
+        if (value === true && e.parentOr === true) {
           for (const s of Array.isArray(e.siblings) ? e.siblings : []) {
             out.push({ ref: ref('bool', s), op: '=', value: false, from: 'substate sibling' });
           }
-          if (e.parentOr === true && typeof e.parent === 'number' && e.parent >= 0) {
+          if (typeof e.parent === 'number' && e.parent >= 0) {
             out.push({ ref: ref('bool', e.parent), op: '=', value: true, from: 'substate parent' });
           }
         }
