@@ -199,7 +199,7 @@ The model has to match the game before the experiment's prediction means anythin
     - Record any line in the peace branch that refers to the Consensus visit Shepard
       didn't make.
 6. **Close.** README (counts, the experiment command), `docs/compiling.md`, this plan's
-   status, the parent plan's status.
+   status, the parent plan's status. Done; see Status.
 
 ## Risks
 
@@ -286,3 +286,23 @@ runs. Thirteen findings:
   add-ins, made with Mod Manager's generator (`docs/modding.md`), in its library as
   `rannochpeacewithoutconsensus`. The installed `.cnd` hashes as built (`abbdb071…`) and
   is in the DLC's TOC. No other DLC mod is installed.
+- 2026-11-24: **step 5 done: the modded run matched the prediction.** From `Save_0026`,
+  PlotHarness marks `before-rannoch` and `after` (launch 27 in
+  `%LOCALAPPDATA%\PlotHarness\LE3\plot-log.jsonl`):
+    - before: the live table matched the save (10174 at 20, 10176 at 0, 10212 at 0, bools
+      198, 1499 and 40 as dumped);
+    - `me3.int.10212` written 0 → 5 → 6, both in one tick, as the final conversation
+      began. The final value is the predicted 6;
+    - the peace options were on the wheel. The user took the paragon one: 17809
+      (Using_Persuade) and 17810 (Charmed), then 17786 (Final_Decision) and 17789 (Peace),
+      then the codex entry Battle_of_Rannoch_Peace (21728);
+    - no line the user noticed referred to a Consensus visit Shepard didn't make.
+    - The run stopped after the decision, before the return to the Normandy. The checklist
+      needs nothing later.
+- 2026-11-24: **the vanilla run was skipped.** Without the mod, cond 157 is false on this
+  save (GthLeg at 0), and the database has 157 as the only gate on entry 12, where the
+  score begins. `Save_0041` is the career's own real run with GthLeg done: there the score
+  was written. A replay would show only what the data already says.
+- 2026-11-24: **step 6 done.** `docs/compiling.md`'s experiments section points here as
+  the first prediction checked in game. The mod is still installed; remove it in Mod
+  Manager before playing Rannoch in a career that should stay vanilla.

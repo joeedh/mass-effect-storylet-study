@@ -577,6 +577,9 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
   run, to read a small population directly.
 - **Transitions:** a change set that changes transitions is refused. The simulation would
   also need each bound node's effects changed.
+- **Checked in game:** `changes/rannoch-peace-without-consensus.yaml` was the first
+  prediction played (`plans/2026-11-24-rannoch-peace-experiment.md`). On a real save in
+  its target population, the game wrote the predicted peace score and offered peace.
 
 ### Changing transitions
 

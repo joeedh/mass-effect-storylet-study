@@ -400,3 +400,7 @@ them.
   `2026-11-24-rannoch-peace-experiment.md`. Quarian–geth peace without the Geth Fighter
   Squadrons mission. The model's Rannoch first had to match the game: its peace score and
   Rannoch's landing gate are now the game's.
+- 2026-11-24: **step 9's first experiment is done** and its prediction held in game. With
+  conditional 157 alone changed, a genuine LE3 save that skipped GthLeg got the peace
+  score the model predicted (6) and the peace options; the user chose peace. The loop now
+  runs end to end: change, `storylet experiment`, the reach, compile, play.
