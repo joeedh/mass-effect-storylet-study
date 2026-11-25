@@ -335,13 +335,14 @@ haven't been run. See the checklist's results below.
 
 ### The pieces
 
-| Piece                | Where                                                                                             | What it does                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `tse-plot`           | the Trilogy Save Editor fork (`plot-cli/` in its `main`)                                          | dumps a save's plot tables to JSON; applies JSON plot values to a save                        |
-| PlotHarness ASI      | `C:\dev\me-plot-harness`, on GitHub as `joeedh/me-plot-harness` (its `README.md` has the details) | logs plot writes and plot activity while playing; console commands to get, set, dump and load |
-| `meplot plot`        | this repo                                                                                         | names the values in dumps and logs; diffs two dumps                                           |
-| `storylet plotstate` | this repo                                                                                         | turns a simulated career into a patch for one game's save                                     |
-| me-gamedata-export   | `C:\dev\me-gamedata-export` (GPL-3.0; how to run it is in `docs/gamedata.md`)                     | exports a game's conditionals, transitions and call sites; `meplot uses` finds a logged node  |
+| Piece                     | Where                                                                                             | What it does                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tse-plot`                | the Trilogy Save Editor fork (`plot-cli/` in its `main`)                                          | dumps a save's plot tables to JSON; applies JSON plot values to a save                                                                                     |
+| PlotHarness ASI           | `C:\dev\me-plot-harness`, on GitHub as `joeedh/me-plot-harness` (its `README.md` has the details) | logs plot writes and plot activity while playing; console commands to get, set, dump and load                                                              |
+| `meplot plot`             | this repo                                                                                         | names the values in dumps and logs; diffs two dumps                                                                                                        |
+| `storylet plotstate`      | this repo                                                                                         | turns a simulated career into a patch for one game's save                                                                                                  |
+| me-gamedata-export        | `C:\dev\me-gamedata-export` (GPL-3.0; how to run it is in `docs/gamedata.md`)                     | exports a game's conditionals, transitions and call sites; `meplot uses` finds a logged node. Its mod builders are interim, until the editor replaces them |
+| level and storylet editor | `C:\dev\me-storylet-level-editor` (C++, MIT; planned, no code yet)                                | will own every mod write: conversations (unvoiced first), Kismet, transitions, TLK strings and packages (the user's decision, 2026-11-25)                  |
 
 They share two formats:
 

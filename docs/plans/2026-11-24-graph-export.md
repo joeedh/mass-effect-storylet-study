@@ -84,17 +84,25 @@ Make the storylet graph, not only change sets, compile back into each game's plo
   where and when the player reaches each unit (open questions).
 - **No text.** Units carry string ids only; nothing prints or commits game text.
 - **LE3 first,** then LE2 and LE1.
-- **Kismet edits move to the level tool later** (the user's decision, 2026-11-24): a C++
-  level analysis and editing tool, planned in `C:\dev\me-storylet-level-editor`
-  (`docs/plans/2026-11-24-level-tool-visit-slice.md`). Until it can make them, the C#/LEC
-  builder in me-gamedata-export makes every edit here.
+- **The editor writes mods** (the user's decisions, 2026-11-24 and 2026-11-25): the C++
+  level and storylet editor in `C:\dev\me-storylet-level-editor` owns every write to a
+  package. That covers Kismet edits, conversation authoring (its MVP is custom unvoiced
+  conversations), transitions, TLK strings and package building.
+    - me-gamedata-export keeps the reading side: the JSON export and the inspection
+      commands.
+    - Its builders (`add-conversation`, `write-transitions`, `override-transitions`,
+      `add-strings`, `add-emails`, `compile --write-cnd`) are interim. They stay in use
+      until the editor replaces them, and get no new features, such as an LE2 route.
+    - This plan stays in this repository. Its steps are this repository's TypeScript and
+      the exporter's reading side; the editor carries out step 1's and step 8's edits.
 
 ## Steps
 
 1. **Prove an edit to an existing node, in LE3.** Change one start entry's check to a
    mod-owned conditional, in an overridden `_LOC_INT` package, and play it. Nothing has
    overridden a LOC package yet: the Legion and Tali mods added conversations to the level
-   file, which needs no LOC file. Add the exporter command for this edit, checked as
+   file, which needs no LOC file. The proof doesn't need a command: make the edit by hand
+   in Legendary Explorer's dialogue editor. The command belongs to the editor, checked as
    `add-conversation` is: read back, and compared export by export with the original
    outside the edit.
 2. **Every way a conversation starts.** `src/meplot/graphs.ts` recognises only
@@ -148,8 +156,9 @@ Make the storylet graph, not only change sets, compile back into each game's plo
    disagreement is a content error to fix, or a simplification for `notes`.
 8. **Compile unit changes.** A change set's `sites:` edits a unit's check or transition. A
    single-site id goes through the existing routes; a shared id rewrites the site's
-   packages with step 1's command. Two edits to one package merge into one copy, including
-   the packages our mods already override (`BioD_Nor_405Engineering`, `BioD_Nor_204Gth`).
+   packages with step 1's command, in the editor. Two edits to one package merge into one
+   copy, including the packages our mods already override (`BioD_Nor_405Engineering`,
+   `BioD_Nor_204Gth`).
 9. **Compile story-layer changes through the mapping.** A storylet's changed `requires`
    becomes a gate at each mapped unit's entry point; a changed effect becomes a transition
    change. Refuse what the mapping can't carry, naming the units. Prove one in LE3 on a
@@ -225,6 +234,60 @@ from the exports with its own scripts. Findings and resolutions:
 13. **Housekeeping** (low). Resolved: step 10 added to the parent plan; edits merge with
     our own overriding mods (step 8); reach extends the existing reports (step 10).
 
+### Cross-plan review (2026-11-25)
+
+A second fresh-context reviewer read this plan with `2026-11-25-path-summaries.md`,
+`2026-11-24-storylet-system-review.md` and the editor's milestone 1 plan, against the
+user's goal: large narrative changes, such as Shepard indoctrinated by the Reapers at the
+start of ME2. Findings, and where each stands:
+
+- **Gaps against the goal:**
+    1. **Every route is LE3-first, but the example is ME2** (high). Checked:
+       `ConversationBuilder.cs` hard-codes LE3, and `mod_ids` has only `me3`. Open: an LE2
+       plan (level and LOC override proof, conversations, `mod_ids`, TLK strings), in the
+       editor for the package writes.
+    2. **Nothing carries mod state from ME2 to ME3** (high). LE3's import regions don't
+       copy every id. Open: prove one mod ME2 bool reaches LE3 before choosing LE2 mod
+       ids.
+    3. **The scene format is the MVP but scheduled late** (high). Open: move
+       multi-speaker, branching scenes with male and female text up to "Now" in the system
+       review.
+    4. **ME2's story layer is too coarse for companion reactions** (medium). Open:
+       generate ME2's Normandy units when a change needs them.
+    5. **Nothing checks the critical path** (medium). Open: a check that every
+       critical-path unit keeps a gate that can pass under an overlay.
+    6. **ME2's opening is voiced cinematics** (low). Open: the first beat is a new scene,
+       not an edit to the prologue.
+- **Ownership:**
+    1. **The editor's plan didn't match its MVP** (high). Resolved by the user: the editor
+       owns conversation authoring and every mod write (Decisions). Relayed to the
+       editor's session to update its plan.
+    2. **Two tools would write one package** (high). Resolved by the same decision: one
+       writer.
+    3. **The contract has no single owner** (medium). Open: document the edit request the
+       editor reads (today's `conversation-spec.json`) in `docs/gamedata.md`, versioned.
+    4. **Start kinds, plot streaming and gates are planned twice** (medium). Open: the
+       exporter emits start kinds and plot streaming (step 2); the editor verifies them;
+       gates stay in `gates.ts`.
+- **Where this plan lives** (the user's question): stays here, as above. Its outputs are
+  used here, and the editor's part is carrying out edits.
+- **Order:**
+    1. **Whole-graph coverage comes before the MVP** (high). Open: the reviewer's order is
+       the system review's steps 1 and 2, overlays, the scene format, the LE2 route and
+       the ME2-to-ME3 proof, step 1 here, the path-summary export and summariser, then
+       steps 4–10 as changes need them.
+    2. **The summariser needn't wait for this plan** (medium). Open: the user decided it
+       waits; the reviewer notes it needs only the bundle.
+- **Simpler alternatives:**
+    1. **Full mapping coverage isn't needed** (medium). Open: generate the game layer, but
+       map units as changes reach them, and report coverage without targeting it.
+    2. **The editor's milestone 1 rebuilds visit data the exporter could emit** (medium).
+       Relayed to the editor's session.
+    3. **Several edits will land in one ME2 level early** (low). Open: move step 8's
+       per-package merge up, with the LE2 route.
+    4. **The path-summary export is all at once** (low). Open: the first bundle needs only
+       conversations, strings, speakers and the wheel.
+
 ## Status
 
 - 2026-11-24: plan written and reviewed; the review's findings are folded in. Step 1 is
@@ -235,3 +298,6 @@ from the exports with its own scripts. Findings and resolutions:
 - 2026-11-25: `2026-11-25-path-summaries.md` adds text, speakers, the wheel, the journal
   and actors to the export (its step 1), sharing step 2's schema bump if they land close
   together. Its summariser is built after this plan.
+- 2026-11-25: the user decided the editor writes every mod, and that this plan stays here.
+  The cross-plan review is recorded under Review; its open items wait for the user's
+  answers on order and the summariser's timing.
