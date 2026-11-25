@@ -573,6 +573,14 @@ The User Agreement's "permitted by law" exception depends on where you live:
 
 ### Practical rules for this repository
 
+- **No permission is needed to use the games' data structures and logic** as Legendary
+  Explorer and the other community tools have reverse-engineered them: file formats,
+  package and Kismet structures, plot maps, conditional and transition semantics. That is
+  the user's decision (2026-11-24). It is the knowledge every LE mod is built on, and the
+  EU's Software Directive allows studying a program and interoperating with it (above). We
+  implement it in our own code. A tool's licence governs only copying or linking its code,
+  and this repository does neither with GPL code (`plans/2026-11-10-in-game-storylets.md`,
+  "Licensing").
 - Keep following `data-sources.md`: don't commit plot-database data or game files.
 - Any mod should be non-commercial and single-player, and should ship only its own
   packages and deltas.
