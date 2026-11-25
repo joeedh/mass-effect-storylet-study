@@ -8,6 +8,7 @@ import {
   pairedRuns,
   warmUp,
   withConditions,
+  withoutGameWrites,
 } from '../src/storylet/experiment.ts';
 import { contentFrom } from './helpers.ts';
 
@@ -32,6 +33,58 @@ const CONTENT = contentFrom(`
       requires: 'gate && !c'
       effects: ['c = true']
 `);
+
+// A new scene: `talk`'s choices set the mod's own bool, and `urge` also a game bool that
+// `bonus` reads.
+const SCENE = contentFrom(`
+  mod_ids:
+    me1: {state: [9000, 9099], cond: [9000, 9099], trans: [9000, 9099]}
+  game: me1
+  area: test
+  vars:
+    a: me1.bool.1
+    c: me1.bool.3
+    talked: me1.bool.9001
+  storylets:
+    - id: talk
+      trigger: auto
+      requires: '!talked'
+      choices:
+        - {id: urge, effects: ['talked = true', 'a = true']}
+        - {id: later, effects: ['talked = true']}
+    - id: bonus
+      requires: 'a && !c'
+      effects: ['c = true']
+`);
+
+describe('experiments with a new scene', () => {
+  test('the content loads', () => {
+    assert.deepEqual(SCENE.errors, []);
+  });
+
+  test('the base keeps the scene and drops only its writes to the game', () => {
+    const { content, dropped } = withoutGameWrites(SCENE, ['talk']);
+    assert.deepEqual(dropped, ['talk/urge: a = true']);
+    assert.deepEqual(
+      content.storylets.get('talk')!.choices.map((c) => c.effects.map((e) => e.src)),
+      [['talked = true'], ['talked = true']],
+    );
+    assert.equal(SCENE.storylets.get('talk')!.choices[0]!.effects.length, 2);
+  });
+
+  test("pairs take the same choices, and differ only where the scene's write matters", () => {
+    const base = new Engine(withoutGameWrites(SCENE, ['talk']).content);
+    const changed = new Engine(SCENE);
+    const pairs = pairedRuns(base, changed, (e) => e.initial(), 200, 0);
+    assert.ok(pairs.every((p) => [...p.base.chosen].join() === [...p.changed.chosen].join()));
+    const urged = pairs.filter((p) => p.base.chosen.has('talk/urge')).length;
+    assert.ok(urged > 50 && urged < 150, `urge in ${urged} of 200`);
+    const e = compare(base, changed, pairs, [['c', 'c']]);
+    assert.equal(e.differed, urged);
+    const yes = e.tables[0]!.rows.find((r) => r.value === 'true')!;
+    assert.deepEqual([yes.stats.lost, yes.stats.gained], [0, urged]);
+  });
+});
 
 describe('experiments', () => {
   const base = new Engine(CONTENT);

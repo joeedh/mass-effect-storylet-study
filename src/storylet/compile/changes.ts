@@ -454,6 +454,14 @@ export function writeModSources(
       write('conversation-spec.json', JSON.stringify(c.spec, null, 2) + '\n');
       const sp = c.spec;
       const sets = sp.replies.flatMap((r) => (r.sets === null ? [] : [r.sets]));
+      const from =
+        sp.beforeStart === true
+          ? `in front of the start of ${sp.startLike}`
+          : `from ${sp.after}'s ${sp.afterOutput} output`;
+      if (c.transitions.length > 0) {
+        const input = c.transitions.map((t) => ({ id: t.id, elements: t.elements }));
+        write('new-transitions-input.json', JSON.stringify(input, null, 2) + '\n');
+      }
       lines.push(
         '',
         `Conversation (${c.storylet}):`,
@@ -461,8 +469,12 @@ export function writeModSources(
         ...(c.silent === null
           ? []
           : [`  ${c.silent}: the paraphrase of Shepard's opening lines; keep it out of every TLK`]),
-        `  started in ${sp.level}, sequence ${sp.sequence}, from ${sp.after}'s ${sp.afterOutput} output when ${sp.conditional} (${c.condition}) holds`,
+        `  started in ${sp.level}, sequence ${sp.sequence}, ${from} when ${sp.conditional} (${c.condition}) holds`,
         `  sets ${sp.played} before it starts; its replies set ${sets.join(', ')}`,
+        ...c.transitions.map(
+          (t) =>
+            `  choice ${t.choice}'s reply runs the new transition ${t.id} (${t.elements.length} element${t.elements.length === 1 ? '' : 's'})`,
+        ),
         ...(sp.diagnostics === null
           ? []
           : [
@@ -470,9 +482,21 @@ export function writeModSources(
             ]),
         '',
         `Create the starter-kit mod with an Internal Name TLK ID above ${top} and below 134217724.`,
+        ...(c.transitions.length === 0
+          ? []
+          : [
+              'Give it the "Add PlotManager data" add-in: a startup package with the mod\'s own',
+              'transition map. The add-in writes an empty Conditionals .cnd, so copy ours in after it.',
+            ]),
         'Then add the strings to its TLKs, and build the level file into its CookedPCConsole:',
         `  GameDataExport add-strings <mod folder>\\${folder}\\CookedPCConsole tlk-strings.xml`,
         `  GameDataExport add-conversation <ME3 game dir> conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole`,
+        ...(c.transitions.length === 0
+          ? []
+          : [
+              'and write the new transitions into its startup package:',
+              `  GameDataExport write-transitions le3 <ME3 game dir> new-transitions-input.json <mod folder>\\${folder}\\CookedPCConsole\\Startup_${folder.slice(4)}_INT.pcc`,
+            ]),
         "The level file replaces the host's, so install only one mod that overrides it.",
       );
     }

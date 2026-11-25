@@ -234,3 +234,14 @@ game does it, and it's the thing not yet proved; Kismet stays the fallback.
 ## Status
 
 - 2026-11-24: planned and reviewed.
+- 2026-11-24: **steps 2-5 done** (step 1's host reads are folded into step 2's checks).
+    - Step 1: 250's Out (`Get_Entry_Node_0`) is the only link into 461, so 250 still runs
+      first and our check takes its place before 461. Stage: `copy` from 461 (Owner and
+      Node2 are Legion, Node1 a mark).
+    - me-gamedata-export `084be93`: `add-conversation` nodes run a transition
+      (`nStateTransition`, argument -1), and `beforeStart` splices in before a host start
+      and rejoins its Out. `talitalks`' level rebuilds byte-identical.
+    - This repo: a conversation's `transitions: {choice: id}` compiles that choice's
+      effects into a new transition (`new-transitions-input.json`); `host.before_start`;
+      `storylet experiment` keeps a change set's scenes in both contents and strips the
+      base's writes to game variables (`withoutGameWrites`). 11 new tests.

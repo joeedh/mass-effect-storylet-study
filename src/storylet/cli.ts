@@ -56,7 +56,14 @@ import { checkLifted } from './compile/lifted.ts';
 import { BASE_MAP, compileTransitions } from './compile/transitions.ts';
 import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
-import { compare, experimentReport, pairedRuns, warmUp, withConditions } from './experiment.ts';
+import {
+  compare,
+  experimentReport,
+  pairedRuns,
+  warmUp,
+  withConditions,
+  withoutGameWrites,
+} from './experiment.ts';
 import type { Policy, State } from './engine.ts';
 import { parse } from './expr.ts';
 import * as graph from './graph.ts';
@@ -575,7 +582,19 @@ function build(): Command {
           console.log(added.length === 0 ? 'no new validation errors' : 'new validation errors:');
           for (const e of added) console.log('ERROR   ' + e);
 
-          const base = new Engine(content);
+          // New scenes run in both contents; the base drops their writes to the game.
+          const scenes = [
+            ...changes.conversations.map((c) => c.storylet),
+            ...changes.emails.map((e) => e.storylet),
+          ];
+          const stripped = withoutGameWrites(content, scenes);
+          if (scenes.length > 0) {
+            console.log(
+              `the base runs ${scenes.join(', ')} without ${stripped.dropped.length === 0 ? 'any writes (none are to game variables)' : 'these writes:'}`,
+            );
+            for (const d of stripped.dropped) console.log(`  ${d}`);
+          }
+          const base = new Engine(stripped.content);
           const changed = new Engine(changedContent);
           const start = (e: Engine): State =>
             o.start === undefined ? e.initial() : e.fire(e.initial(), 'campaign.start', o.start);

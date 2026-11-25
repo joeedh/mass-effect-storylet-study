@@ -11,24 +11,32 @@
  *         strings: 61250010             # the first TLK id; the rest follow, in scene order,
  *                                       # then one no TLK holds (Shepard's lines' paraphrase)
  *         diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30007}   # optional
+ *         transitions: {home: 9000}     # optional: choices whose effects run a new transition
  *         host:                         # where it starts (paths under BioGame)
  *           level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
  *           template: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering_LOC_INT.pcc
  *           conversation: norhen_tali_relationship2_d_D.norhen_tali_relationship2_d_dlg
  *           sequence: Tali
- *           after: {conditional: 847, output: 'False'}
+ *           after: {conditional: 847, output: 'False'}   # or before_start: true
  *           start_like: norhen_tali_relationship2_d_dlg
  *           stage: copy                 # optional: copy (start_like's speakers, stage and
  *                                       # marks) or owner (only its owner)
  *
+ * - The start is spliced onto `after`'s output, or with `before_start` in front of
+ *   `start_like`'s start: every link into it goes to our check, and our start's Out and
+ *   Failed then lead where its Out leads, so the host's cleanup runs after ours.
  * - The storylet requires exactly one mod-owned condition: the check spliced onto the host's
  *   conditional output. It is compiled with the change set's conditions.
  * - The storylet's effects set exactly one mod-owned bool to true: the played bool, which
  *   the start sets before it starts the conversation. Each choice's effects set exactly one
- *   other mod-owned bool to true, which its reply's node sets.
+ *   other mod-owned bool to true, which its reply's node sets; or, for a choice named in
+ *   `transitions:`, they compile into a new transition with that id (in `mod_ids`' trans
+ *   range), which the reply's node runs. Each such effect sets a plot variable to a
+ *   constant or adds one to it, in the forms a transition change takes.
  * - Diagnostics are bools the start's Out, Failed and PreLoad Done outputs set, so a plot
  *   log shows how far it got; and, with `nodes`, one bool per line that sets none (each
- *   entry, then each of Shepard's opening lines), from that id, so the log times every line.
+ *   entry, then each of Shepard's opening lines, then each reply that runs a transition),
+ *   from that id, so the log times every line.
  *   They must be mod-owned and bound to no variable.
  * - The structure is BioWare's, as the 7b probes found it: the owner's lines are entries,
  *   unskippable because they have no VO (an unvoiced skippable line waits to be skipped). A
@@ -38,18 +46,24 @@
  *   carries the wheel, and each reply leads to an answer entry with no replies, which ends
  *   the conversation. A line lasts its InterpData, which is set from its length.
  */
+import type { TransitionElement } from '../../meplot/gamedata.ts';
 import type { Content, ConversationScene } from '../model.ts';
 import { isModRef } from '../modids.ts';
+import { elementFor, parseTransitionEffect } from './transitions.ts';
 import { CompileError } from './tree.ts';
 
-/** Where a conversation starts: a host level, and the check its start is spliced onto. */
+/**
+ * Where a conversation starts: a host level, and the check its start is spliced onto
+ * (`after` and `output`), or the host start it goes in front of (`beforeStart`).
+ */
 export interface ConversationHost {
   readonly level: string;
   readonly template: string;
   readonly conversation: string;
   readonly sequence: string;
-  readonly after: number;
-  readonly output: string;
+  readonly after: number | null;
+  readonly output: string | null;
+  readonly beforeStart: boolean;
   readonly startLike: string;
   readonly stage: 'copy' | 'owner';
 }
@@ -63,8 +77,10 @@ export interface ConversationSpec {
   readonly name: string;
   readonly resRefId: number;
   readonly sequence: string;
-  readonly after: number;
-  readonly afterOutput: string;
+  readonly after: number | null;
+  readonly afterOutput: string | null;
+  /** Present, and true, when the start goes in front of `startLike`'s. */
+  readonly beforeStart?: true;
   readonly startLike: string;
   readonly stage: 'copy' | 'owner';
   readonly conditional: number;
@@ -93,7 +109,16 @@ export interface ConversationSpec {
     readonly entries: readonly number[];
     readonly seconds: number;
     readonly sets: number | null;
+    /** A transition the reply's node runs; absent if none. */
+    readonly transition?: number;
   }[];
+}
+
+/** A new transition a choice's effects compile into, for `write-transitions`. */
+export interface NewTransition {
+  readonly id: number;
+  readonly choice: string;
+  readonly elements: readonly TransitionElement[];
 }
 
 export interface ConversationChange {
@@ -103,6 +128,7 @@ export interface ConversationChange {
   readonly strings: readonly { readonly id: number; readonly text: string }[];
   /** The paraphrase of Shepard's opening lines: an id no TLK may hold. */
   readonly silent: number | null;
+  readonly transitions: readonly NewTransition[];
   readonly spec: ConversationSpec;
 }
 
@@ -158,28 +184,92 @@ function modBoolSet(
   return Number(v.ref.split('.')[2]);
 }
 
+/** `transitions:`: the choices whose effects compile into a new transition, by id. */
+function transitionsOf(
+  raw: unknown,
+  choices: readonly { readonly id: string }[],
+  content: Content,
+  at: string,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  if (raw === undefined) return out;
+  if (!isMap(raw)) throw new CompileError(`${at}: transitions must map choice ids to ids`);
+  for (const [choice, id] of Object.entries(raw)) {
+    if (!choices.some((c) => c.id === choice)) {
+      throw new CompileError(`${at}: transitions: no choice ${choice}`);
+    }
+    if (typeof id !== 'number' || !Number.isInteger(id) || !isModRef(content, `me3.trans.${id}`)) {
+      throw new CompileError(
+        `${at}: transitions: ${choice}'s id must be in me3's mod_ids trans range`,
+      );
+    }
+    if ([...out.values()].includes(id)) {
+      throw new CompileError(`${at}: transitions: ${id} is given twice`);
+    }
+    out.set(choice, id);
+  }
+  return out;
+}
+
+/** A content effect as a transition element: its target must be bound to an me3 plot ref. */
+function elementOf(
+  content: Content,
+  e: { readonly target: string; readonly op: string; readonly src: string },
+  at: string,
+): TransitionElement {
+  const ref = content.vars.get(e.target)?.ref;
+  if (ref === undefined || !/^me3\.(bool|int|float)\.\d+$/.test(ref)) {
+    throw new CompileError(`${at}: ${e.src}: a transition can only write me3 plot variables`);
+  }
+  const rhs = e.src.slice(e.src.indexOf(e.op) + e.op.length).trim();
+  return elementFor(parseTransitionEffect(`${ref} ${e.op} ${rhs}`, 'me3', at), undefined);
+}
+
 function hostOf(raw: unknown, at: string): ConversationHost {
   if (!isMap(raw)) throw new CompileError(`${at}: host must be a mapping`);
   keysOnly(
     raw,
-    ['level', 'template', 'conversation', 'sequence', 'after', 'start_like', 'stage'],
+    [
+      'level',
+      'template',
+      'conversation',
+      'sequence',
+      'after',
+      'before_start',
+      'start_like',
+      'stage',
+    ],
     `${at}: host`,
   );
   const stage = raw['stage'] ?? 'copy';
   if (stage !== 'copy' && stage !== 'owner') {
     throw new CompileError(`${at}: host stage must be copy or owner`);
   }
+  const beforeStart = raw['before_start'] ?? false;
+  if (typeof beforeStart !== 'boolean') {
+    throw new CompileError(`${at}: host before_start must be true or false`);
+  }
   const after = raw['after'];
-  if (!isMap(after)) throw new CompileError(`${at}: host after must be {conditional, output}`);
-  keysOnly(after, ['conditional', 'output'], `${at}: host after`);
+  if (beforeStart === (after !== undefined)) {
+    throw new CompileError(`${at}: host needs either after or before_start: true`);
+  }
+  let spliced: { after: number | null; output: string | null } = { after: null, output: null };
+  if (!beforeStart) {
+    if (!isMap(after)) throw new CompileError(`${at}: host after must be {conditional, output}`);
+    keysOnly(after, ['conditional', 'output'], `${at}: host after`);
+    spliced = {
+      after : intOf(after, 'conditional', `${at}: host after`),
+      output: strOf(after, 'output', `${at}: host after`),
+    };
+  }
   return {
     level       : strOf(raw, 'level', `${at}: host`),
     template    : strOf(raw, 'template', `${at}: host`),
     conversation: strOf(raw, 'conversation', `${at}: host`),
     sequence    : strOf(raw, 'sequence', `${at}: host`),
-    after       : intOf(after, 'conditional', `${at}: host after`),
-    output      : strOf(after, 'output', `${at}: host after`),
-    startLike   : strOf(raw, 'start_like', `${at}: host`),
+    ...spliced,
+    beforeStart,
+    startLike: strOf(raw, 'start_like', `${at}: host`),
     stage,
   };
 }
@@ -216,7 +306,11 @@ export function loadConversations(
         `${at}: must be a mapping {package, res_ref, node_ids, strings, host}`,
       );
     }
-    keysOnly(spec, ['package', 'res_ref', 'node_ids', 'strings', 'diagnostics', 'host'], at);
+    keysOnly(
+      spec,
+      ['package', 'res_ref', 'node_ids', 'strings', 'diagnostics', 'transitions', 'host'],
+      at,
+    );
     const scene = st.scene.conversation;
 
     const pkg = strOf(spec, 'package', at);
@@ -238,15 +332,36 @@ export function loadConversations(
         `${at}: a conversation's storylet must set exactly one mod-owned bool to true, its played bool`,
       );
     }
+    const transitionIds = transitionsOf(spec['transitions'], st.choices, content, at);
     const sets = new Map<string, number>();
+    const transitions: NewTransition[] = [];
+    const taken = new Set([played]);
     for (const c of st.choices) {
+      const id = transitionIds.get(c.id);
+      if (id !== undefined) {
+        const elements = c.effects.map((e) => elementOf(content, e, `${at}: choice ${c.id}`));
+        for (const el of elements) {
+          if (el.type !== 'bool' || el.value !== true || typeof el.id !== 'number') continue;
+          if (taken.has(el.id)) {
+            throw new CompileError(
+              `${at}: choice ${c.id} sets bool ${el.id}, which another node sets`,
+            );
+          }
+          taken.add(el.id);
+        }
+        transitions.push({ id, choice: c.id, elements });
+        continue;
+      }
       const b = modBoolSet(content, c.effects);
       if (b === null) {
-        throw new CompileError(`${at}: choice ${c.id} must set exactly one mod-owned bool to true`);
+        throw new CompileError(
+          `${at}: choice ${c.id} must set exactly one mod-owned bool to true, or be given a transition`,
+        );
       }
-      if (b === played || [...sets.values()].includes(b)) {
+      if (taken.has(b)) {
         throw new CompileError(`${at}: choice ${c.id} sets bool ${b}, which another node sets`);
       }
+      taken.add(b);
       sets.set(c.id, b);
     }
 
@@ -265,18 +380,13 @@ export function loadConversations(
         nodeSets = intOf(d, 'nodes', `${at}: diagnostics`);
         // Every entry and Shepard's opening lines: the owner's lines, the answers, Shepard's.
         const owners = scene.lines.filter((l) => l.speaker === 'owner').length;
-        const count = owners + scene.replies.length + (owners - 1);
+        const count = owners + scene.replies.length + (owners - 1) + transitions.length;
         ids.push(...Array.from({ length: count }, (_, i) => nodeSets! + i));
       }
       const bound = new Set([...content.vars.values()].map((v) => v.ref));
       for (const id of ids) {
         const ref = `me3.bool.${id}`;
-        if (
-          !isModRef(content, ref) ||
-          bound.has(ref) ||
-          id === played ||
-          [...sets.values()].includes(id)
-        ) {
+        if (!isModRef(content, ref) || bound.has(ref) || taken.has(id)) {
           throw new CompileError(
             `${at}: diagnostic bool ${id} must be mod-owned and otherwise unused`,
           );
@@ -304,7 +414,8 @@ export function loadConversations(
       condition: cond.name,
       strings,
       silent,
-      spec: buildSpec(scene, strings, silent, sets, {
+      transitions,
+      spec: buildSpec(scene, strings, silent, sets, transitionIds, {
         host,
         pkg,
         resRefId   : intOf(spec, 'res_ref', at),
@@ -331,6 +442,7 @@ function buildSpec(
   strings: readonly { id: number; text: string }[],
   silent: number | null,
   sets: ReadonlyMap<string, number>,
+  transitions: ReadonlyMap<string, number>,
   o: {
     host: ConversationHost;
     pkg: string;
@@ -380,13 +492,15 @@ function buildSpec(
   scene.replies.forEach((r, j) => {
     const line = str(n + 3 * j + 1);
     const answer = str(n + 3 * j + 2);
+    const transition = transitions.get(r.choice);
     replies.push({
       id     : replyId(k - 1 + j),
       text   : line.id,
       type   : 'REPLY_STANDARD',
       entries: [k + j],
       seconds: lineSeconds(line.text),
-      sets   : sets.get(r.choice)!,
+      sets   : sets.get(r.choice) ?? null,
+      ...(transition === undefined ? {} : { transition }),
     });
     entries.push({
       id       : entryId(k + j),
@@ -402,6 +516,11 @@ function buildSpec(
     let next = o.nodeSets;
     entries.forEach((e, i) => (entries[i] = { ...e, sets: next++ }));
     shepard.forEach((_, i) => (replies[i] = { ...replies[i]!, sets: next++ }));
+    // A reply that runs a transition sets no bool of its own: a diagnostic one tells
+    // "played, but the transition didn't run" from "never played".
+    replies.forEach((r, i) => {
+      if (r.transition !== undefined) replies[i] = { ...r, sets: next++ };
+    });
   }
 
   return {
@@ -414,11 +533,12 @@ function buildSpec(
     sequence            : o.host.sequence,
     after               : o.host.after,
     afterOutput         : o.host.output,
-    startLike           : o.host.startLike,
-    stage               : o.host.stage,
-    conditional         : o.conditional,
-    played              : o.played,
-    diagnostics         : o.diagnostics,
+    ...(o.host.beforeStart ? { beforeStart: true as const } : {}),
+    startLike  : o.host.startLike,
+    stage      : o.host.stage,
+    conditional: o.conditional,
+    played     : o.played,
+    diagnostics: o.diagnostics,
     entries,
     replies,
   };

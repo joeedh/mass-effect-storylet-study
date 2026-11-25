@@ -11,12 +11,19 @@
  * and both contents then use those counts' weights unchanged, so they are sampled alike. A
  * uniform policy is the alternative; it seldom reaches outcomes that need many choices to
  * line up, such as peace on Rannoch.
+ *
+ * A change set's new scenes (`conversations:`, `emails:`) are in the content already. Both
+ * contents keep them, so every run is offered the same options and pairs stay together.
+ * The base drops their writes to variables the mod doesn't own (`withoutGameWrites`): what
+ * is measured is what the scenes' writes to the game change.
  */
 import { Engine, coverage } from './engine.ts';
 import type { Option, Policy, State } from './engine.ts';
 import { parse } from './expr.ts';
-import type { Content } from './model.ts';
+import type { Effect } from './expr.ts';
+import type { Content, Storylet } from './model.ts';
 import { makeCondition } from './model.ts';
+import { isModRef } from './modids.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 import { PyRandom } from './pyrandom.ts';
@@ -37,6 +44,45 @@ export function withConditions(content: Content, changes: readonly ConditionChan
     out.conditions.set(c.name, makeCondition({ ...decl, code: parse(c.code) }));
   }
   return out;
+}
+
+/**
+ * A copy of the content in which the storylets `ids` keep only their writes to mod-owned
+ * variables, in their effects, choices and outcomes. Returns the copy and the effects
+ * dropped, as `storylet: effect` lines.
+ */
+export function withoutGameWrites(
+  content: Content,
+  ids: readonly string[],
+): { content: Content; dropped: string[] } {
+  const out = content.filtered(() => true);
+  const dropped: string[] = [];
+  for (const id of ids) {
+    const st = out.storylets.get(id);
+    if (st === undefined) throw new Error(`unknown storylet ${id}`);
+    const keep = (where: string, effects: readonly Effect[]): Effect[] =>
+      effects.filter((e) => {
+        const ref = content.vars.get(e.target)?.ref;
+        const mod = ref !== undefined && isModRef(content, ref);
+        if (!mod) dropped.push(`${where}: ${e.src}`);
+        return mod;
+      });
+    const own = st.effects.length - st.traitEffects;
+    const effects = keep(id, st.effects.slice(0, own));
+    const traits = keep(id, st.effects.slice(own));
+    const copy: Storylet = {
+      ...st,
+      effects     : [...effects, ...traits],
+      traitEffects: traits.length,
+      choices     : st.choices.map((c) => ({ ...c, effects: keep(`${id}/${c.id}`, c.effects) })),
+      outcomes: st.outcomes.map((o, i) => ({
+        ...o,
+        effects: keep(`${id} outcome ${i + 1}`, o.effects),
+      })),
+    };
+    out.storylets.set(id, copy);
+  }
+  return { content: out, dropped };
 }
 
 /** One run's end state and what fired in it. */

@@ -314,6 +314,8 @@ describe('conversations', () => {
       me3.t.yes: {ref: me3.bool.30001, doc: yes}
       me3.t.no: {ref: me3.bool.30002, doc: no}
       me3.t.count: {ref: me3.int.30010, doc: a count}
+      me3.t.score: {ref: me3.int.10212, doc: a game score}
+      story.t_story: {type: bool, doc: a story variable}
     conditions:
       me3.t.time: {ref: me3.cond.7001, code: 'me3.bool.2 == true && me3.bool.30003 == false'}
       me3.t.game: {ref: me3.cond.216, code: 'me3.bool.3 == true'}
@@ -361,6 +363,37 @@ describe('conversations', () => {
       - id: me3.t.email
         requires: 'me3.t.time'
         scene: {email: {title: T, body: B}}
+      - id: me3.t.urge
+        requires: 'me3.t.time'
+        effects: ['me3.t.played = true']
+        choices:
+          - {id: urge, effects: ['me3.t.yes = true', 'me3.t.score += 1']}
+          - {id: later, effects: ['me3.t.no = true']}
+        scene:
+          conversation:
+            with: legion
+            lines: [{legion: One.}]
+            replies:
+              urge: {wheel: agree, paraphrase: P1, line: L1, answer: A1}
+              later: {wheel: disagree, paraphrase: P2, line: L2, answer: A2}
+      - id: me3.t.urge_story
+        requires: 'me3.t.time'
+        effects: ['me3.t.played = true']
+        choices: [{id: story, effects: ['story.t_story = true']}]
+        scene:
+          conversation:
+            with: legion
+            lines: [{legion: One.}]
+            replies: {story: {wheel: agree, paraphrase: P, line: L, answer: A}}
+      - id: me3.t.urge_copy
+        requires: 'me3.t.time'
+        effects: ['me3.t.played = true']
+        choices: [{id: copy, effects: ['me3.t.count = me3.t.score']}]
+        scene:
+          conversation:
+            with: legion
+            lines: [{legion: One.}]
+            replies: {copy: {wheel: agree, paraphrase: P, line: L, answer: A}}
   `);
   const HOST = `
     host:
@@ -502,6 +535,101 @@ describe('conversations', () => {
     assert.throws(
       () => loadChangeSet(talk('me3.t.talk', d.replace('30020', '30001')), TALK),
       /diagnostic bool 30001 must be mod-owned and otherwise unused/,
+    );
+  });
+
+  test("a choice given a transition compiles its effects into one, run by its reply's node", () => {
+    const c = loadChangeSet(talk('me3.t.urge', '    transitions: {urge: 7000}\n'), TALK);
+    const [conv] = c.conversations;
+    assert.deepEqual(conv!.transitions, [
+      {
+        id      : 7000,
+        choice  : 'urge',
+        elements: [
+          { type: 'bool', id: 30001, value: true, useParam: false },
+          { type: 'int', id: 10212, value: 1, useParam: false, increment: true },
+        ],
+      },
+    ]);
+    // The reply that runs the transition sets no bool through Kismet.
+    assert.deepEqual(
+      conv!.spec.replies.map((r) => [r.sets, r.transition]),
+      [
+        [null, 7000],
+        [30002, undefined],
+      ],
+    );
+    // With nodes: the three entries, then the reply that runs the transition.
+    const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
+    const diag = loadChangeSet(talk('me3.t.urge', '    transitions: {urge: 7000}\n' + d), TALK);
+    assert.deepEqual(
+      diag.conversations[0]!.spec.replies.map((r) => r.sets),
+      [30023, 30002],
+    );
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'urge-mod-'));
+    const files = writeModSources(c, compileChangeSet(c, TALK, PLOT, LE3), dir);
+    assert.ok(files.includes('new-transitions-input.json'));
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(dir, 'new-transitions-input.json'), 'utf8')),
+      [{ id: 7000, elements: conv!.transitions[0]!.elements }],
+    );
+    assert.match(
+      fs.readFileSync(path.join(dir, 'README.txt'), 'utf8'),
+      /choice urge's reply runs the new transition 7000[^]*Add PlotManager data[^]*write-transitions le3/,
+    );
+  });
+
+  const refusedTransitions: [string, string, string, RegExp][] = [
+    ['an id outside the trans range', 'me3.t.urge', '{urge: 9000}', /mod_ids trans range/],
+    ['an unknown choice', 'me3.t.urge', '{nope: 7000}', /no choice nope/],
+    ['an id given twice', 'me3.t.urge', '{urge: 7000, later: 7000}', /7000 is given twice/],
+    [
+      'a story variable',
+      'me3.t.urge_story',
+      '{story: 7000}',
+      /story.t_story = true: a transition can only write me3 plot variables/,
+    ],
+    [
+      'a value read from a variable',
+      'me3.t.urge_copy',
+      '{copy: 7000}',
+      /the value must be a constant or argument/,
+    ],
+  ];
+  for (const [what, sid, transitions, msg] of refusedTransitions) {
+    test(`refuses a transition with ${what}`, () => {
+      assert.throws(
+        () => loadChangeSet(talk(sid, `    transitions: ${transitions}\n`), TALK),
+        (e: unknown) => e instanceof CompileError && msg.test(e.message),
+      );
+    });
+  }
+
+  test('a choice with no transition must still set one mod bool', () => {
+    assert.throws(
+      () => loadChangeSet(talk('me3.t.urge'), TALK),
+      /choice urge must set exactly one mod-owned bool to true, or be given a transition/,
+    );
+  });
+
+  test('splices the start in before the host start with before_start', () => {
+    const before = (y: string): string =>
+      y.replace("after: {conditional: 847, output: 'False'}", 'before_start: true');
+    const sp = loadChangeSet(talk('me3.t.talk', '', before), TALK).conversations[0]!.spec;
+    assert.equal(sp.beforeStart, true);
+    assert.equal(sp.after, null);
+    assert.equal(sp.afterOutput, null);
+    assert.equal(loadChangeSet(talk(), TALK).conversations[0]!.spec.beforeStart, undefined);
+    assert.throws(
+      () =>
+        loadChangeSet(
+          talk('me3.t.talk', '', (y) =>
+            y.replace('start_like:', 'before_start: true\n      start_like:'),
+          ),
+          TALK,
+        ),
+      /either after or before_start/,
     );
   });
 

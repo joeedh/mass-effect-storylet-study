@@ -96,7 +96,7 @@ export function parseTransitionChanges(raw: unknown, where: string): TransitionC
   return out;
 }
 
-function parseTransitionEffect(src: string, prefix: string, at: string): TransitionEffect {
+export function parseTransitionEffect(src: string, prefix: string, at: string): TransitionEffect {
   let e;
   try {
     e = parseEffect(src);
@@ -184,7 +184,11 @@ function impliedTargets(elements: readonly TransitionElement[]): Set<string> {
   return out;
 }
 
-function elementFor(e: TransitionEffect, game: TransitionElement | undefined): TransitionElement {
+/** The element for an effect; `game` is the game's element it replaces, if any. */
+export function elementFor(
+  e: TransitionEffect,
+  game: TransitionElement | undefined,
+): TransitionElement {
   if (game?.type === 'substate') {
     return { ...game, value: e.value, useParam: false };
   }
