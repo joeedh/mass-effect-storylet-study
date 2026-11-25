@@ -40,6 +40,13 @@ much of its original game's structure. A mod changes some of these:
 
 ## How changes reach the game
 
+**Other mods aren't a constraint** (the user's call, 2026-11-24). This project's mods
+rewrite the plot, so other content mods will likely break alongside them anyway. Shipping
+a whole package, such as LE3's `SFXGameInfoSP_SF.pcc` for transition changes or a level
+file, and re-pointing vanilla callers to new ids are fine. Where this doc lists a conflict
+with other mods as a cost, that cost doesn't apply here. Installs should still be clean
+and easy to undo, for testing.
+
 ### DLC mods
 
 The preferred form. The mod is a folder such as `DLC_MOD_Something/`, shaped like official
