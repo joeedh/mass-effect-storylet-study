@@ -281,3 +281,18 @@ game does it, and it's the thing not yet proved; Kismet stays the fallback.
     - Installed through Mod Manager. The level file, startup package and `.cnd` hash as
       built and are in the DLC's TOC; `config` shows the startup entries. 9a's mod was
       removed first (its folder deleted; it stays in the library).
+- 2026-11-24: **step 9 part 1 done: a conversation ran a mod-map transition.** From
+  `Save_0032`, PlotHarness marks `before-legion` and `after-legion` (launch 28):
+    - before: 10172 13, 10173 0, 10176 25, 10212 0, 198 false, 1499 true, 22098 false.
+      Bools from 30000 were past the end of the bool table (25120), as before 7b's first
+      write;
+    - the use ran `Get_Entry_Node_0` (10209 → 3), then our check: 30012 (played) at 109.66
+      s, and each line's diagnostic bool in order: 30018 (Legion), 30022 (Shepard), 30019
+      (the wheel entry), 30023 ("prepare"'s reply, at 133.35 s);
+    - at 140.08 s, as the answer entry started: 30013 true and **10212 0 → 1**, transition
+      9000's two writes, with the answer's 30020 in the same tick. So a node's own
+      transition runs when the node ends and the next begins, not when it starts;
+    - at 145.63 s our start's Out (30015), then 10209 3 → 0: Legion's own cleanup
+      (`SeqAct_SetInt_1`) ran after our conversation, as `before_start` wires it.
+    - PlotHarness gave no cause for 30013 and 10212, as expected for a conversation's
+      transition.
