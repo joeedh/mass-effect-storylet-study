@@ -1,0 +1,23 @@
+# Step 9b (docs/plans/2026-11-24-legion-scene-transition.md): before Rannoch, Legion's
+# ceasefire conversation, a scene the game never had. Its start is a mod-owned conditional
+# (me3.cond.9002) checked in Legion's room in front of the start of Legion's own
+# conversation. "prepare" runs a new transition, me3.trans.9000, from the mod's own map,
+# which adds 1 to Rannoch's peace score. The text is in content/me3/scenes.yaml.
+conversations:
+  me3.scenes.legion_ceasefire:
+    package: legionceasefire_D
+    res_ref: 90012
+    node_ids: 9001300
+    strings: 61250020
+    transitions: { prepare: 9000 }
+    # The start's outputs, then one bool per line without its own (30018-30023), so the
+    # plot log shows how far a run got; the last is on "prepare"'s reply, so a played reply
+    # whose transition didn't run shows as that bool without 30013.
+    diagnostics: { out: 30015, failed: 30016, preload_done: 30017, nodes: 30018 }
+    host:
+      level: DLC/DLC_METR_Patch01/CookedPCConsole/BioD_Nor_204Gth.pcc
+      template: DLC/DLC_METR_Patch01/CookedPCConsole/BioD_Nor_204Gth_LOC_INT.pcc
+      conversation: norgth_legion_d_D.norgth_legion_d_dlg
+      sequence: Legion
+      before_start: true
+      start_like: norgth_legion_d_dlg

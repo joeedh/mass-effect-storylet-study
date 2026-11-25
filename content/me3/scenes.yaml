@@ -23,6 +23,20 @@ vars:
     ref: me3.bool.30002
     doc: In Tali's post-peace conversation, Shepard reminded her the war isn't over.
 
+  me3.mod.legion_talk_played:
+    ref: me3.bool.30012
+    doc: >-
+      Legion's ceasefire conversation has started. Set by the Kismet branch that starts it,
+      before it starts.
+  me3.mod.legion_talk_prepare:
+    ref: me3.bool.30013
+    doc: >-
+      In Legion's ceasefire conversation, Shepard asked Legion to prepare the geth for a
+      ceasefire. Set by transition 9000, with the peace score.
+  me3.mod.legion_talk_later:
+    ref: me3.bool.30014
+    doc: In Legion's ceasefire conversation, Shepard put the question off.
+
 conditions:
   me3.mod.time_for_tali_mail:
     ref: me3.cond.9000
@@ -43,6 +57,18 @@ conditions:
       Tali is an admiral (216's terms, inline), Rannoch ended in peace, she has had her
       post-Rannoch scene (Had_R2) and is in the party, and our conversation hasn't played.
       Checked on conditional 847's false output in her engineering Kismet, so R2 comes first.
+
+  me3.mod.time_for_legion_talk:
+    ref: me3.cond.9002
+    code: >-
+      me3.int.10172 != 0 && me3.int.10173 == 0 && me2.bool.198 == false && me2.bool.1499 == true
+      && me3.bool.22098 == false && me3.bool.30012 == false
+    doc: >-
+      Legion is aboard (the Geth Dreadnought done, Rannoch not), ME2's Legion survived and
+      was loyal, Shepard hasn't finished Legion's own talk
+      (Finished_legion_investigate_on_action_mode, 22098, which that talk sets; after it, a
+      use plays only an ambient line), and our conversation hasn't played. Checked in
+      Legion's room in front of the start of Legion's own conversation.
 
 storylets:
   - id: me3.scenes.tali_writes
@@ -123,3 +149,54 @@ storylets:
       output in Tali's engineering level starts it when me3.cond.9001 holds, after setting
       the played bool, so the storylet's effect mirrors that write. Each wheel choice's
       node sets its bool, which the choice's effect mirrors.
+
+  - id: me3.scenes.legion_ceasefire
+    title: Legion on a ceasefire
+    trigger: player
+    requires: 'me3.mod.time_for_legion_talk'
+    effects: ['me3.mod.legion_talk_played = true']
+    summary: >-
+      Before Rannoch, Shepard asks Legion whether the geth would accept a ceasefire if the
+      quarians offered one, and either asks Legion to prepare them or puts it off.
+    choices:
+      - id: prepare
+        label: Ask Legion to prepare the geth for a ceasefire
+        effects: ['me3.mod.legion_talk_prepare = true', 'me3.rannoch.peace_chance += 1']
+      - id: later
+        label: Put it off until Rannoch
+        effects: ['me3.mod.legion_talk_later = true']
+    scene:
+      conversation:
+        with: legion
+        lines:
+          - legion: >-
+              Shepard. The quarian fleet is moving on Rannoch. Our consensus cannot agree
+              on how this ends.
+          - shepard: If the admirals offered a ceasefire, would the geth accept it?
+          - legion: >-
+              Some of our programs would accept. Others calculate that the creators will not
+              stop until we are gone. A ceasefire needs preparation, or it will not hold.
+        replies:
+          prepare:
+            wheel: agree
+            paraphrase: Prepare them for it.
+            line: >-
+              Then start preparing. If I get the admirals to talk, I want the geth ready to
+              answer.
+            answer: Understood. We will share this with the consensus. Some will listen.
+          later:
+            wheel: disagree
+            paraphrase: Not yet.
+            line: We're not there yet. Let's get through Rannoch first.
+            answer: Acknowledged. We will wait.
+    notes: >-
+      New content, not BioWare's (step 9b, docs/plans/2026-11-24-legion-scene-transition.md).
+      Unvoiced; the lines are the mod's own TLK strings. In Legion's room on deck 2, a
+      Kismet check of me3.cond.9002 goes in front of the start of Legion's own conversation;
+      when it holds, it sets the played bool, which the storylet's effect mirrors, and starts
+      this one. "prepare" runs a new transition, me3.trans.9000, from the mod's own map: it
+      sets its bool and adds 1 to Rannoch's peace score, Peace_Chance_Score
+      (me3.int.10212). Nothing resets that score before Rannoch's final conversation adds
+      its sources to it, and the model's me3.rannoch.reaper adds them with +=, so the point
+      carries. The model doesn't track 22098, which Legion's own talk sets; in the game, the
+      scene is offered only before that talk.

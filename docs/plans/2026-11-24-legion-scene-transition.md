@@ -245,3 +245,22 @@ game does it, and it's the thing not yet proved; Kismet stays the fallback.
       effects into a new transition (`new-transitions-input.json`); `host.before_start`;
       `storylet experiment` keeps a change set's scenes in both contents and strips the
       base's writes to game variables (`withoutGameWrites`). 11 new tests.
+- 2026-11-24: **steps 6-7 done.**
+    - Content: `me3.scenes.legion_ceasefire` and `me3.mod.time_for_legion_talk`
+      (`me3.cond.9002`) in `content/me3/scenes.yaml`; the change set is
+      `changes/legion-ceasefire.yaml`. Validate: 0 errors. Two warnings are new: 22098 is
+      read and never written (the model has no Legion talk to set it, as the notes say),
+      and Thane's ME2 romance went unchosen in 300 runs once the seeds moved.
+    - Compiled: transition 9000 is two elements (30013 = true, 10212 += 1); "prepare"'s
+      reply (9001402) runs it and sets diagnostic bool 30023. Strings 61250020-61250028,
+      with 61250029 as the silent paraphrase. Diagnostics 30015-30023.
+    - **Prediction** (`--start me2 --runs 2000`): "prepare" is chosen in 196 runs (9.8%).
+      Peace rises from 8.8% to 10.8% (+2.1 points, 95% 1.4 to 2.7): 41 runs gain it and
+      none lose it. Tali's email and post-peace conversation follow in 40 and 33 of them.
+    - **Within the target population** (peace possible, sources totalling 4 in the base):
+      96 runs. 50 chose "prepare"; 41 of those reached peace, from none in the base. The
+      other 9 failed the model's persuasion check. The quarians survive in 41 more runs,
+      and the geth in 8 more (runs whose last choice moved once the peace option was
+      offered).
+    - **In game, on `Save_0032`:** choosing "prepare" sets 30023, 30013 and 10212 0 → 1;
+      after Rannoch's final conversation 10212 is 7.
