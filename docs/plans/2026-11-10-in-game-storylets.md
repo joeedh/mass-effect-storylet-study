@@ -404,3 +404,6 @@ them.
   conditional 157 alone changed, a genuine LE3 save that skipped GthLeg got the peace
   score the model predicted (6) and the peace options; the user chose peace. The loop now
   runs end to end: change, `storylet experiment`, the reach, compile, play.
+- 2026-11-24: step 9's second experiment planned and reviewed:
+  `2026-11-24-legion-scene-transition.md`. A new Legion scene before Rannoch whose choice
+  runs a transition of our own, adding 1 to the peace score the game reads later.
