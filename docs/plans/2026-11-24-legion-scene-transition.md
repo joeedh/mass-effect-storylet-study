@@ -264,3 +264,20 @@ game does it, and it's the thing not yet proved; Kismet stays the fallback.
       offered).
     - **In game, on `Save_0032`:** choosing "prepare" sets 30023, 30013 and 10212 0 → 1;
       after Rannoch's final conversation 10212 is 7.
+- 2026-11-24: **step 8 done: the mod is installed.**
+    - `DLC_MOD_legionceasefire`: mount priority 4640, Internal Name TLK id 61250400,
+      `LoadsInSingleplayer`, made with Mod Manager's generator and its "Add PlotManager
+      data" add-in, run without the GUI (`GeneratePlotData` needs only the game type for
+      LE3). Its Coalesced registers `Startup_MOD_legionceasefire` and
+      `PlotManagerAutoDLC_MOD_legionceasefire` exactly as `DLC_MOD_StoryletProof`'s did.
+      In Mod Manager's library as `legionceasefire`.
+    - `ConditionalsDLC_MOD_legionceasefire.cnd` (cond 9002) was copied in after the
+      add-in's empty one. `write-transitions` wrote 9000 (2 elements, a new id) into the
+      startup package.
+    - `add-conversation`: Legion's `Get_Entry_Node_0` now leads to our check; false goes
+      on to Legion's own start; our Out and Failed go to `SeqAct_SetInt_1`, as Legion's
+      start's Out does. 80 exports added; only `Legion`, `Get_Entry_Node_0` and the shader
+      cache changed.
+    - Installed through Mod Manager. The level file, startup package and `.cnd` hash as
+      built and are in the DLC's TOC; `config` shows the startup entries. 9a's mod was
+      removed first (its folder deleted; it stays in the library).
