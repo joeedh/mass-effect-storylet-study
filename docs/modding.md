@@ -210,8 +210,8 @@ and the fix is to restore the game files and reinstall in order.
       `ME3TweaksModManager.exe --game LE3 --installmod <moddesc.ini>` passes the path to a
       running instance, which installs the mod and rebuilds the TOCs.
     - `GameDataExport export --allow-modded` reads only official DLC, so it doesn't show a
-      mod's override. Check the installed `.cnd`'s hash and its `PCConsoleTOC.bin` entry
-      instead.
+      mod's override (`debugging.md`). Check the installed `.cnd`'s hash and its
+      `PCConsoleTOC.bin` entry instead.
 - Legendary Explorer's conditional compiler round-trips the game's own code: decompiling
   and recompiling 1660 and 1043 gave identical bytes.
 - Transitions are in `SFXGameInfoSP_SF.pcc` (`PlotManagerAuto.StateTransitionMap`), and in
@@ -361,6 +361,36 @@ them to canonical refs.
 
 Commands can be typed at the console, if one is bound, or written one per line to
 `%LOCALAPPDATA%\PlotHarness\LE<n>\commands.txt`, which the ASI reads once a second.
+
+### Choose a test save
+
+Look for a genuine save before patching one: a test that depends on imported history, such
+as a real ME2 Legion, can't be patched in.
+
+- **Where saves are:** `Documents\BioWare\Mass Effect Legendary Edition\Save\ME<n>\`, one
+  folder per career (`John_13_Infiltrator_031126_…`), each with `Save_NNNN.pcsav`,
+  `AutoSave.pcsav` and `ChapterSave.pcsav`. On this machine `Documents` is under OneDrive.
+- **Where a save was made:** the first readable strings in its header are the persistent
+  level and area. `BioP_Nor` is the Normandy.
+
+```sh
+for f in Save_*.pcsav; do printf "%s " $f; head -c 300 "$f" | tr -c '[:print:]' '\n' \
+  | grep -E '^[A-Za-z_0-9]{6,}$' | head -2 | tr '\n' ' '; echo; done
+```
+
+- **What state it holds:** dump it and grep the values the test needs, by id or name.
+  ME3's `Mission_Completion_Order.*` ints place a save in the campaign; 0 means the
+  mission isn't done.
+
+```sh
+tse-plot dump Save_0026.pcsav -o save26.json
+pnpm meplot plot show save26.json --grep '\b(198|1499|10174|10176|10212)\b'
+```
+
+- **What happened next:** a later save in the same career shows the game's own result.
+  Step 9a checked its predicted peace score against a later save that had played Rannoch.
+- **Is the game showing it:** with PlotHarness loaded, `plot get` after loading checks the
+  live table against the dump (step 9a did this before its run).
 
 ### Reach a plot state
 

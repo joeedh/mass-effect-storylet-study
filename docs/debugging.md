@@ -98,6 +98,9 @@ means file order is deciding.
   needs 5. Peace rose from about 6% to about 9% of ME2- and ME1-started runs. The model's
   persuasion still stands in for the game's `Charm_Level_4` and `Intimidate_Level_4`,
   whose threshold the game sets natively.
+- **Confirmed in game** (2026-11-24): a real career that played Rannoch has 10212 = 6 in
+  its save, the sum of its sources. In step 9a's modded run the game wrote 0 → 5 → 6 in
+  one tick as the final conversation began.
 
 ### Priority: Rannoch ran without either optional mission
 
@@ -506,14 +509,17 @@ means file order is deciding.
   written 8.51 s after Tali's first line, her second followed 2.5 s later, and no wheel
   showed for it.
 
-### `compile --allow-modded` doesn't see a mod DLC's `.cnd`
+### `--allow-modded` doesn't see a mod DLC's `.cnd`
 
 - **Symptom:** with the email mod installed,
   `GameDataExport compile le3 ... --allow-modded` reported "0 match the game" for
-  conditional 9000.
-- **Cause:** `Install` lists loaded files with `includeModDLC: false`, so a mod DLC's
-  `Conditionals*.cnd` isn't among them.
-- **Check instead:** compare the installed `.cnd` with the built one by hash.
+  conditional 9000. In step 9a, `export --allow-modded` listed only the vanilla definition
+  of conditional 157, with the mod that overrides it installed.
+- **Cause:** `Install` lists loaded files with `includeModDLC: false`, and the export
+  reads only official DLC's `.cnd` files. A mod DLC's `Conditionals*.cnd` isn't among
+  them. That is by design: the export describes the unmodded game.
+- **Check instead:** compare the installed `.cnd` with the built one by hash, and look for
+  it in the mod's `PCConsoleTOC.bin`.
 
 ### The gate finder missed the docking bay's route to Zhu's Hope
 
