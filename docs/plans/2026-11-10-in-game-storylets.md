@@ -407,3 +407,8 @@ them.
 - 2026-11-24: step 9's second experiment planned and reviewed:
   `2026-11-24-legion-scene-transition.md`. A new Legion scene before Rannoch whose choice
   runs a transition of our own, adding 1 to the peace score the game reads later.
+- 2026-11-24: **step 9's second experiment is done.** In game, the Legion scene's
+  "prepare" reply ran transition 9000 from the mod's own map, and the peace score moved
+  from 0 to 1. New scenes can now write anything a transition can, and
+  `storylet experiment` predicts what such writes change (over 2000 careers, peace from
+  8.8% to 10.8%).

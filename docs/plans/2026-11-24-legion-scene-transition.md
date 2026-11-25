@@ -296,3 +296,12 @@ game does it, and it's the thing not yet proved; Kismet stays the fallback.
       (`SeqAct_SetInt_1`) ran after our conversation, as `before_start` wires it.
     - PlotHarness gave no cause for 30013 and 10212, as expected for a conversation's
       transition.
+    - The user saw our lines and the wheel. Later talks played Legion's own conversation,
+      with its usual openings chosen by plot state (the server geth, then an admiral).
+- 2026-11-24: **part 2 skipped** (the user's call). That the score survives to Rannoch
+  rests on the data: only 217 writes it, with `+=`, and no Kismet or transition resets it.
+- 2026-11-24: **step 10 done.** `compiling.md` (`transitions:`, `before_start`,
+  experiments with new scenes, and this run), `modding.md` (a conversation runs a mod-map
+  transition, when it fires, and the add-in without the GUI), README (counts, roadmap),
+  the parent plan's status. The mod is still installed; remove it in Mod Manager before
+  playing that career on without it.

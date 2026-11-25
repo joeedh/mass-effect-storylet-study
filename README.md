@@ -70,9 +70,9 @@ pnpm storylet experiment changes/virmire-early.yaml --start me1   # a change set
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | ME1  | 149: critical path, squad, romance, cross-game decisions, Bring Down the Sky, side quests on the Citadel, Feros and Noveria, squad quests, uncharted worlds | v1    |
 | ME2  | 87: ME1 import + Genesis, recruitment, loyalty, crit path, N7 assignments, the rule-driven suicide mission, LotSB, Arrival                                  | v2    |
-| ME3  | 74: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel                   | v3    |
+| ME3  | 75: ME2 import, genophage arc, Cerberus coup, Rannoch, Thessia, Horizon, Cronos, Earth + EMS endings, side ops, Leviathan, Omega, Citadel                   | v3    |
 
-Across the trilogy: 311 storylets bound to 971 plot variables, 163 conditionals lifted
+Across the trilogy: 312 storylets bound to 974 plot variables, 163 conditionals lifted
 verbatim from the plot databases (mission gating, galaxy-map gates, crew survival,
 cross-game fates, the Tuchanka bomb timer, the Illusive Man persuasion formula), 469
 storylets, choices and outcomes bound to the game transitions that make their effects, and
@@ -102,11 +102,12 @@ located yet.
 
 - **Plot changes, predicted and played** (step 9 of the in-game plan). The loop is: change
   the content, predict the effect with `storylet experiment`, list the scenes it reaches,
-  compile a mod, and play. The first experiment is done. Rannoch's peace became possible
-  without the Geth Fighter Squadrons mission, and on a real save the game wrote the
-  predicted peace score and offered peace. Next is a new Legion scene whose choice runs a
-  transition of our own and adds to that score
-  (`docs/plans/2026-11-24-legion-scene-transition.md`).
+  compile a mod, and play. Two experiments are done:
+    - Rannoch's peace became possible without the Geth Fighter Squadrons mission. On a
+      real save the game wrote the predicted peace score and offered peace.
+    - A new Legion scene before Rannoch: its choice runs a transition of our own, from the
+      mod's transition map, and adds to that score. In game the conversation played and
+      the score moved from 0 to 1.
 - **Breadth.** Quest/mission plots bound: ME1 84/84, ME2 47/47, ME3 39/39
   (`pnpm storylet coverage`). ME1's count includes many small side quests and leaves out 6
   cut plots (Pinnacle Station, which the Legendary Edition doesn't include, and three

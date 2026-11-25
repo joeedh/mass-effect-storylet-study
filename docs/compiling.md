@@ -511,10 +511,26 @@ conversations:
 ```
 
 - **The start:** the storylet's one mod-owned condition is compiled into the `.cnd` and
-  checked on `after`'s output in the host's `sequence`. If it holds, the start sets the
-  storylet's played bool, then starts the conversation; if not, the output goes where it
-  went before.
+  checked in the host's `sequence`, at one of two places:
+    - `after: {conditional, output}`: on that check's output. If ours holds, the start
+      sets the storylet's played bool, then starts the conversation; if not, the output
+      goes where it went before.
+    - `before_start: true`: in front of `start_like`'s start. Every link into that start
+      goes to our check instead; if it fails, the host's conversation starts as before.
+      Our start's Out and Failed then lead where the host start's Out leads, so the host's
+      own cleanup runs after ours. Use it where no conditional check sits on the path, as
+      in Legion's room (`changes/legion-ceasefire.yaml`).
 - **The bools:** each choice sets one other mod-owned bool, from its reply's node.
+- **Transitions** (optional): `transitions: {choice: id}` compiles that choice's effects
+  into a new transition with that id, in `mod_ids`' trans range, and its reply's node runs
+  it.
+    - Each effect must set a plot variable to a constant, or add a constant to it, in the
+      forms a transition change takes. A story variable, or a value read from another
+      variable, is refused.
+    - With `nodes` diagnostics, the reply also gets a diagnostic bool, so a log tells "the
+      reply played but its transition didn't run" from "the reply never played".
+    - The game runs a node's transition when the node ends and the next begins
+      (`modding.md`).
 - **Diagnostics** (optional): bools set by the start's outputs, and with `nodes` one per
   line that sets none, so a plot log shows how far a run got and how long each line
   lasted. PreLoad Done never fired in game, so it only shows a start that preloads.
@@ -533,10 +549,16 @@ conversations:
 - **Ids:** the strings, and the paraphrase id after them, must lie in the `tlk` range, and
   no id may be used twice in the change set. The paraphrase id must stay out of every TLK.
 
-`compile` writes `tlk-strings.xml` and `conversation-spec.json`. To build the mod:
+`compile` writes `tlk-strings.xml` and `conversation-spec.json`, and with transitions
+`new-transitions-input.json`. To build the mod:
 
 - Create a starter-kit LE3 mod with an Internal Name TLK ID above every id (the README
   gives the bound), and put the `.cnd` in its `CookedPCConsole`.
+- With transitions, give it the "Add PlotManager data" add-in, for a startup package with
+  the mod's own transition map. The add-in writes an empty `.cnd`, so copy ours in after
+  it. Then
+  `GameDataExport write-transitions le3 <ME3 game dir> new-transitions-input.json <CookedPCConsole>\Startup_MOD_<name>_INT.pcc`
+  writes the transitions into it.
 - `GameDataExport add-strings <CookedPCConsole> tlk-strings.xml` adds the strings to every
   language's TLK.
 - `GameDataExport add-conversation <ME3 game dir> conversation-spec.json <CookedPCConsole>`
@@ -577,6 +599,12 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
   run, to read a small population directly.
 - **Transitions:** a change set that changes transitions is refused. The simulation would
   also need each bound node's effects changed.
+- **New scenes** (`conversations:`, `emails:`): they are in the content already, so both
+  contents keep them, and every run is offered the same options. The base drops each
+  scene's writes to variables the mod doesn't own, and the report lists what it dropped.
+  What's measured is what the scenes' writes to the game change. Removing a scene from the
+  base instead would change the options' weights, and pairs would part as soon as the
+  scene could play.
 - **Checked in game:** `changes/rannoch-peace-without-consensus.yaml` was the first
   prediction played (`plans/2026-11-24-rannoch-peace-experiment.md`). On a real save in
   its target population, the game wrote the predicted peace score and offered peace.
@@ -676,6 +704,19 @@ in peace, on the first visit to engineering
 - Every line lasted its length to within 0.05 s.
 - Talking to her again plays her usual talk: the played bool closes it.
 - A save made inside the overridden level loads without the mod and keeps the bools.
+
+### A scene that writes to the game, played in LE3
+
+`changes/legion-ceasefire.yaml` adds a conversation with Legion before Rannoch whose
+"prepare" reply runs a new transition, 9000, from the mod's own map: its bool, and
+Rannoch's peace score + 1 (`docs/plans/2026-11-24-legion-scene-transition.md`).
+
+- **Predicted** over 2000 ME2-started careers: peace rises from 8.8% to 10.8%. Among the
+  96 careers whose sources total 4, 41 reach peace with the scene and none without it.
+- **In game,** on a save between the Geth Dreadnought and Rannoch: talking to Legion
+  played our lines and the wheel. "Prepare" set its bool and moved the score from 0 to 1,
+  and Legion's own cleanup ran after the conversation. Later talks played Legion's own
+  conversation.
 
 ### A gating change, played in LE1
 

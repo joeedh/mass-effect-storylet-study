@@ -226,6 +226,14 @@ and the fix is to restore the game files and reinstall in order.
     - A new id in the mod's map runs. The mod's definition of a vanilla id doesn't: the
       base game's definition wins.
     - `me-gamedata-export write-transitions` writes events into that map.
+    - **A conversation can run a mod-map id** (proved in game, 2026-11-24;
+      `plans/2026-11-24-legion-scene-transition.md`). A reply's `nStateTransition` named
+      9000, a new id in the mod's map, and the game ran it. The writes came when the reply
+      ended and the next node began, in the same tick as that node's own Kismet, not when
+      the reply started. PlotHarness logs them with no cause.
+    - The "Add PlotManager data" add-in can run without the GUI: with a `GameTarget` for
+      LE3, `StarterKitOptions.AddPlotManagerData` makes `CreateStarterKitMod` call
+      `StarterKitAddins.GeneratePlotData`, which uses only the game type.
 - **A DLC mod can change a vanilla transition by shipping its own copy of
   `SFXGameInfoSP_SF.pcc`** (proved in game, 2026-11-19;
   `plans/2026-11-19-transition-change-sets.md`).
