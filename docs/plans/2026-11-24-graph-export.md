@@ -85,9 +85,9 @@ Make the storylet graph, not only change sets, compile back into each game's plo
 - **No text.** Units carry string ids only; nothing prints or commits game text.
 - **LE3 first,** then LE2 and LE1.
 - **Kismet edits move to the level tool later** (the user's decision, 2026-11-24): a C++
-  level analysis and editing tool, planned on the `level-tool-plan` branch
-  (`2026-11-24-level-tool-visit-slice.md`). Until it can make them, the C#/LEC builder in
-  me-gamedata-export makes every edit here.
+  level analysis and editing tool, planned in `C:\dev\me-storylet-level-editor`
+  (`docs/plans/2026-11-24-level-tool-visit-slice.md`). Until it can make them, the C#/LEC
+  builder in me-gamedata-export makes every edit here.
 
 ## Steps
 
@@ -232,3 +232,6 @@ from the exports with its own scripts. Findings and resolutions:
 - 2026-11-24: `2026-11-24-storylet-system-review.md` turns change sets into overlays. Step
   8's `sites:` becomes an overlay section, and step 9 waits for `seen()` to compile (that
   plan's Soon 7).
+- 2026-11-25: `2026-11-25-path-summaries.md` adds text, speakers, the wheel, the journal
+  and actors to the export (its step 1), sharing step 2's schema bump if they land close
+  together. Its summariser is built after this plan.
