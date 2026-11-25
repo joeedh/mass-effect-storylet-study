@@ -306,3 +306,5 @@ runs. Thirteen findings:
 - 2026-11-24: **step 6 done.** `docs/compiling.md`'s experiments section points here as
   the first prediction checked in game. The mod is still installed; remove it in Mod
   Manager before playing Rannoch in a career that should stay vanilla.
+- 2026-11-24: the mod was uninstalled (its DLC folder deleted) to build step 9b's. It is
+  still in Mod Manager's library.

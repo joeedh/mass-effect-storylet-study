@@ -210,3 +210,6 @@ from the exports with its own scripts. Findings and resolutions:
 
 - 2026-11-24: plan written and reviewed; the review's findings are folded in. Step 1 is
   next.
+- 2026-11-24: `2026-11-24-storylet-system-review.md` turns change sets into overlays. Step
+  8's `sites:` becomes an overlay section, and step 9 waits for `seen()` to compile (that
+  plan's Soon 7).
