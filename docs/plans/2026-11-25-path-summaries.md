@@ -87,9 +87,11 @@ built after the graph export plan (`2026-11-24-graph-export.md`).
   decision, 2026-11-25). Test keys are in `keys/`, which is gitignored; keys are read at
   run time and never printed, logged or committed. It is built after the graph export
   plan.
-- **Two test models, one per provider,** chosen by the user. Model ids stay out of the
-  repository (`CLAUDE.md`): the summariser reads them from local configuration beside the
-  keys.
+- **Five test models:** two on Anthropic, and three on OpenRouter, two of them open-weight
+  models small enough to self-host on one 24 GB GPU (a dense one and a mixture of
+  experts). Comparing them shows how much summary quality depends on model size. Model ids
+  stay out of the repository (`CLAUDE.md`): the summariser reads them from local
+  configuration beside the keys.
 
 ## Steps
 
