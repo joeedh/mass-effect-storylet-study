@@ -194,6 +194,17 @@ and the fix is to restore the game files and reinstall in order.
       change.
     - Mod Manager also installs `AutoTOCLE-v2.asi` and rewrites every DLC's
       `PCConsoleTOC.bin`. Uninstalling the mod leaves both.
+    - **Without the GUI** (2026-11-24): a small console program can call the starter kit's
+      own generator, `DLCModGenerator.CreateStarterKitMod` in `ME3TweaksCore.dll`, with
+      `StarterKitOptions` (`ModGame = LE3`, the folder suffix, priority, TLK id,
+      `LoadsInSingleplayer`). It writes `Mount.dlc`, `Default_DLC_MOD_<name>.bin` and the
+      TLKs. Then copy the `.cnd` in and write a `moddesc.ini` with a `[CUSTOMDLC]` job.
+      Mod Manager's library is `mods\LE3\` beside its exe. Running
+      `ME3TweaksModManager.exe --game LE3 --installmod <moddesc.ini>` passes the path to a
+      running instance, which installs the mod and rebuilds the TOCs.
+    - `GameDataExport export --allow-modded` reads only official DLC, so it doesn't show a
+      mod's override. Check the installed `.cnd`'s hash and its `PCConsoleTOC.bin` entry
+      instead.
 - Legendary Explorer's conditional compiler round-trips the game's own code: decompiling
   and recompiling 1660 and 1043 gave identical bytes.
 - Transitions are in `SFXGameInfoSP_SF.pcc` (`PlotManagerAuto.StateTransitionMap`), and in

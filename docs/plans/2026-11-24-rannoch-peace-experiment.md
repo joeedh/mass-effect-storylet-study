@@ -281,3 +281,8 @@ runs. Thirteen findings:
 - 2026-11-24: **step 5's save chosen:** `Save_0026` (John career). Every term holds and
   the predicted score is 6. The career's later `Save_0041`, after GthLeg and Rannoch, has
   10212 = 6 written by the game, which confirms step 2's sum on a real save.
+- 2026-11-24: **the mod is installed:** `DLC_MOD_rannochpeacewithoutconsensus`, mount
+  priority 4630, TLK id 61250300, `LoadsInSingleplayer`. It's the starter kit with no
+  add-ins, made with Mod Manager's generator (`docs/modding.md`), in its library as
+  `rannochpeacewithoutconsensus`. The installed `.cnd` hashes as built (`abbdb071…`) and
+  is in the DLC's TOC. No other DLC mod is installed.
