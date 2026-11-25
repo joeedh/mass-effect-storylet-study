@@ -84,6 +84,10 @@ Make the storylet graph, not only change sets, compile back into each game's plo
   where and when the player reaches each unit (open questions).
 - **No text.** Units carry string ids only; nothing prints or commits game text.
 - **LE3 first,** then LE2 and LE1.
+- **Kismet edits move to the level tool later** (the user's decision, 2026-11-24): a C++
+  level analysis and editing tool, planned on the `level-tool-plan` branch
+  (`2026-11-24-level-tool-visit-slice.md`). Until it can make them, the C#/LEC builder in
+  me-gamedata-export makes every edit here.
 
 ## Steps
 
@@ -94,11 +98,26 @@ Make the storylet graph, not only change sets, compile back into each game's plo
    `add-conversation` is: read back, and compared export by export with the original
    outside the edit.
 2. **Every way a conversation starts.** `src/meplot/graphs.ts` recognises only
-   `*StartConversation` (1490 in LE3's used Kismet). Add `SFXSeqAct_StartAmbientConv`
-   (1318), `BioSeqAct_FaceOnlyVO` (2904), `BioSeqEvt_Conversation` and whatever else the
-   unresolved conversations use. In LE3, 704 of the 1662 used conversations that touch
-   plot have no start the review could resolve. Target: every such conversation started,
-   or listed with the reason.
+   `*StartConversation` (1490 in LE3's used Kismet). In LE3, 704 of the 1662 used
+   conversations that touch plot have no start the review could resolve. Target: every
+   such conversation started, or listed with the reason.
+    - **The export first.** `kismet.json` holds only packages with one of the exporter's
+      11 relevant classes (`Graphs.cs`, checked 2026-11-24), and neither
+      `SFXSeqAct_StartAmbientConv` nor `BioSeqAct_FaceOnlyVO` is one. It has no Matinee
+      tracks either. Add the start kinds to the exporter, and bump the schema.
+    - **Start kinds:** `SFXSeqAct_StartAmbientConv` (1318) and `BioSeqAct_FaceOnlyVO`
+      (2904) in Kismet.
+    - **Leads from the level tool's review, to verify:**
+        - 543 of the 704 have only ambient starts.
+        - `SFXInterpTrackPlayFaceOnlyVO` in Matinee is the only start of 18, and a
+          `SeqVar_Object`'s `ObjValue` the only start of 13.
+        - `BioSeqEvt_Conversation` fires from a conversation, so it isn't a start.
+        - Searching every property leaves 2 conversations with no start reference.
+        - Remote events over-connect (a Normandy walk) unless scoped to the levels loaded
+          together.
+    - **Plot streaming:** `BioWorldInfo.PlotStreaming` maps virtual chunk names to chunks
+      behind conditionals (133 elements in four `BioP_Global*` packages, by the level
+      tool's count). `usages.json` doesn't record those conditionals' checks yet.
 3. **The unit, on four prototypes.** Legion's room (`norgth_legion_d`, re-entered with
    state), Tali's engineering talk (one start), one Kismet-only op in LE3, and one LE1
    conversation with several used copies.
