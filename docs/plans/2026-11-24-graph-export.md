@@ -87,7 +87,8 @@ Make the storylet graph, not only change sets, compile back into each game's plo
 - **The editor writes mods** (the user's decisions, 2026-11-24 and 2026-11-25): the C++
   level and storylet editor in `C:\dev\me-storylet-level-editor` owns every write to a
   package. That covers Kismet edits, conversation authoring (its MVP is custom unvoiced
-  conversations), transitions, TLK strings and package building.
+  conversations), conditionals (LE3's `.cnd`, and LE1's and LE2's compiled UnrealScript),
+  transitions, TLK strings, a mod's Coalesced file and package building.
     - me-gamedata-export keeps the reading side: the JSON export and the inspection
       commands.
     - Its builders (`add-conversation`, `write-transitions`, `override-transitions`,
