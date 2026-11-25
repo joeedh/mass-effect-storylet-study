@@ -95,7 +95,8 @@ Make the storylet graph, not only change sets, compile back into each game's plo
       `add-strings`, `add-emails`, `compile --write-cnd`) are interim. They stay in use
       until the editor replaces them, and get no new features, such as an LE2 route.
     - This plan stays in this repository. Its steps are this repository's TypeScript and
-      the exporter's reading side; the editor carries out step 1's and step 8's edits.
+      the exporter's reading side. Step 1's proof is made by hand in Legendary Explorer;
+      the command for that edit, and step 8's package edits, are the editor's.
 
 ## Steps
 
