@@ -175,6 +175,12 @@ change can only be traced through storylets that exist.
   unchanged baseline, list affected scenes from the call sites, compile, then play.
 - Each experiment gets its own short plan.
 
+### 10. Exporting the graph
+
+Compile the whole storylet graph back into the game, not only change sets: a generated
+game layer of every plot check and write, mapped to the storylets that stand for them.
+Plan and review: `2026-11-24-graph-export.md`.
+
 ## Risks / open questions
 
 - **Unbound conditionals.** Many game conditionals aren't bound to any storylet. A change
@@ -412,3 +418,5 @@ them.
   from 0 to 1. New scenes can now write anything a transition can, and
   `storylet experiment` predicts what such writes change (over 2000 careers, peace from
   8.8% to 10.8%).
+- 2026-11-24: step 10 added, planned and reviewed: `2026-11-24-graph-export.md`. Its first
+  step proves an edit to an existing conversation node, in an overridden LOC package.

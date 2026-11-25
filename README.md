@@ -108,6 +108,9 @@ located yet.
     - A new Legion scene before Rannoch: its choice runs a transition of our own, from the
       mod's transition map, and adds to that score. In game the conversation played and
       the score moved from 0 to 1.
+- **Exporting the graph** (step 10, `docs/plans/2026-11-24-graph-export.md`): compile the
+  whole storylet graph back into the game. A game layer generated from the exports holds
+  every plot check and write; the storylets map onto it.
 - **Breadth.** Quest/mission plots bound: ME1 84/84, ME2 47/47, ME3 39/39
   (`pnpm storylet coverage`). ME1's count includes many small side quests and leaves out 6
   cut plots (Pinnacle Station, which the Legendary Edition doesn't include, and three
