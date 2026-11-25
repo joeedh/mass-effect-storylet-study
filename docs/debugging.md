@@ -306,6 +306,21 @@ means file order is deciding.
   started just before a conversation, as possibly the conversation's. Check the
   conversation's transitions (plot scanner) to name the real one.
 
+### An LE3 reply's transition wrote with no cause, at the next line
+
+- **Symptom:** in step 9b's Legion run, the "prepare" reply's diagnostic bool (30023) was
+  written at 133.35 s, but its transition's writes (30013, and the peace score 10212 0→1)
+  came at 140.08 s, with no cause, in the same tick as the next line's diagnostic bool
+  (30020).
+- **Found by:** reading the plot log's times line by line against the conversation's
+  diagnostic bools (`changes/legion-ceasefire.yaml`).
+- **Cause:** the game runs a node's `nStateTransition` natively, when the node ends and
+  the next begins. No script call runs it, so PlotHarness has nothing to name as the
+  cause, and the writes share a tick with the next node's Kismet.
+- **Fix:** none needed. Inside a conversation, read a write with no cause as the
+  transition of the node that just ended. A diagnostic bool on the reply itself shows when
+  the reply began, so a reply that played but whose transition didn't run still shows.
+
 ### Mod Manager installed a second LE1 autoloader
 
 - **Symptom:** after the LE1 proof, `Binaries\Win64\ASI` held both
