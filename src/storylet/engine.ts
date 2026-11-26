@@ -82,25 +82,42 @@ export type ReadonlyTupleSet<T extends readonly string[]> = Pick<
  * storylets fired and the (storylet, choice/outcome) pairs taken. Two states with the same
  * content have the same `key`.
  */
+/**
+ * A point in a career: the variables away from their defaults, the storylets fired and the
+ * choices and outcomes taken. Immutable. The values live in a map the state owns; the sorted
+ * list (`values`) and `key` are built only when asked for.
+ */
 export class State {
-  readonly values: readonly (readonly [string, Value])[];
   readonly fired: ReadonlySet<string>;
   readonly chosen: ReadonlyTupleSet<ChosenPair>;
+  /** The non-default values. Never mutated once the state is built. */
+  readonly view: ReadonlyMap<string, Value>;
+  private cachedValues: readonly (readonly [string, Value])[] | undefined;
   private cachedKey: string | undefined;
 
+  /**
+   * `values` lists non-default values. A map passed in is taken over, not copied: the caller
+   * must not change it afterwards.
+   */
   constructor(
-    values: readonly (readonly [string, Value])[] = [],
+    values: ReadonlyMap<string, Value> | readonly (readonly [string, Value])[] = [],
     fired: ReadonlySet<string> = new Set(),
     chosen: ReadonlyTupleSet<ChosenPair> = new TupleSet(),
   ) {
-    this.values = values;
+    this.view = values instanceof Map ? values : new Map(values as readonly [string, Value][]);
     this.fired = fired;
     this.chosen = chosen;
   }
 
+  /** The non-default values, sorted by ref. */
+  get values(): readonly (readonly [string, Value])[] {
+    this.cachedValues ??= py.sortedBy(this.view, ([ref]) => [ref]);
+    return this.cachedValues;
+  }
+
   /** A fresh, mutable copy of the values. */
   asMap(): Map<string, Value> {
-    return new Map(this.values);
+    return new Map(this.view);
   }
 
   get key(): string {
@@ -198,7 +215,7 @@ export class Engine {
 
   get(state: State | Values, name: string): Value {
     const [ref, vtype] = this.refOf(name);
-    const values = state instanceof State ? state.asMap() : state;
+    const values = state instanceof State ? state.view : state;
     return values.get(ref) ?? this.default(ref, vtype);
   }
 
@@ -207,7 +224,7 @@ export class Engine {
   eval(
     node: Node,
     state: State,
-    values: Values = state.asMap(),
+    values: Values = state.view,
     bound?: ReadonlyMap<string, Value>,
     depth = 0,
   ): Value {
@@ -267,11 +284,11 @@ export class Engine {
     return py.eq(values.get(CAMPAIGN_VAR) ?? this.default(CAMPAIGN_VAR, 'int'), index);
   }
 
-  choices(st: Storylet, state: State, values: Values = state.asMap()): Choice[] {
+  choices(st: Storylet, state: State, values: Values = state.view): Choice[] {
     return st.choices.filter((c) => py.truthy(this.eval(c.requires, state, values)));
   }
 
-  isAvailable(st: Storylet, state: State, values: Values = state.asMap()): boolean {
+  isAvailable(st: Storylet, state: State, values: Values = state.view): boolean {
     if (!st.repeatable && state.fired.has(st.id)) return false;
     if (!this.inCurrentGame(st, values)) return false;
     if (!py.truthy(this.eval(st.requires, state, values))) return false;
@@ -279,7 +296,7 @@ export class Engine {
   }
 
   available(state: State): Storylet[] {
-    const values = state.asMap();
+    const values = state.view;
     return this.storylets.filter((s) => this.isAvailable(s, state, values));
   }
 
@@ -359,23 +376,29 @@ export class Engine {
     }
     const values = state.asMap();
     const fired = new Set(state.fired).add(st.id);
-    let mid = new State(state.values, fired, chosen);
-    this.applyEffects(effects, mid, values, written);
+    // Only a variable an effect wrote can have moved back to its default.
+    const touched = new Set<string>();
+    let mid = new State(state.view, fired, chosen);
+    this.applyEffects(effects, mid, values, touched);
     // v2: system-resolved outcomes, evaluated in order against the updated state, stopping once
     // `limit` of them have applied (`resolve: first` is limit 1)
     const cap = st.limit === null ? null : this.outcomeLimit(st, mid, values);
     let applied = 0;
     for (const o of st.outcomes) {
       if (cap !== null && applied >= cap) break;
-      mid = new State(mid.values, fired, chosen);
+      mid = new State(mid.view, fired, chosen);
       if (py.truthy(this.eval(o.when, mid, values))) {
         chosen = chosen.with([st.id, o.id]);
-        mid = new State(mid.values, fired, chosen);
-        this.applyEffects(o.effects, mid, values, written);
+        mid = new State(mid.view, fired, chosen);
+        this.applyEffects(o.effects, mid, values, touched);
         applied++;
       }
     }
-    return this.pack(values, fired, chosen);
+    for (const ref of touched) {
+      written?.add(ref);
+      if (this.isDefault(ref, values.get(ref)!)) values.delete(ref);
+    }
+    return new State(values, fired, chosen);
   }
 
   outcomeLimit(st: Storylet, state: State, values: Values): number {
@@ -388,30 +411,23 @@ export class Engine {
     return Math.max(0, py.toInt(v));
   }
 
-  private pack(
-    values: Values,
-    fired: ReadonlySet<string>,
-    chosen: ReadonlyTupleSet<ChosenPair>,
-  ): State {
-    const items: (readonly [string, Value])[] = [];
-    for (const [ref, v] of values) {
-      const decl = this.content.byRef.get(ref);
-      const kind = ref.split('.')[1];
-      const vtype: VarType = decl !== undefined ? decl.type : isVarType(kind) ? kind : 'bool';
-      if (!py.eq(v, this.default(ref, vtype))) items.push([ref, v]);
-    }
-    return new State(
-      py.sortedBy(items, ([ref]) => [ref]),
-      fired,
-      chosen,
-    );
+  /** Whether `v` is `ref`'s default, so the state leaves it out. */
+  private isDefault(ref: string, v: Value): boolean {
+    const decl = this.content.byRef.get(ref);
+    const kind = ref.split('.')[1];
+    const vtype: VarType = decl !== undefined ? decl.type : isVarType(kind) ? kind : 'bool';
+    return py.eq(v, this.default(ref, vtype));
   }
 
   /** The starting state, with some variables (by name or raw ref) overridden. */
   initial(overrides: Readonly<Record<string, Value>> = {}): State {
     const values = new Map<string, Value>();
-    for (const [name, v] of Object.entries(overrides)) values.set(this.refOf(name)[0], v);
-    return this.pack(values, new Set(), new TupleSet());
+    for (const [name, v] of Object.entries(overrides)) {
+      const ref = this.refOf(name)[0];
+      if (this.isDefault(ref, v)) values.delete(ref);
+      else values.set(ref, v);
+    }
+    return new State(values, new Set(), new TupleSet());
   }
 
   // -- simulation ---------------------------------------------------------------------------------
@@ -440,7 +456,7 @@ export class Engine {
       pool = players.length ? players : avail.filter((s) => s.trigger === 'idle');
     }
     const out: Option[] = [];
-    const values = state.asMap();
+    const values = state.view;
     for (const s of pool) {
       if (s.choices.length) for (const c of this.choices(s, state, values)) out.push([s, c.id]);
       else out.push([s, null]);

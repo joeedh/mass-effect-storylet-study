@@ -256,3 +256,10 @@ the engine change. Findings and resolutions:
   start covers 304 of the 312 storylets and has 15 ties; no run in the sample pre-empts an
   auto storylet, so that part is pinned only as empty. Stopping the engine from recording
   ties changed the ME1 digest, as it should. It runs in about 2 seconds. Step 2 is next.
+- 2026-11-25: **step 2 is done.** A state owns a map of its non-default values; readers
+  use it without copying, the sorted list and `key` are built only when asked for, and a
+  firing checks for a return to the default only on the refs it wrote. The digest is
+  unchanged, and `validate --verbose` and a 200-career `legion-ceasefire` experiment from
+  ME1 print byte-identical output to the old engine's. `validate` takes 3.0 s instead of
+  7.6 s, the experiment 14 s instead of 33 s, and `pnpm test` 25 s instead of 46 s. Step
+  3, overlays, is next, with its own plan.
