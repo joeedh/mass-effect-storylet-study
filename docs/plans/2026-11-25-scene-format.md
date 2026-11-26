@@ -1,8 +1,8 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 to 8 are done; step 9 is next. This is step 5 of
-`2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
-order of work in `2026-11-10-in-game-storylets.md`.
+Status: done (2026-11-26). This is step 5 of `2026-11-24-storylet-system-review.md` (its
+Soon 9 and review item 12), and stage 3 of the order of work in
+`2026-11-10-in-game-storylets.md`.
 
 ## Goal
 
@@ -602,3 +602,11 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
       426 tests pass (6 new in `tests/conversation-graph-file.test.ts`).
     - The schema went to the editor through the notes above, rather than as a separate
       message.
+- 2026-11-26: **step 9 is done, and so is the plan.**
+    - `schema-evolution.md` has a section for the format, giving the reason for each rule;
+      the 7b section's "Changed since" bullets moved into it.
+    - `compiling.md` was kept current step by step.
+    - The graph compile plan's step 3 now starts from the conversation graph.
+    - Left to the editor: `melevel build-conversations` (reading the graph file) and the
+      TLK writer's female section. Until they exist, a scene that doesn't fit version 1, a
+      change set with several conversations, and gendered text can't be built.

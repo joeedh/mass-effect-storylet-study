@@ -141,7 +141,9 @@ Make the storylet graph, not only change sets, compile back into each game's plo
       that rule (28 in LE1, 39 in LE2, 138 in LE3). Either they are dead content or the
       rule is incomplete.
     - **The format:** storylet YAML with a `site:` scene, or a typed JSON model beside the
-      content. Record it in `docs/schema-evolution.md`.
+      content. Record it in `docs/schema-evolution.md`. Start from the scene format's
+      conversation graph (`src/storylet/compile/convgraph.ts`, `conversation-graph.json`
+      version 2), which already models entries, replies, checks and starting lists.
 4. **Generate LE3's game layer** from `GateFinder` over every plot op, grouped by
    conversation and sequence. Report counts per kind and per opaque reason, and the gates
    capped at 48 paths.
@@ -312,3 +314,5 @@ start of ME2. Findings, and where each stands:
   games only. The user adopted the cross-plan review's order (the parent plan, "Order of
   work"): step 1 in LE2 and LE3 after the ME2 route, mapping as changes reach, the
   critical-path check in step 10, and the summariser right after the path bundle.
+- 2026-11-26: the scene format plan is done. Its conversation graph is the starting point
+  for step 3's format (noted there).

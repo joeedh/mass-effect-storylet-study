@@ -257,43 +257,8 @@ place of an `email:`.
   have choices but no outcomes. Its replies must be exactly its choices.
 - **Text:** lines are single paragraphs. The loader collapses YAML's wrapping, as it does
   an email's body.
-- **Changed since** by the scene format (`docs/plans/2026-11-25-scene-format.md`, whose
-  last step writes the format up in full):
-    - `speakers:` adds speakers beside the owner and Shepard:
-      `{party: <in-party variable>}`, `{existing: <actor tag>}` or `voice`. Lines come in
-      any order, and a spoken line may say `to:` whom. Two spoken lines in a row are
-      joined by an auto-continue reply, as vanilla joins them; Shepard first, or twice in
-      a row, goes through a silent entry.
-    - Scenes may be ME2 or ME3. Only LE3 compiles until the ME2 route.
-    - A reply may lead on to `then:` lines, in any order, as the scene's lines are;
-      `answer:` is short for one line by the owner, and a reply may have neither. A
-      choice's reply ends the conversation after its lines.
-    - `{investigate: true, back: true, paraphrase, line}` is an investigate reply. Its key
-      is a name of its own, not a choice, so it has no effects. It goes on the wheel's
-      investigate slot, and its lines come back to the wheel, so every way through takes
-      exactly one choice. A wheel shows at most 5, as vanilla's do.
-    - A line may have `if:`, and `one_of:` lists variants (all Shepard's, or all spoken),
-      of which the first whose `if:` holds plays; only the last may have none. An
-      investigate reply may have `if:`, and a choice's `requires` is its reply's check.
-      Each check is one bool (either polarity) or a condition bound to a conditional,
-      since that is all the game checks on a node; the engine ignores line checks.
-    - A conversation's storylet needs a choice with no `requires`: the game plays the
-      conversation whenever its conditional holds.
-    - `continues: <storylet>/<choice>` makes a storylet a follow-on, the second decision
-      of the same moment. It is a storylet key, not a scene key, because the engine reads
-      it. The engine makes a follow-on available once that choice has been made, until it
-      fires, and fires it ahead of every other storylet; so its choices see the state the
-      parent choice left. The validator keeps that "straight after": a follow-on has no
-      `requires`, `trigger` or `priority` of its own, has a choice with no `requires`, is
-      in its parent's game, and neither repeats. A conversation's follow-on repeats its
-      parent's `with:` and `speakers:`, has no effects of its own (it has no start to
-      write them), and compiles as part of its parent's conversation, after the choice's
-      lines.
-    - Any text (a line, a paraphrase, a reply's line, an answer) may be
-      `{male: ..., female: ...}`, for a male or a female Shepard. Both go under one string
-      id, in the TLK's male and female sections, and the line lasts as long as the longer
-      needs. The two must differ. `compile` loads them, but won't write the mod until the
-      level editor's TLK writer can write the female section.
+- **Changed since:** the scene format replaced the alternation rule and the one answer per
+  reply; see "Post-v3: the scene format" below.
 
 Modelling the conversation's condition (9001) needed two variables the content didn't
 have, both now bound and their writers modelled:
@@ -349,3 +314,89 @@ is. So `content/` stays vanilla, and each change lives in its overlay.
 The three mod scenes that were in `content/me3/scenes.yaml` moved into the `content:`
 blocks of `tali-writes`, `talitalks` and `legion-ceasefire`. That changed the seeded
 output, so the engine digest was re-recorded.
+
+## Post-v3: the scene format
+
+`docs/plans/2026-11-25-scene-format.md` widened `scene.conversation` so a storylet can
+write the scenes large narrative changes need, starting with Shepard's indoctrination at
+the start of ME2: several speakers, lines in any order, branches, conditional lines, a
+second decision in the same moment, and male and female text.
+
+Why this shape: each construct is one the game's conversations already have, so it lowers
+to nodes the game plays without new machinery. The rules below come from vanilla LE3,
+measured over 20 LOC packages (`docs/debugging.md`), and from what the game checks on a
+node. Anything with no vanilla structure behind it is refused at load, not discovered in
+game.
+
+### Speakers and lines
+
+- `speakers:` adds speakers beside the owner and Shepard: `{party: <in-party variable>}`
+  for a squadmate, `{existing: <actor tag>}` for an actor in the host level, or `voice`
+  for a speaker with no actor (a voice in Shepard's head).
+- Lines come in any order, and a spoken line may say `to:` whom. Vanilla joins two spoken
+  lines with an auto-continue reply, and so does the lowering. Shepard speaking first, or
+  twice in a row, goes through a silent entry: an entry with no text, which the game
+  passes straight through.
+- Scenes may be ME2 or ME3. Only LE3 compiles until the ME2 route exists.
+
+### Replies
+
+- A reply may lead on to `then:` lines, in any order, as the scene's lines are. `answer:`
+  is short for one line by the owner, and a reply may have neither. A choice's reply ends
+  the conversation after its lines.
+- `{investigate: true, back: true, paraphrase, line}` is an investigate reply.
+    - Its key is a name of its own, not a choice, so it has no effects: asking a question
+      decides nothing.
+    - It goes in the wheel's investigate slot, and its lines come back to the wheel, so
+      every way through takes exactly one choice.
+    - A wheel has at most 5, because no vanilla wheel has more than 5 unconditional
+      investigate replies. A wheel can't be investigate replies only, because no vanilla
+      wheel is.
+
+### Checks and variants
+
+- A line may have `if:`. `one_of:` lists variants, all Shepard's or all spoken, and the
+  first whose `if:` holds plays; only the last may have none. An investigate reply may
+  have `if:`, and a choice's `requires` is its reply's check.
+- Each check is one bool, either polarity, or a condition bound to a conditional. That is
+  all the game checks on a node. A mod-owned conditional a node checks compiles with the
+  change set.
+- "First passing plays" is the game's order rule for reply entry lists, starting lists and
+  sibling Shepard lines, measured in vanilla. Variants rely on it.
+- The engine ignores line checks: they choose text, not what the storylet does.
+- A conversation's storylet needs a choice with no `requires`. The game plays the
+  conversation whenever its conditional holds, so some choice must always be offered.
+
+### Follow-ons
+
+- `continues: <storylet>/<choice>` makes a storylet a follow-on: the second decision of
+  the same moment. It is a storylet key, not a scene key, because the engine reads it.
+- The engine makes a follow-on available once that choice has been made, until it fires,
+  and fires it ahead of every other storylet, so its choices see the state the parent
+  choice left.
+- The validator keeps that "straight after". A follow-on has no `requires`, `trigger` or
+  `priority` of its own, has a choice with no `requires`, is in its parent's game, and
+  neither repeats.
+- A conversation's follow-on repeats its parent's `with:` and `speakers:`. It has no
+  effects of its own, since it has no start to write them. It compiles as part of its
+  parent's conversation, after the choice's lines.
+
+### Text
+
+- Any text (a line, a paraphrase, a reply's line, an answer) may be
+  `{male: ..., female: ...}`, for a male or a female Shepard. The two must differ.
+- Both go under one string id, in the TLK's male and female sections, and the line lasts
+  as long as the longer text needs. `compile` lowers them, but won't write the mod until
+  the level editor's TLK writer can write the female section.
+
+### What it compiles to
+
+- The scene lowers to a node-level conversation graph
+  (`src/storylet/compile/convgraph.ts`): entries and replies, their checks, the starting
+  list, the strings and the silent id. Every id the level editor's writer needs is in it,
+  allocated from the overlay's ledger entry; the writer allocates nothing.
+- `compile` writes it as `conversation-graph.json` (version 2), grouped by host level, so
+  a change set may hold several conversations (`docs/compiling.md`). The version 1 spec is
+  still written while a single conversation fits it.
+- The graph is the starting point for the format in the graph compile plan's step 3
+  (`docs/plans/2026-11-24-graph-compile.md`), which models existing conversations.
