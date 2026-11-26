@@ -558,3 +558,7 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
       How LE3 falls back when an id has no female text is unmeasured; the editor measures
       it with its TLK writer. Voice and the female section aren't scheduled; LE2 is the
       editor's next milestone.
+- 2026-11-26: the user approved the editor's step 10, through the editor session:
+  `compiling.md`, `modding.md` and the README `compile` writes now build the level with
+  `melevel add-conversation`. The exporter's builder stays in its repo; removing it is a
+  separate decision.

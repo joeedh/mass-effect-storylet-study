@@ -842,7 +842,7 @@ export function writeModSources(
             ]),
         'Then add the strings to its TLKs, and build the level file into its CookedPCConsole:',
         `  GameDataExport add-strings <mod folder>\\${folder}\\CookedPCConsole tlk-strings.xml`,
-        `  GameDataExport add-conversation <ME3 game dir> conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole`,
+        `  melevel add-conversation conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole --game <ME3 game dir>`,
         ...(c.transitions.length === 0
           ? []
           : [

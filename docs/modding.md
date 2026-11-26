@@ -283,8 +283,8 @@ and the fix is to restore the game files and reinstall in order.
     - A save made inside the overridden level loaded without the mod and with no warning.
     - Only one installed mod can override a level file.
     - Building it: `storylet compile` for a change set's `conversations:`
-      (`docs/compiling.md`), then me-gamedata-export's `add-strings` and
-      `add-conversation`.
+      (`docs/compiling.md`), then me-gamedata-export's `add-strings` and the level
+      editor's `melevel add-conversation`.
 - **The console cheat `BioTransition <id> <argument>`** runs a transition directly. With
   the bink proxy, `~` opens the console. Useful for testing a transition without its
   scene.

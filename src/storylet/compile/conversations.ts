@@ -1,6 +1,6 @@
 /**
  * `conversations:` in a change set: a storylet with a conversation scene, compiled into the
- * spec me-gamedata-export's `add-conversation` builds from, and its TLK strings.
+ * spec the level editor's `melevel add-conversation` builds from, and its TLK strings.
  *
  *     conversations:
  *       me3.scenes.tali_after_peace:
@@ -117,7 +117,7 @@ export interface ConversationChange {
   /** The conversation's nodes, with every id: the editor's writer's input. */
   readonly graph: ConversationGraph;
   /**
-   * The version 1 spec, derived from the graph, for the interim `add-conversation`; null for
+   * The version 1 spec, derived from the graph, for `melevel add-conversation`; null for
    * a graph that needs the editor's writer (`specMisfit` says why).
    */
   readonly spec: ConversationSpec | null;

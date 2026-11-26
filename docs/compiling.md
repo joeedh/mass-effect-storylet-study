@@ -606,10 +606,23 @@ conversations:
   writes the transitions into it.
 - `GameDataExport add-strings <CookedPCConsole> tlk-strings.xml` adds the strings to every
   language's TLK.
-- `GameDataExport add-conversation <ME3 game dir> conversation-spec.json <CookedPCConsole>`
-  copies the host level and adds the conversation and its start. It reads the copy back
-  against the spec and compares it with the host export by export, and fails on any
-  difference outside the splice.
+- `melevel add-conversation conversation-spec.json <CookedPCConsole> --game <ME3 game dir>`
+  copies the host level and adds the conversation and its start. `melevel` is the level
+  editor's CLI (`me-storylet-level-editor`); it replaced the exporter's builder, whose
+  levels it matches export by export.
+    - The game folder may come from `MELEVEL_LE3_DIR` instead of `--game`. The spec comes
+      first, unlike the exporter's command.
+    - It writes `<CookedPCConsole>/<host file name>`, uncompressed (the game loads
+      uncompressed levels).
+    - It reads the level back against the spec, compares it with the host by value, and
+      fails on any difference outside the splice. It prints one JSON document: a failed
+      check gives `"ok": false` and exit 1, and leaves the level in the folder to look at;
+      an error gives `{"error": {"message"}}` and exit 1.
+    - It reads version 1 specs only.
+    - The binary is `build\native-clang\source\cli\RelWithDebInfo\melevel.exe` in that
+      repo, built with `cmake --preset native-clang` and
+      `cmake --build --preset native-clang-release` from
+      `extern\coredcc\tools\devshell.cmd`.
 - The level file replaces the host's, so only one installed mod may override it.
 
 ### Experiments: a change set against the content

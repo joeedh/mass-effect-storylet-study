@@ -2,7 +2,7 @@
  * The conversation graph (`docs/plans/2026-11-25-scene-format.md`): a conversation scene
  * lowered to the game's nodes, with every id it needs. It is the input of the editor's
  * conversation writer (`conversation-graph.json`, schema version 2). Today's
- * `conversation-spec.json` (version 1, for me-gamedata-export's `add-conversation`) is
+ * `conversation-spec.json` (version 1, for the level editor's `melevel add-conversation`) is
  * derived from it when the graph fits that spec.
  *
  * - Speaker indices are the games': -2 the player, -1 the conversation's owner, 0 and up
@@ -119,7 +119,7 @@ export interface GraphFile {
   }[];
 }
 
-/** The spec `GameDataExport add-conversation` reads (see me-gamedata-export's README). */
+/** The spec `melevel add-conversation` reads, as me-gamedata-export's builder did (see its README). */
 export interface ConversationSpec {
   readonly level: string;
   readonly template: string;
