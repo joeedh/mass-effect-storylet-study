@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 to 6 are done; step 7 is next. This is step 5 of
+Status: in progress. Steps 1 to 7 are done; step 8 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -562,3 +562,15 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
   `compiling.md`, `modding.md` and the README `compile` writes now build the level with
   `melevel add-conversation`. The exporter's builder stays in its repo; removing it is a
   separate decision.
+- 2026-11-26: **step 7 is done.**
+    - Every scene text (lines, paraphrases, reply lines, answers) may be `{male, female}`,
+      as `ConversationText`. The loader refuses a mapping that isn't exactly those two
+      keys, either text empty, and two texts the same.
+    - Lowering gives a gendered text one string id. `compile`'s strings carry both texts
+      (`SceneString`: `text`, and `female` or null), and the node lasts as long as the
+      longer text needs.
+    - Writing the mod refuses a gendered string, naming its id, until the editor's TLK
+      writer exists: `add-strings` writes the male section only. The refusal is at write
+      time, after lowering, so the graph is built and tested.
+    - All ten change sets compile byte-identical mod sources. 420 tests pass (4 new in
+      `tests/conversation-gender.test.ts`).

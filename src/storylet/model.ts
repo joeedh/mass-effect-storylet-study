@@ -118,11 +118,22 @@ export const WHEEL_CATEGORIES: readonly WheelCategory[] = [
   'hostile',
 ];
 
+/**
+ * A conversation's text: one text, or `{male, female}`, which go under one string id in the
+ * TLK's male and female sections, for a male or female Shepard.
+ */
+export type ConversationText = string | { readonly male: string; readonly female: string };
+
+/** A text's male form (the only one, if it isn't gendered) and female form, or null. */
+export function textForms(t: ConversationText): { male: string; female: string | null } {
+  return typeof t === 'string' ? { male: t, female: null } : t;
+}
+
 /** One line outside the wheel (Shepard's show no wheel). */
 export interface ConversationLine {
   /** `owner`, `shepard`, or a name from the scene's `speakers`. */
   readonly speaker: string;
-  readonly text: string;
+  readonly text: ConversationText;
   /** Whom it is spoken to: `owner` or a speaker's name; null for Shepard. */
   readonly to: string | null;
   /** The line plays only if this holds (`if:`); null for always. The engine ignores it. */
@@ -194,8 +205,8 @@ export interface ConversationReply {
    * checked by the choice's `requires` instead.
    */
   readonly if: Node | null;
-  readonly paraphrase: string;
-  readonly line: string;
+  readonly paraphrase: ConversationText;
+  readonly line: ConversationText;
   /** The lines after Shepard's, in any order (`answer:` is one line by the owner). */
   readonly then: readonly ConversationStep[];
 }

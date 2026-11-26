@@ -289,6 +289,11 @@ place of an `email:`.
       parent's `with:` and `speakers:`, has no effects of its own (it has no start to
       write them), and compiles as part of its parent's conversation, after the choice's
       lines.
+    - Any text (a line, a paraphrase, a reply's line, an answer) may be
+      `{male: ..., female: ...}`, for a male or a female Shepard. Both go under one string
+      id, in the TLK's male and female sections, and the line lasts as long as the longer
+      needs. The two must differ. `compile` loads them, but won't write the mod until the
+      level editor's TLK writer can write the female section.
 
 Modelling the conversation's condition (9001) needed two variables the content didn't
 have, both now bound and their writers modelled:

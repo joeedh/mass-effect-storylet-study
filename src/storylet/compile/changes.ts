@@ -798,6 +798,12 @@ export function writeModSources(
       );
     }
     for (const c of changes.conversations) {
+      const gendered = c.strings.find((x) => x.female !== null);
+      if (gendered !== undefined) {
+        throw new CompileError(
+          `${c.storylet}: string ${gendered.id} has male and female text, which needs the TLK's female section; the editor's TLK writer will write it, and until it can, give one text`,
+        );
+      }
       const sp = c.spec;
       if (sp === null) {
         throw new CompileError(

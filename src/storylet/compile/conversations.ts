@@ -55,12 +55,13 @@
  */
 import type { TransitionElement } from '../../meplot/gamedata.ts';
 import type { Node } from '../expr.ts';
-import { IN_PARTY_PATH, variantsOf } from '../model.ts';
+import { IN_PARTY_PATH, textForms, variantsOf } from '../model.ts';
 import type {
   Content,
   ConversationScene,
   ConversationSpeaker,
   ConversationStep,
+  ConversationText,
   IdRange,
   Storylet,
 } from '../model.ts';
@@ -110,7 +111,8 @@ export interface ConversationChange {
   readonly condition: string;
   /** Content conditions its nodes check that are bound to the mod's own conditionals. */
   readonly checked: readonly string[];
-  readonly strings: readonly { readonly id: number; readonly text: string }[];
+  /** Each string: its text, and its female text for a gendered one (else null). */
+  readonly strings: readonly SceneString[];
   /** The paraphrase of Shepard's opening lines: an id no TLK may hold. */
   readonly silent: number | null;
   readonly transitions: readonly NewTransition[];
@@ -124,6 +126,17 @@ export interface ConversationChange {
 }
 
 export type { ConversationSpec } from './convgraph.ts';
+
+/** A conversation string: one id, with a male (or only) text and a female text or null. */
+export interface SceneString {
+  readonly id: number;
+  readonly text: string;
+  readonly female: string | null;
+}
+
+/** How long a string's line lasts: as long as its longer text needs. */
+const secondsOf = (s: SceneString): number =>
+  lineSeconds(s.female !== null && s.female.length > s.text.length ? s.female : s.text);
 
 const CATEGORY = {
   neutral : 'REPLY_CATEGORY_DEFAULT',
@@ -407,7 +420,10 @@ export function loadConversations(
     );
     const texts = sceneTexts(root);
     const ids = takeRun(stringRun, texts.length, 'string ids', at);
-    const strings = texts.map((text, i) => ({ id: ids[i]!, text }));
+    const strings = texts.map((t, i) => {
+      const { male, female } = textForms(t);
+      return { id: ids[i]!, text: male, female };
+    });
     // The paraphrase with no string comes after the text, taken once a link needs it.
     const silent: { id: number | null } = { id: null };
     const silentId = (): number =>
@@ -603,8 +619,8 @@ function allParts(part: Part): Part[] {
  * A conversation's text, in TLK order: the lines (each variant in turn), then each reply's
  * paraphrase, line and the lines it leads on to, then the text of the follow-on after it.
  */
-function sceneTexts(part: Part): string[] {
-  const texts = (steps: readonly ConversationStep[]): string[] =>
+function sceneTexts(part: Part): ConversationText[] {
+  const texts = (steps: readonly ConversationStep[]): ConversationText[] =>
     steps.flatMap((st) => variantsOf(st).map((l) => l.text));
   return [
     ...texts(part.scene.lines),
@@ -684,7 +700,7 @@ interface ChoiceNodes {
  */
 function lowerScene(
   root: Part,
-  strings: readonly { id: number; text: string }[],
+  strings: readonly SceneString[],
   silent: () => number,
   choices: ChoiceNodes,
   checkOf: (n: Node | null, what: string) => GraphCheck | null,
@@ -699,7 +715,7 @@ function lowerScene(
   },
 ): ConversationGraph {
   let at = 0;
-  const nextString = (): { id: number; text: string } => strings[at++]!;
+  const nextString = (): SceneString => strings[at++]!;
   // A follow-on has its root's owner and speakers (the validator checks).
   const index = (name: string): number =>
     name === 'owner' ? OWNER : root.scene.speakers.findIndex((sp) => sp.name === name);
@@ -711,7 +727,7 @@ function lowerScene(
   const newEntry = (
     speaker: number,
     listener: number,
-    text: { id: number; text: string } | null,
+    text: SceneString | null,
     check: GraphCheck | null,
   ): number => {
     entries.push({
@@ -719,7 +735,7 @@ function lowerScene(
       speaker,
       listener,
       text     : text?.id ?? null,
-      seconds  : text === null ? 0 : lineSeconds(text.text),
+      seconds  : text === null ? 0 : secondsOf(text),
       skippable: false,
       check,
       sets      : null,
@@ -730,14 +746,14 @@ function lowerScene(
   };
   const newReply = (
     type: GraphReply['type'],
-    text: { id: number; text: string } | null,
+    text: SceneString | null,
     check: GraphCheck | null,
   ): number => {
     replies.push({
       id: replies.length,
       type,
       text   : text?.id ?? null,
-      seconds: text === null ? 0 : lineSeconds(text.text),
+      seconds: text === null ? 0 : secondsOf(text),
       check,
       sets      : null,
       transition: null,

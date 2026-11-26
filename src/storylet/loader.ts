@@ -59,6 +59,7 @@ import type {
   Choice,
   ConversationLine,
   ConversationStep,
+  ConversationText,
   ConversationReply,
   ConversationScene,
   ConversationSpeaker,
@@ -808,8 +809,26 @@ function sceneOf(raw: unknown, where: string, errors: string[]): Scene | null {
   return { email: { title: field('title'), body } };
 }
 
-/** One line of a conversation: wrapped in the YAML, a single paragraph in the game. */
-function lineText(v: unknown, what: string, errors: string[]): string {
+/**
+ * A conversation's text: wrapped in the YAML, a single paragraph in the game. Either one
+ * text, or `{male, female}` for a male and a female Shepard.
+ */
+function lineText(v: unknown, what: string, errors: string[]): ConversationText {
+  if (!isMap(v)) return plainText(v, what, errors);
+  const keys = Object.keys(v).sort();
+  if (keys.join(',') !== 'female,male') {
+    errors.push(`${what} must be text, or {male: ..., female: ...}`);
+    return '';
+  }
+  const male = plainText(v['male'], `${what}: male`, errors);
+  const female = plainText(v['female'], `${what}: female`, errors);
+  if (male === female && male !== '') {
+    errors.push(`${what}: its male and female text are the same, so give it once`);
+  }
+  return { male, female };
+}
+
+function plainText(v: unknown, what: string, errors: string[]): string {
   if (typeof v !== 'string' || v.trim() === '') {
     errors.push(`${what} must be non-empty text`);
     return '';

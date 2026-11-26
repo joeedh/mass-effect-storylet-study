@@ -575,6 +575,9 @@ conversations:
       wheel, in the same conversation. Name only the root conversation in
       `conversations:`. In `transitions:`, a follow-on's choices are
       `<follow-on>/<choice>`;
+    - a text with `{male, female}` is one string with two texts. `add-strings` writes the
+      male section only, so writing the mod refuses it until the level editor's TLK writer
+      exists;
     - a line lasts its `InterpData`: about 15 characters a second, at least 2.5 s.
 - **`stage`:** `copy` binds the speakers, stage and marks of `start_like`'s start, and
   `owner` only the NPC. In Tali's engineering, `copy` walks Shepard to R2's mark by the
