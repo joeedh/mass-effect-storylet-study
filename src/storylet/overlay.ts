@@ -308,6 +308,13 @@ function applyOverlay(
             errors.push(`${where}: no condition ${name}`);
             continue;
           }
+          if (cond.ref !== null) {
+            // Changed here, only the simulation would see it; the game would keep its own.
+            errors.push(
+              `${where}: ${name} is lifted (${cond.ref}): give its new code under the top-level conditions:, so that it compiles`,
+            );
+            continue;
+          }
           if (!isMap(spec) || typeof spec['code'] !== 'string' || Object.keys(spec).length !== 1) {
             errors.push(`${where}: expected {code: '...'}`);
             continue;

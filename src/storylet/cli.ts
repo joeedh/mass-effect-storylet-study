@@ -45,10 +45,11 @@ import { buildAtlas } from './atlas.ts';
 import { catalogHolds, prefixHolds } from './compile/analyze.ts';
 import {
   allocationErrors,
-  overlayChecks,
   catalogPlotIds,
   compileChangeSet,
-  loadChangeSet,
+  contentOperations,
+  loadChangeSetParts,
+  overlayChecks,
   writeModSources,
 } from './compile/changes.ts';
 import type { ChangeSet, Compiled } from './compile/changes.ts';
@@ -552,49 +553,68 @@ function build(): Command {
     .command('compile')
     .description("compile a change set's lifted conditions and transitions into mod sources")
     .argument('<changes>', 'a change set, e.g. changes/NAME.yaml')
-    .option('-o, --out <dir>', 'output directory (default build/mod/<change set name>)')
+    .option(
+      '-o, --out <dir>',
+      'output directory (default build/mod/<change set name>, with a folder per game if it changes several)',
+    )
     .action(async (file: string, o: { out?: string }, cmd: Command) => {
       const content = loaded(cmd, userPath(file));
       if (content === null) return;
       try {
-        const changes = loadChangeSet(userPath(file), content);
-        const unallocated = allocationErrors(changes, content);
-        if (unallocated.length) throw new CompileError(unallocated.join('\n'));
+        const parts = loadChangeSetParts(userPath(file), content);
         const catalog = (await catalogFor(true, content))!;
-        const data = haveGameData(GAMEDATA, changes.game)
-          ? loadGameData(GAMEDATA, changes.game)
-          : null;
-        const plot = catalogPlotIds(catalog);
-        const compiled = compileChangeSet(changes, content, plot, data);
-        const transitions = compileTransitions(
-          changes.transitions,
-          changes.game,
-          changes.force,
-          content,
-          (r) => plot.canonical(r),
-          data,
-        );
-        const dir = o.out === undefined ? path.join(BUILD, 'mod', changes.name) : userPath(o.out);
-        const files = writeModSources(
-          changes,
-          compiled,
-          dir,
-          transitions,
-          data?.manifest.vanillaHashes[BASE_MAP[changes.game].package] ?? null,
-        );
-        printReaches(content, catalog, changes, compiled, data);
-        for (const t of transitions) {
-          const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');
-          const n = t.callers.length;
-          console.log(
-            `changed   ${t.ref}  ${n} caller${n === 1 ? '' : 's'}${kinds === '' ? '' : ` (${kinds})`}`,
-          );
-          if (t.after.length > 0) {
-            console.log('  bound content, against the changed transition:');
-            for (const l of bindingsReport(t.after).split('\n')) console.log(`  ${l}`);
-          }
+        for (const changes of parts) {
+          const unallocated = allocationErrors(changes, content);
+          if (unallocated.length) throw new CompileError(unallocated.join('\n'));
         }
-        console.log(`wrote ${files.join(', ')} to ${dir}`);
+        for (const changes of parts) {
+          const data = haveGameData(GAMEDATA, changes.game)
+            ? loadGameData(GAMEDATA, changes.game)
+            : null;
+          const plot = catalogPlotIds(catalog);
+          const compiled = compileChangeSet(changes, content, plot, data);
+          const transitions = compileTransitions(
+            changes.transitions,
+            changes.game,
+            changes.force,
+            content,
+            (r) => plot.canonical(r),
+            data,
+          );
+          const root =
+            o.out === undefined ? path.join(BUILD, 'mod', changes.name) : userPath(o.out);
+          // One mod per game; a change set for one game keeps the folder it always had.
+          const dir = parts.length > 1 ? path.join(root, changes.game) : root;
+          const files = writeModSources(
+            changes,
+            compiled,
+            dir,
+            transitions,
+            data?.manifest.vanillaHashes[BASE_MAP[changes.game].package] ?? null,
+          );
+          printReaches(content, catalog, changes, compiled, data);
+          for (const t of transitions) {
+            const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');
+            const n = t.callers.length;
+            console.log(
+              `changed   ${t.ref}  ${n} caller${n === 1 ? '' : 's'}${kinds === '' ? '' : ` (${kinds})`}`,
+            );
+            if (t.after.length > 0) {
+              console.log('  bound content, against the changed transition:');
+              for (const l of bindingsReport(t.after).split('\n')) console.log(`  ${l}`);
+            }
+          }
+          console.log(`wrote ${files.join(', ')} to ${dir}`);
+        }
+        const ops = contentOperations(userPath(file), parts);
+        if (ops.length > 0) {
+          const n = (r: string): number => ops.filter((x) => x.reach === r).length;
+          console.log(
+            `content: ${n('compiled')} operations compiled, ${n('simulated')} simulation only, ${n('description')} description only`,
+          );
+          for (const x of ops) console.log(`  ${x.reach.padEnd(11)} ${x.what}: ${x.why}`);
+        }
+        if (parts.length === 0) console.log('nothing to compile: the change set has only content:');
       } catch (e) {
         if (!(e instanceof CompileError)) throw e;
         console.error(e.message);
@@ -637,37 +657,37 @@ function build(): Command {
         const merged = loaded(cmd, userPath(file));
         if (merged === null) return;
         try {
-          const changes = loadChangeSet(userPath(file), merged);
-          const unallocated = allocationErrors(changes, merged);
-          if (unallocated.length) throw new CompileError(unallocated.join('\n'));
-          const changedContent = withConditions(merged, changes.conditions);
+          // One part per game the change set changes; none for an overlay with only content:.
+          const parts = loadChangeSetParts(userPath(file), merged);
+          const conditions = parts.flatMap((p) => p.conditions);
+          const changedContent = withConditions(merged, conditions);
           const catalog = (await catalogFor(true, merged))!;
-          const data = haveGameData(GAMEDATA, changes.game)
-            ? loadGameData(GAMEDATA, changes.game)
-            : null;
-          // The simulation runs the content's effects, so a changed transition must agree
-          // with the content bound to it (`overlayChecks`).
-          if (changes.transitions.length > 0) {
-            const checks = overlayChecks(
-              userPath(file),
-              merged,
-              (r) => catalogPlotIds(catalog).canonical(r),
-              () => data,
-            );
-            if (checks.errors.length) throw new CompileError(checks.errors.join('\n'));
-            for (const i of checks.info) console.log('info    ' + i);
-          }
-          printReaches(
+          const dataFor = (g: Game): GameData | null =>
+            haveGameData(GAMEDATA, g) ? loadGameData(GAMEDATA, g) : null;
+          // The ledger, and a changed transition against the content bound to it: the
+          // simulation runs the content's effects (`overlayChecks`).
+          const checks = overlayChecks(
+            userPath(file),
             merged,
-            catalog,
-            changes,
-            compileChangeSet(changes, merged, catalogPlotIds(catalog), data),
-            data,
+            (r) => catalogPlotIds(catalog).canonical(r),
+            dataFor,
           );
+          if (checks.errors.length) throw new CompileError(checks.errors.join('\n'));
+          for (const i of checks.info) console.log('info    ' + i);
+          for (const changes of parts) {
+            const data = dataFor(changes.game);
+            printReaches(
+              merged,
+              catalog,
+              changes,
+              compileChangeSet(changes, merged, catalogPlotIds(catalog), data),
+              data,
+            );
+          }
 
           // Errors the change adds. The changed conditions' code differs from the database
           // by design, so that check is left out for them.
-          const differs = changes.conditions
+          const differs = conditions
             .filter((c) => c.code !== null)
             .map((c) => `condition ${c.name}: code differs from`);
           const errors = (c: Content): string[] =>
@@ -684,16 +704,18 @@ function build(): Command {
           const baseline = overlayBaseline(content, merged);
           if (baseline.added.length > 0) {
             console.log(
-              `the base runs the overlay's new ${baseline.added.join(', ')} without ${baseline.dropped.length === 0 ? 'any writes (none are to game variables)' : 'these writes:'}`,
+              `the base runs the overlay's new ${baseline.added.join(', ')} ${baseline.dropped.length === 0 ? 'with all their writes (none are to game variables)' : 'without these writes:'}`,
             );
             for (const d of baseline.dropped) console.log(`  ${d}`);
           }
           // Scenes still in the base content (until they move into their overlays): both
           // sides run them, and the base drops their writes to the game.
-          const scenes = [
-            ...changes.conversations.map((c) => c.storylet),
-            ...changes.emails.map((e) => e.storylet),
-          ].filter((id) => content.storylets.has(id));
+          const scenes = parts
+            .flatMap((p) => [
+              ...p.conversations.map((c) => c.storylet),
+              ...p.emails.map((e) => e.storylet),
+            ])
+            .filter((id) => content.storylets.has(id));
           const stripped = withoutGameWrites(baseline.content, scenes);
           if (scenes.length > 0) {
             console.log(

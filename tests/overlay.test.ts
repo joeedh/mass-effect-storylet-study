@@ -186,6 +186,26 @@ void describe('overlays', () => {
     assert.equal(show(c.conditions.get('me2.cond.ok')!.code), '(story.ready && story.flag)');
   });
 
+  void it('refuses to change a lifted condition, which only compiles from conditions:', () => {
+    const lifted = BASE.replace(
+      "    me2.cond.ok: {code: 'story.ready'}",
+      "    me2.cond.ok: {code: 'story.ready'}\n    me2.cond.game: {ref: me2.cond.9010, code: 'true'}",
+    );
+    const { root, file } = setup(
+      `
+      content:
+        edit_conditions:
+          me2.cond.game: {code: 'false'}
+    `,
+      lifted,
+    );
+    const errors = loadContentWithOverlay(root, file).errors;
+    assert.ok(
+      errors.some((e) => e.includes('me2.cond.game is lifted (me2.cond.9010)')),
+      errors.join('\n'),
+    );
+  });
+
   void it('warns when the base has changed since the edit', () => {
     const { root, file } = setup(`
       content:

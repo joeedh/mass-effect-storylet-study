@@ -40,7 +40,8 @@ import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
 import { allocatedTo, isModRef } from '../modids.ts';
 import type { AllocationKind } from '../model.ts';
-import { overlayMainFile, overlayName } from '../overlay.ts';
+import { expand } from '../loader.ts';
+import { hasContentBlock, overlayDocs, overlayMainFile, overlayName } from '../overlay.ts';
 import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
 import { compare } from './equiv.ts';
@@ -88,8 +89,26 @@ export interface Compiled {
 
 const gameOfRef = (ref: string): Game => `le${ref.slice(2, 3)}` as Game;
 
-/** Load and check a change set against the content. */
+/** Load and check a change set for one game against the content. */
 export function loadChangeSet(file: string, content: Content): ChangeSet {
+  const where = path.basename(file);
+  const parts = loadChangeSetParts(file, content);
+  if (parts.length === 0) {
+    throw new CompileError(`${where}: nothing to compile: it has only a content: block`);
+  }
+  if (parts.length > 1) {
+    throw new CompileError(
+      `${where}: changes for more than one game (${parts.map((p) => p.game).join(', ')})`,
+    );
+  }
+  return parts[0]!;
+}
+
+/**
+ * Load and check a change set against the content, split by game: one part per game it
+ * changes, in game order. An overlay with only a `content:` block has none.
+ */
+export function loadChangeSetParts(file: string, content: Content): ChangeSet[] {
   const where = path.basename(file);
   let raw: unknown;
   try {
@@ -173,20 +192,19 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     throw new CompileError(`${where}: the emails and conversations use a TLK id twice`);
   }
   if (conditions.length === 0 && transitions.length === 0) {
+    if (hasContentBlock(file)) return [];
     throw new CompileError(`${where}: no conditions, transitions, emails or conversations`);
   }
-  if (games.size > 1) {
-    throw new CompileError(`${where}: changes for more than one game (${[...games].join(', ')})`);
-  }
-  return {
+  const gameOfCondition = (name: string): Game => gameOfRef(content.conditions.get(name)!.ref!);
+  return [...games].sort().map((game) => ({
     name: overlayName(file),
-    game: [...games][0]!,
+    game,
     force,
-    conditions,
-    transitions,
-    emails,
-    conversations,
-  };
+    conditions   : conditions.filter((c) => gameOfCondition(c.name) === game),
+    transitions  : transitions.filter((t) => gameOfRef(t.ref) === game),
+    emails       : game === 'le3' ? emails : [],
+    conversations: game === 'le3' ? conversations : [],
+  }));
 }
 
 /** One id a change set uses, and what for (for error messages). */
@@ -341,21 +359,32 @@ export function overlayChecks(
   dataFor: (game: Game) => GameData | null,
 ): OverlayReport {
   const rep: OverlayReport = { errors: [], info: [] };
-  const raw: unknown = parseYaml(fs.readFileSync(overlayMainFile(file), 'utf8'));
-  const keys = raw !== null && typeof raw === 'object' ? Object.keys(raw) : [];
-  if (keys.every((k) => k === 'content')) {
-    rep.info.push('content only: nothing to compile');
-    return rep;
-  }
-  let changes: ChangeSet;
+  let parts: ChangeSet[];
   try {
-    changes = loadChangeSet(file, content);
+    parts = loadChangeSetParts(file, content);
   } catch (e) {
     if (!(e instanceof CompileError)) throw e;
     rep.errors.push(e.message);
     return rep;
   }
-  rep.errors.push(...allocationErrors(changes, content));
+  if (parts.length === 0) rep.info.push('content only: nothing to compile');
+  for (const changes of parts) {
+    for (const e of allocationErrors(changes, content)) {
+      if (!rep.errors.includes(e)) rep.errors.push(e);
+    }
+    transitionChecks(changes, content, canonical, dataFor, rep);
+  }
+  return rep;
+}
+
+/** Each changed transition against the content bound to it (`overlayChecks`). */
+function transitionChecks(
+  changes: ChangeSet,
+  content: Content,
+  canonical: (ref: string) => string,
+  dataFor: (game: Game) => GameData | null,
+  rep: OverlayReport,
+): void {
   if (changes.transitions.length > 0) {
     const data = dataFor(changes.game);
     if (data === null) {
@@ -406,7 +435,89 @@ export function overlayChecks(
       }
     }
   }
-  return rep;
+}
+
+/**
+ * Where an overlay's `content:` operation goes: into the mod, into the simulation only (no
+ * compile path yet), or nowhere either side runs (a description).
+ */
+export type Reach = 'compiled' | 'simulated' | 'description';
+
+/** One operation of an overlay's `content:`, and where it goes. */
+export interface ContentOperation {
+  readonly what: string;
+  readonly reach: Reach;
+  readonly why: string;
+}
+
+/** Storylet keys that change nothing the game or the simulation runs. */
+const DOC_ONLY = new Set(['base', 'title', 'summary', 'notes', 'evidence', 'tags']);
+const NO_PATH =
+  "no compile path for a storylet's requires and effects yet (graph compile plan, steps 8 and 9)";
+
+/**
+ * Every operation in an overlay's `content:`, with where it goes and why. Nothing is dropped silently: a large overlay is simulated before all of
+ * it can be compiled.
+ */
+export function contentOperations(file: string, parts: readonly ChangeSet[]): ContentOperation[] {
+  const out: ContentOperation[] = [];
+  const scenes = new Map<string, string>();
+  for (const p of parts) {
+    for (const e of p.emails) scenes.set(e.storylet, 'as an email');
+    for (const c of p.conversations) scenes.set(c.storylet, 'as a conversation');
+  }
+  const compiledConditions = new Set(parts.flatMap((p) => p.conditions.map((c) => c.name)));
+  const isMap = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  for (const [, doc] of overlayDocs(file)) {
+    for (const raw of expand(doc['storylets'], 'storylets', [])) {
+      if (!isMap(raw) || raw['id'] === undefined) continue;
+      const id = String(raw['id']);
+      const how = scenes.get(id);
+      out.push({
+        what : `new storylet ${id}`,
+        reach: how === undefined ? 'simulated' : 'compiled',
+        why  : how ?? NO_PATH,
+      });
+    }
+    if (isMap(doc['conditions'])) {
+      for (const name of Object.keys(doc['conditions'])) {
+        const on = compiledConditions.has(name);
+        out.push({
+          what : `new condition ${name}`,
+          reach: on ? 'compiled' : 'simulated',
+          why  : on ? 'into its conditional' : 'nothing in the change set compiles it',
+        });
+      }
+    }
+    if (isMap(doc['edit'])) {
+      for (const [id, spec] of Object.entries(doc['edit'])) {
+        const keys = isMap(spec) ? Object.keys(spec) : [];
+        const docOnly = keys.every((k) => DOC_ONLY.has(k));
+        out.push({
+          what : `edit ${id} (${keys.filter((k) => k !== 'base').join(', ')})`,
+          reach: docOnly ? 'description' : 'simulated',
+          why  : docOnly ? 'changes only its description' : NO_PATH,
+        });
+      }
+    }
+    if (isMap(doc['edit_conditions'])) {
+      for (const name of Object.keys(doc['edit_conditions'])) {
+        out.push({
+          what : `edit condition ${name}`,
+          reach: 'simulated',
+          why  : "it isn't lifted, so the game has no conditional to replace",
+        });
+      }
+    }
+    if (Array.isArray(doc['remove'])) {
+      for (const r of doc['remove'] as unknown[]) {
+        const id = isMap(r) ? String(r['id']) : String(r);
+        out.push({ what: `remove ${id}`, reach: 'simulated', why: NO_PATH });
+      }
+    }
+  }
+  return out;
 }
 
 /** `emails:`: each storylet's email, from its scene, requires and effects. */

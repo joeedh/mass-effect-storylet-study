@@ -10,7 +10,9 @@ import type { GameData } from '../src/meplot/gamedata.ts';
 import {
   catalogPlotIds,
   compileChangeSet,
+  contentOperations,
   loadChangeSet,
+  loadChangeSetParts,
   writeModSources,
 } from '../src/storylet/compile/changes.ts';
 import type { PlotIds } from '../src/storylet/compile/changes.ts';
@@ -676,4 +678,41 @@ describe('conversations', () => {
       );
     });
   }
+});
+
+describe('change sets for several games, and overlays with only content', () => {
+  test('a change set splits into one part per game, in game order', () => {
+    const parts = loadChangeSetParts(
+      changeFile('conditions:\n  me3.test.matches: {}\n  me2.test.always: {}\n'),
+      CONTENT,
+    );
+    assert.deepEqual(
+      parts.map((p) => [p.game, p.conditions.map((c) => c.name)]),
+      [
+        ['le2', ['me2.test.always']],
+        ['le3', ['me3.test.matches']],
+      ],
+    );
+  });
+
+  test('an overlay with only content: has nothing to compile, and lists why', () => {
+    const file = changeFile(`
+      content:
+        conditions:
+          me3.test.new: {code: 'me3.bool.7 == true'}
+        storylets:
+          - {id: me3.test.scene, game: me3}
+    `);
+    assert.deepEqual(loadChangeSetParts(file, CONTENT), []);
+    assert.throws(() => loadChangeSet(file, CONTENT), /only a content: block/);
+    const ops = contentOperations(file, []);
+    assert.deepEqual(
+      ops.map((o) => [o.what, o.reach]),
+      [
+        ['new storylet me3.test.scene', 'simulated'],
+        ['new condition me3.test.new', 'simulated'],
+      ],
+    );
+    assert.match(ops[0]!.why, /no compile path/);
+  });
 });
