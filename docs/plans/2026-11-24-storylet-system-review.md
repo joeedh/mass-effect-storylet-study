@@ -129,6 +129,22 @@ sorts the changes into three groups:
           confirmed (2026-11-25) that the indoctrination scenes need both of the cases
           this doesn't cover: Shepard speaking an entry, and a speaker who isn't in the
           host level (such as a Reaper voice in Shepard's head, or a hologram);
+        - from the editor session's speaker research (2026-11-25, its
+          `docs/conversation-speakers.md`, over 1,147 LE2 and 2,396 LE3 conversations):
+            - each line names its speaker: `player`, `owner` or a named speaker. The
+              format doesn't model entries and replies. The writer turns a Shepard line
+              outside a choice into a reply with no wheel, as the games do (no vanilla
+              entry is Shepard's), and adds the silent entries between Shepard lines;
+            - each named speaker has a tag, prefixed from `mod_ids` so it is unique in the
+              level set, and a binding: an actor already in the host's levels; a voice (an
+              invisible point of interest the writer adds with the tag, the games' usual
+              way for comms, radio and a voice in the head, and the default for an
+              off-screen voice); the start's owner; or a real pawn, as holograms are,
+              which needs level editing beyond the MVP;
+            - a no-wheel Shepard line's paraphrase id has no string, and is allocated
+              here;
+            - variants of a line are exclusive siblings with conditions and no wheel text;
+            - only face-only VO can change the speaker name a subtitle shows.
         - per node, one shared string or male and female text under one id; per-language
           text or "English everywhere"; a reply's paraphrase id, or none for no wheel;
         - entry-to-reply links with paraphrase and category, reply-to-entry links, reply

@@ -197,6 +197,11 @@ ME2, with custom unvoiced conversations as the MVP. Three repositories work in p
         - an overridden LE2 level and LOC package loading, and an LE2 conversation
           playing;
         - a mod ME2 variable reaching LE3 through the save import;
+        - one LE2 conversation with a line spoken by a voice (a point of interest), to
+          answer three questions from the editor's speaker research: whether a line whose
+          speaker resolves to nothing plays or ends the conversation, what name LE2's
+          subtitle shows for such a speaker, and whether LE2 holds unvoiced lines for the
+          matinee's length as LE3 does;
         - `.pmu` adding a new LE1 and LE2 conditional id, and overriding a DLC-defined
           one.
     5. Editing an existing conversation node, in LE2 and LE3
