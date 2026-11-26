@@ -286,6 +286,15 @@ digest must not change at any step.
   scenes need both. If the writer can't provide them, the fallbacks are a vanilla voice
   tag through `existing:`, or the owner bound to the player as some vanilla briefings do,
   and no gendered lines.
+    - The editor session's answer (2026-11-25): both fit after its milestone 1, but taking
+      them on is the user's decision, asked in that session. Until a yes, scenes use the
+      fallbacks.
+    - Gendered text would come with the editor's own TLK writer: a new file format, with
+      no package editing.
+    - For the voice speaker, the editor prefers spawning the tagged actor from Kismet at
+      run time over appending to the level's actor list. The actor list is native data it
+      hasn't parsed yet. The Kismet route needs an in-game test of its own: whether the
+      game's lookup by tag finds an actor spawned at run time.
 - **A speaker that resolves to nothing** may stop the conversation. `existing:` tags are
   checked only when an export is present.
 - **Order rules not yet measured.** Which of several passing no-paraphrase replies plays,
