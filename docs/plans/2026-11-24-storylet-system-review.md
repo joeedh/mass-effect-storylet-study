@@ -125,7 +125,10 @@ sorts the changes into three groups:
           LE2 needs a TLK range;
         - an ordered speaker list (actor tags), each entry's speaker and listener as
           indices into it, and how each is bound at the start (by tag, or copied from the
-          host start's stage). Today the owner speaks every entry, to Shepard;
+          host start's stage). Today the owner speaks every entry, to Shepard. The user
+          confirmed (2026-11-25) that the indoctrination scenes need both of the cases
+          this doesn't cover: Shepard speaking an entry, and a speaker who isn't in the
+          host level (such as a Reaper voice in Shepard's head, or a hologram);
         - per node, one shared string or male and female text under one id; per-language
           text or "English everywhere"; a reply's paraphrase id, or none for no wheel;
         - entry-to-reply links with paraphrase and category, reply-to-entry links, reply
