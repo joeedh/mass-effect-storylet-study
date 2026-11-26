@@ -615,6 +615,17 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
   What's measured is what the scenes' writes to the game change. Removing a scene from the
   base instead would change the options' weights, and pairs would part as soon as the
   scene could play.
+- **The Legion experiment, before and after its scene moved into its overlay.**
+  `changes/legion-ceasefire.yaml --start me2 --runs 2000`:
+    - **9b, with all three mod scenes in the base content**
+      (`plans/2026-11-24-legion-scene-transition.md`): peace 8.8% → 10.8% (+2.1 points,
+      95% 1.4 to 2.7); 41 runs gain it, none lose it.
+    - **With each scene in its own overlay** (`plans/2026-11-25-overlays.md`, step 6):
+      peace 7.8% → 9.9% (+2.1 points, 95% 1.5 to 2.8); 43 runs gain it, none lose it, and
+      47 pairs take different steps.
+    - Same effect, different base rates. The Tali email and conversation are no longer in
+      either side's content, so the seeds walk other careers. The same command at
+      `--start me1 --runs 200` went from 2 differing pairs to 5.
 - **Checked in game:** `changes/rannoch-peace-without-consensus.yaml` was the first
   prediction played (`plans/2026-11-24-rannoch-peace-experiment.md`). On a real save in
   its target population, the game wrote the predicted peace score and offered peace.

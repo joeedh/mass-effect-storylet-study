@@ -58,7 +58,12 @@ void describe('the id ledger', () => {
   void it('refuses a mod-owned variable its own content declares outside its ranges', () => {
     const errors = errorsFor(
       'tali-writes',
-      (t) => `${t}\ncontent:\n  vars:\n    me3.mod.extra: {ref: me3.bool.30050, doc: test}\n`,
+      // Added to the variables its content: block already declares.
+      (t) =>
+        t.replace(
+          '\n  vars:\n',
+          '\n  vars:\n    me3.mod.extra: {ref: me3.bool.30050, doc: test}\n',
+        ),
     );
     assert.ok(
       errors.some((e) => e.includes('var me3.mod.extra uses me3 state 30050')),

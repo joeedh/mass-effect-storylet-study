@@ -1,7 +1,7 @@
 # Step 7b (docs/plans/2026-11-21-tali-conversation.md): Tali after peace, a conversation the
 # game never had. It compiles to a mod-owned conditional (me3.cond.9001) checked on 847's
 # false output in Tali's engineering Kismet, an unvoiced conversation built into that level
-# file, and its strings. The text is in content/me3/scenes.yaml.
+# file, and its strings.
 conversations:
   me3.scenes.tali_after_peace:
     package: talitalks_D
@@ -20,3 +20,86 @@ conversations:
       start_like: norhen_tali_relationship2_d_dlg
       # Only Tali bound: R2's stage marks walked Shepard to the drive core, away from her.
       stage: owner
+
+# The scene itself: new content, which only this change set adds.
+content:
+  game: me3
+  area: me3.scenes
+
+  vars:
+    me3.mod.tali_talk_played:
+      ref: me3.bool.30003
+      doc: >-
+        Tali's post-peace conversation has started. Set by the Kismet branch that starts it,
+        before it starts, so a failed start can't retry forever.
+    me3.mod.tali_talk_home:
+      ref: me3.bool.30001
+      doc: In Tali's post-peace conversation, Shepard told her to build a house on Rannoch.
+    me3.mod.tali_talk_war:
+      ref: me3.bool.30002
+      doc: In Tali's post-peace conversation, Shepard reminded her the war isn't over.
+
+  conditions:
+    me3.mod.time_for_tali_talk:
+      ref: me3.cond.9001
+      code: >-
+        me2.bool.40 == true && (me2.bool.2933 == true || me2.bool.2935 == true || me2.bool.2936 == true)
+        && me3.bool.17789 == true && me3.bool.19696 == true && me3.bool.17838 == true &&
+        me3.bool.30003 == false
+      doc: >-
+        Tali is an admiral (216's terms, inline), Rannoch ended in peace, she has had her
+        post-Rannoch scene (Had_R2) and is in the party, and our conversation hasn't played.
+        Checked on conditional 847's false output in her engineering Kismet, so R2 comes first.
+
+  storylets:
+    - id: me3.scenes.tali_after_peace
+      title: Tali after peace
+      trigger: player
+      requires: 'me3.mod.time_for_tali_talk'
+      effects: ['me3.mod.tali_talk_played = true']
+      summary: >-
+        After Rannoch ends in peace and her own scene in engineering, Tali talks with Shepard
+        about the first landings, and Shepard answers.
+      choices:
+        - {
+            id: home,
+            label: Tell her to build a house on Rannoch,
+            effects: ['me3.mod.tali_talk_home = true'],
+          }
+        - {
+            id: war,
+            label: Remind her the war isn't over,
+            effects: ['me3.mod.tali_talk_war = true'],
+          }
+      scene:
+        conversation:
+          with: tali
+          lines:
+            - tali: >-
+                Shepard. I came down to check the drive core, and I've been standing here for
+                ten minutes thinking about Rannoch.
+            - shepard: Good thoughts, I hope.
+            - tali: >-
+                The landing teams found a valley near the old capital. Grass, Shepard. And one
+                day nobody will need a suit to stand in it.
+          replies:
+            home:
+              wheel: agree
+              paraphrase: Build a house there.
+              line: Save yourself a spot in that valley, Tali. Build a house there.
+              answer: >-
+                With a window. I'd like that. And once this war is over, I'm holding you to a
+                visit.
+            war:
+              wheel: disagree
+              paraphrase: The war isn't over.
+              line: Hold on to that. But don't get comfortable. The Reapers are still out there.
+              answer: >-
+                I know. But for the first time, we have something to go back to. That makes me
+                fight harder, not softer.
+      notes: >-
+        New content, not BioWare's: the first conversation compiled into the game. Unvoiced;
+        the lines are the mod's own TLK strings. A Kismet branch on conditional 847's false
+        output in Tali's engineering level starts it when me3.cond.9001 holds, after setting
+        the played bool, so the storylet's effect mirrors that write. Each wheel choice's
+        node sets its bool, which the choice's effect mirrors.
