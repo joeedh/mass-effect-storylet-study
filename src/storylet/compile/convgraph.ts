@@ -241,6 +241,38 @@ export function graphFile(graphs: readonly ConversationGraph[]): GraphFile {
   return { version: GRAPH_VERSION, levels };
 }
 
+/** The ids a conversation takes from its overlay's allocation. */
+export interface IdNeeds {
+  /** TLK ids: each line's text and each paraphrase, a shared one counted once. */
+  readonly strings: number;
+  /** Node ids: one per entry and reply. */
+  readonly nodes: number;
+  /** Conditionals: the start's, and one per check that isn't on a single bool. */
+  readonly conditionals: number;
+}
+
+export function idNeeds(g: ConversationGraph): IdNeeds {
+  const strings = new Set<number>();
+  const conditionals = new Set([g.conditional]);
+  const check = (c: GraphCheck | null): void => {
+    if (c !== null && 'conditional' in c) conditionals.add(c.conditional);
+  };
+  for (const e of g.entries) {
+    if (e.text !== null) strings.add(e.text);
+    for (const l of e.replies) strings.add(l.paraphrase);
+    check(e.check);
+  }
+  for (const r of g.replies) {
+    if (r.text !== null) strings.add(r.text);
+    check(r.check);
+  }
+  return {
+    strings     : strings.size,
+    nodes       : g.entries.length + g.replies.length,
+    conditionals: conditionals.size,
+  };
+}
+
 // -- reading the JSON form back ---------------------------------------------------------------
 
 type Obj = Record<string, unknown>;

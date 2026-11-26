@@ -7,8 +7,6 @@ conversations:
   me3.scenes.legion_ceasefire:
     package: legionceasefire_D
     res_ref: 90012
-    node_ids: 9001300
-    strings: 61250020
     transitions: { prepare: 9000 }
     # The start's outputs, then one bool per line without its own (30018-30023), so the
     # plot log shows how far a run got; the last is on "prepare"'s reply, so a played reply

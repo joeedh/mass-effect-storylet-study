@@ -58,6 +58,7 @@ import { conditionReach, reachReport } from './compile/gating.ts';
 import { classify, kindsJson, kindsText } from './compile/kinds.ts';
 import { checkLifted } from './compile/lifted.ts';
 import { BASE_MAP, compileTransitions } from './compile/transitions.ts';
+import { idNeeds } from './compile/convgraph.ts';
 import { CompileError } from './compile/tree.ts';
 import { Engine, coverage } from './engine.ts';
 import {
@@ -89,7 +90,7 @@ import { PyRandom } from './pyrandom.ts';
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 import { validate } from './validate.ts';
-import { registerModIds } from './modids.ts';
+import { allocatedRanges, registerModIds } from './modids.ts';
 
 const DEFAULT_OUTCOMES: readonly (readonly [string, string])[] = [
   [
@@ -189,6 +190,20 @@ function forcingPolicy(rng: PyRandom, choose: readonly string[]): Policy {
     const filtered = opts.filter(([s, c]) => !forced.has(s.id) || c === forced.get(s.id));
     return rng.choice(filtered.length ? filtered : opts);
   };
+}
+
+/** Each conversation's id needs, beside what the ledger gives its overlay. */
+function printIdNeeds(content: Content, changes: ChangeSet): void {
+  const game = `me${changes.game.slice(2)}`;
+  const given = (kind: 'tlk' | 'node_ids' | 'cond'): number =>
+    allocatedRanges(content, changes.name, game, kind).reduce((n, [a, b]) => n + b - a + 1, 0);
+  const s = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
+  for (const c of changes.conversations) {
+    const n = idNeeds(c.graph);
+    console.log(
+      `ids       ${c.storylet} needs ${s(n.strings, 'string')}, ${s(n.nodes, 'node')} and ${s(n.conditionals, 'conditional')}; the ledger gives ${changes.name} ${given('tlk')}, ${given('node_ids')} and ${given('cond')}`,
+    );
+  }
 }
 
 /** Each compiled condition's `changed`/`unchanged` line, and a changed one's reach. */
@@ -593,6 +608,7 @@ function build(): Command {
             data?.manifest.vanillaHashes[BASE_MAP[changes.game].package] ?? null,
           );
           printReaches(content, catalog, changes, compiled, data);
+          printIdNeeds(content, changes);
           for (const t of transitions) {
             const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');
             const n = t.callers.length;

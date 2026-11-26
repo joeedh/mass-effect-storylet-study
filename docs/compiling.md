@@ -521,8 +521,6 @@ conversations:
     me3.scenes.tali_after_peace:
         package: talitalks_D # the conversation is talitalks_D.talitalks_dlg
         res_ref: 90011
-        node_ids: 9001100 # entries from +1, replies from +101
-        strings: 61250010 # the scene's strings in order, then one id with none
         diagnostics: { out: 30004, failed: 30005, preload_done: 30006, nodes: 30007 }
         host:
             level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
@@ -570,8 +568,20 @@ conversations:
 - **`stage`:** `copy` binds the speakers, stage and marks of `start_like`'s start, and
   `owner` only the NPC. In Tali's engineering, `copy` walks Shepard to R2's mark by the
   drive core, and `owner` leaves both where they stand. Neither adds a camera.
-- **Ids:** the strings, and the paraphrase id after them, must lie in the `tlk` range, and
-  no id may be used twice in the change set. The paraphrase id must stay out of every TLK.
+- **Ids:** string and node ids come from the overlay's `tlk` and `node_ids` allocations in
+  the ledger (`allocations:` in `content/campaign.yaml`).
+    - They are taken in order across the allocation's ranges, as the ledger lists them, so
+      adding a range later extends it.
+    - The strings are the scene's text in order, then the paraphrase id, which has no
+      string and must stay out of every TLK.
+    - A graph that fits `conversation-spec.json` keeps that spec's layout: entries from
+      the first node id +1, replies from +101. Any other graph numbers its entries, then
+      its replies, straight through.
+    - `strings:` and `node_ids:` (optional) start the run at a given id instead of the
+      first. A change set the ledger doesn't know yet needs both.
+    - `compile` prints each scene's needs (strings, nodes, conditionals) beside what the
+      ledger gives the overlay, so ranges can be sized before a scene is written.
+    - No id may be used twice in the change set.
 
 `compile` writes `tlk-strings.xml` and `conversation-spec.json`, and with transitions
 `new-transitions-input.json`. To build the mod:

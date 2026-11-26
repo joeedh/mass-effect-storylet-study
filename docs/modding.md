@@ -321,6 +321,8 @@ This project's LE3 mods own these ids (declared in `content/campaign.yaml`, `mod
     - Entries are never deleted, because their ids may be in players' saves.
     - A change set that needs more ids gets another range, rather than widening one into a
       neighbour's.
+    - A conversation takes its string and node ids from its allocation, in order across
+      the ranges (`compiling.md`), so it needs no ids of its own in the change set.
 
 ## What this means for this project
 

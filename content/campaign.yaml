@@ -30,7 +30,7 @@ allocations:
       cond: [[9001, 9001]]
       tlk: [[61250010, 61250019]]
       res_ref: [[90011, 90011]]
-      node_ids: [[9001100, 9001299]] # node_ids: 9001100; entries from +1, replies from +101
+      node_ids: [[9001100, 9001299]] # version 1 layout: entries from +1, replies from +101
     packages: [talitalks_D]
   legion-ceasefire:
     me3:

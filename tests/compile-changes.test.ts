@@ -653,7 +653,12 @@ describe('conversations', () => {
       // 591-599 hold the nine strings; the paraphrase with none would be 600.
       'strings past the range',
       () => talk('me3.t.talk', '', (y) => y.replace('strings: 510', 'strings: 591')),
-      /10 string ids from 591 must fit the TLK range 500-599/,
+      /10 string ids from 591 don't fit 500-599: 9 left/,
+    ],
+    [
+      'no strings: and no allocation to take them from',
+      () => talk('me3.t.talk', '', (y) => y.replace('    strings: 510\n', '')),
+      /needs strings: the ledger gives test-change no me3 tlk ids/,
     ],
     [
       'a package not ending in _D',

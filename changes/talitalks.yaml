@@ -6,8 +6,6 @@ conversations:
   me3.scenes.tali_after_peace:
     package: talitalks_D
     res_ref: 90011
-    node_ids: 9001100
-    strings: 61250010
     # The start's outputs and each line without a bool (30007-30011) set these, so the
     # first run's plot log shows how far it got and how long each line lasted.
     diagnostics: { out: 30004, failed: 30005, preload_done: 30006, nodes: 30007 }

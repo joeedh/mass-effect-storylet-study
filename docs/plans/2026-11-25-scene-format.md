@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Step 1 is done; step 2 is next. This is step 5 of
+Status: in progress. Steps 1 and 2 are done; step 3 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -370,3 +370,14 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
     - All ten change sets compile byte-identical mod sources. Both conversations
       round-trip through the JSON form (`tests/convgraph.test.ts`, 6 tests).
     - `conversation-graph.json` isn't written yet (step 8).
+- 2026-11-26: **step 2 is done.**
+    - String and node ids are taken in order across the overlay's `tlk` and `node_ids`
+      ranges (`takeIds`, `allocatedRanges` in `modids.ts`). `strings:` and `node_ids:` are
+      optional, and both shipped change sets now leave them out.
+    - `numberNodes` keeps the version 1 layout for a graph that fits the spec and whose
+      layout is allocated, and numbers any other graph straight through.
+    - The ledger check reads the graph, including node checks and entry transitions.
+    - `compile` prints each scene's id needs (`idNeeds`) beside the ledger's ranges:
+      talitalks and legion-ceasefire each need 10 strings, 7 nodes and 1 conditional.
+    - All ten change sets compile byte-identical mod sources. 374 tests pass
+      (11 new in `tests/conversation-ids.test.ts`, 1 in `compile-changes`).

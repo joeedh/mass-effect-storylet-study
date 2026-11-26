@@ -114,3 +114,36 @@ export function allocatedTo(
       id <= a.range[1],
   );
 }
+
+/** The ranges of `kind` the ledger gives `overlay` in `game`, in the order it lists them. */
+export function allocatedRanges(
+  content: Content,
+  overlay: string,
+  game: string,
+  kind: Allocation['kind'],
+): IdRange[] {
+  return content.allocations
+    .filter((a) => a.overlay === overlay && a.game === game && a.kind === kind)
+    .map((a) => a.range);
+}
+
+/**
+ * Up to `count` ids in order from `from`: the rest of the range holding it, then each range
+ * listed after that one. `left` is how many there were. Null when no range holds `from`.
+ */
+export function takeIds(
+  ranges: readonly IdRange[],
+  count: number,
+  from: number,
+): { ids: number[]; left: number } | null {
+  const at = ranges.findIndex((r) => from >= r[0] && from <= r[1]);
+  if (at < 0) return null;
+  const ids: number[] = [];
+  let left = 0;
+  ranges.slice(at).forEach((r, i) => {
+    const first = i === 0 ? from : r[0];
+    left += r[1] - first + 1;
+    for (let id = first; id <= r[1] && ids.length < count; id++) ids.push(id);
+  });
+  return { ids, left };
+}

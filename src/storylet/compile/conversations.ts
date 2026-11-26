@@ -7,9 +7,10 @@
  *         package: talitalks_D          # the new conversation's package; the conversation is
  *                                       # talitalks_dlg
  *         res_ref: 90010                # its m_nResRefID
- *         node_ids: 9001100             # entries from +1, replies from +101
- *         strings: 61250010             # the first TLK id; the rest follow, in scene order,
- *                                       # then one no TLK holds (Shepard's lines' paraphrase)
+ *         node_ids: 9001100             # optional: the first node id (see below)
+ *         strings: 61250010             # optional: the first TLK id; the rest follow, in
+ *                                       # scene order, then one no TLK holds (Shepard's
+ *                                       # lines' paraphrase)
  *         diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30007}   # optional
  *         transitions: {home: 9000}     # optional: choices whose effects run a new transition
  *         host:                         # where it starts (paths under BioGame)
@@ -22,6 +23,11 @@
  *           stage: copy                 # optional: copy (start_like's speakers, stage and
  *                                       # marks) or owner (only its owner)
  *
+ * - String and node ids come in order from the overlay's `tlk` and `node_ids` allocations,
+ *   across its ranges as the ledger lists them, from `strings` and `node_ids` or, without
+ *   them, from the first id. A graph that fits the version 1 spec keeps that spec's layout:
+ *   entries from the first node id +1, replies from +101. Other graphs number entries, then
+ *   replies, straight through.
  * - The start is spliced onto `after`'s output, or with `before_start` in front of
  *   `start_like`'s start: every link into it goes to our check, and our start's Out and
  *   Failed then lead where its Out leads, so the host's cleanup runs after ours.
@@ -47,9 +53,9 @@
  *   the conversation. A line lasts its InterpData, which is set from its length.
  */
 import type { TransitionElement } from '../../meplot/gamedata.ts';
-import type { Content, ConversationScene } from '../model.ts';
-import { isModRef } from '../modids.ts';
-import { OWNER, PLAYER, specOf } from './convgraph.ts';
+import type { Content, ConversationScene, IdRange } from '../model.ts';
+import { allocatedRanges, isModRef, takeIds } from '../modids.ts';
+import { OWNER, PLAYER, specMisfit, specOf } from './convgraph.ts';
 import type { ConversationGraph, ConversationSpec, GraphEntry, GraphReply } from './convgraph.ts';
 import { elementFor, parseTransitionEffect } from './transitions.ts';
 import { CompileError } from './tree.ts';
@@ -240,6 +246,7 @@ export function loadConversations(
   raw: unknown,
   where: string,
   content: Content,
+  overlay: string,
 ): ConversationChange[] {
   if (!isMap(raw)) {
     throw new CompileError(`${where}: conversations must be a mapping of storylet ids`);
@@ -264,7 +271,7 @@ export function loadConversations(
     }
     if (!isMap(spec)) {
       throw new CompileError(
-        `${at}: must be a mapping {package, res_ref, node_ids, strings, host}`,
+        `${at}: must be a mapping {package, res_ref, host}, with node_ids and strings optional`,
       );
     }
     keysOnly(
@@ -359,27 +366,35 @@ export function loadConversations(
       diagnostics = { out: ids[0]!, failed: ids[1]!, preloadDone: ids[2]! };
     }
 
+    // Without an allocation (a change set the ledger doesn't know yet), ids run from the
+    // given first id through the game's string range, or without limit for nodes; the
+    // ledger check then refuses them.
+    const stringRun = idRun(content, overlay, 'tlk', spec, 'strings', () => [tlk], at);
+    const nodeRun = idRun(
+      content,
+      overlay,
+      'node_ids',
+      spec,
+      'node_ids',
+      (from) => [[from, Number.MAX_SAFE_INTEGER]],
+      at,
+    );
     const texts = sceneTexts(scene);
-    const first = intOf(spec, 'strings', at);
-    const silent = scene.lines.some((l) => l.speaker === 'shepard') ? first + texts.length : null;
-    const count = texts.length + (silent === null ? 0 : 1);
-    if (first < tlk[0] || first + count - 1 > tlk[1]) {
-      throw new CompileError(
-        `${at}: its ${count} string ids from ${first} must fit the TLK range ${tlk[0]}-${tlk[1]}`,
-      );
-    }
-    const strings = texts.map((text, i) => ({ id: first + i, text }));
+    const hasSilent = scene.lines.some((l) => l.speaker === 'shepard');
+    const ids = takeRun(stringRun, texts.length + (hasSilent ? 1 : 0), 'string ids', at);
+    const silent = hasSilent ? ids[texts.length]! : null;
+    const strings = texts.map((text, i) => ({ id: ids[i]!, text }));
     const host = hostOf(spec['host'], at);
-    const graph = lowerScene(scene, strings, silent, sets, transitionIds, {
+    const lowered = lowerScene(scene, strings, silent, sets, transitionIds, {
       host,
       pkg,
       resRefId   : intOf(spec, 'res_ref', at),
-      nodeIds    : intOf(spec, 'node_ids', at),
       conditional: Number(cond.ref.split('.')[2]),
       played,
       diagnostics,
       nodeSets,
     });
+    const graph = numberNodes(lowered, nodeRun, at);
     return {
       storylet : sid,
       condition: cond.name,
@@ -390,6 +405,80 @@ export function loadConversations(
       spec: specOf(graph),
     };
   });
+}
+
+/** Where a conversation's ids of one kind come from: a first id, and the ranges it runs on. */
+export interface IdRun {
+  readonly from: number;
+  readonly ranges: readonly IdRange[];
+}
+
+const rangesText = (ranges: readonly IdRange[]): string =>
+  ranges.map(([a, b]) => (b === Number.MAX_SAFE_INTEGER ? `${a}-` : `${a}-${b}`)).join(', ');
+
+/**
+ * The run for `kind`: the overlay's allocation, from `spec[key]` or its first id. With no
+ * allocation, `spec[key]` is needed, and the ids run on `fallback`'s ranges.
+ */
+function idRun(
+  content: Content,
+  overlay: string,
+  kind: 'tlk' | 'node_ids',
+  spec: YMap,
+  key: string,
+  fallback: (from: number) => IdRange[],
+  at: string,
+): IdRun {
+  const ranges = allocatedRanges(content, overlay, 'me3', kind);
+  if (spec[key] !== undefined) {
+    const from = intOf(spec, key, at);
+    return { from, ranges: ranges.length > 0 ? ranges : fallback(from) };
+  }
+  if (ranges.length === 0) {
+    throw new CompileError(`${at}: needs ${key}: the ledger gives ${overlay} no me3 ${kind} ids`);
+  }
+  return { from: ranges[0]![0], ranges };
+}
+
+/** The next `count` ids of a run, or an error saying how many it has. */
+function takeRun(run: IdRun, count: number, what: string, at: string): number[] {
+  const got = takeIds(run.ranges, count, run.from);
+  if (got === null) {
+    throw new CompileError(
+      `${at}: ${what} start at ${run.from}, in none of ${rangesText(run.ranges)}`,
+    );
+  }
+  if (got.ids.length < count) {
+    throw new CompileError(
+      `${at}: its ${count} ${what} from ${run.from} don't fit ${rangesText(run.ranges)}: ${got.left} left`,
+    );
+  }
+  return got.ids;
+}
+
+/**
+ * Give a lowered graph its node ids from `run`. A graph that fits the version 1 spec keeps
+ * that spec's layout (entries from the first id +1, replies from +101), so today's scenes
+ * keep their ids, as long as the layout's ids are all in the run. Any other graph numbers
+ * its entries, then its replies, straight through the run.
+ */
+export function numberNodes(g: ConversationGraph, run: IdRun, at: string): ConversationGraph {
+  const layout = [
+    ...g.entries.map((_, i) => run.from + 1 + i),
+    ...g.replies.map((_, i) => run.from + 101 + i),
+  ];
+  const inRun = (id: number): boolean =>
+    id >= run.from && run.ranges.some(([a, b]) => id >= a && id <= b);
+  const ids =
+    specMisfit(g) === null && g.entries.length <= 100 && layout.every(inRun)
+      ? layout
+      : takeRun(run, g.entries.length + g.replies.length, 'node ids', at);
+  const n = g.entries.length;
+  return {
+    ...g,
+    entries: g.entries.map((e, i) => ({ ...e, id: ids[i]! })),
+    replies: g.replies.map((r, i) => ({ ...r, id: ids[n + i]! })),
+  };
 }
 
 /** The scene's text, in TLK order: the lines, then each reply's paraphrase, line and answer. */
@@ -411,7 +500,6 @@ function lowerScene(
     host: ConversationHost;
     pkg: string;
     resRefId: number;
-    nodeIds: number;
     conditional: number;
     played: number;
     diagnostics: ConversationSpec['diagnostics'];
@@ -426,8 +514,9 @@ function lowerScene(
   const shepard = opening.filter((l) => l.speaker === 'shepard');
   const k = owner.length;
   const n = scene.lines.length;
-  const entryId = (i: number): number => o.nodeIds + 1 + i;
-  const replyId = (i: number): number => o.nodeIds + 101 + i;
+  // Placeholders: `numberNodes` gives the real ids.
+  const entryId = (i: number): number => i;
+  const replyId = (i: number): number => i;
 
   const entries: GraphEntry[] = owner.map((l, i) => ({
     id        : entryId(i),

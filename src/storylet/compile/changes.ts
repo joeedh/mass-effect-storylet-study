@@ -44,6 +44,7 @@ import { expand } from '../loader.ts';
 import { hasContentBlock, overlayDocs, overlayMainFile, overlayName } from '../overlay.ts';
 import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
+import type { GraphCheck } from './convgraph.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
 import { BASE_MAP, compileTransitions, parseTransitionChanges } from './transitions.ts';
@@ -174,7 +175,9 @@ export function loadChangeSetParts(file: string, content: Content): ChangeSet[] 
     }
   }
   const conversations =
-    obj.conversations === undefined ? [] : loadConversations(obj.conversations, where, content);
+    obj.conversations === undefined
+      ? []
+      : loadConversations(obj.conversations, where, content, overlayName(file));
   for (const c of conversations) {
     games.add('le3');
     if (!conditions.some((x) => x.name === c.condition)) {
@@ -251,27 +254,35 @@ export function usedIds(changes: ChangeSet, content: Content): UsedId[] {
     add('state', e.stateId, `${e.storylet}'s mail state`);
   }
   for (const c of changes.conversations) {
-    const sp = c.spec;
+    const g = c.graph;
     const w = c.storylet;
-    add('res_ref', sp.resRefId, `${w}'s res ref`);
-    add('cond', sp.conditional, `${w}'s start conditional`);
-    add('state', sp.played, `${w}'s played bool`);
-    if (sp.diagnostics !== null) {
-      add('state', sp.diagnostics.out, `${w}'s diagnostics`);
-      add('state', sp.diagnostics.failed, `${w}'s diagnostics`);
-      add('state', sp.diagnostics.preloadDone, `${w}'s diagnostics`);
+    add('res_ref', g.resRefId, `${w}'s res ref`);
+    add('cond', g.conditional, `${w}'s start conditional`);
+    add('state', g.played, `${w}'s played bool`);
+    if (g.diagnostics !== null) {
+      add('state', g.diagnostics.out, `${w}'s diagnostics`);
+      add('state', g.diagnostics.failed, `${w}'s diagnostics`);
+      add('state', g.diagnostics.preloadDone, `${w}'s diagnostics`);
     }
-    for (const e of sp.entries) {
+    const check = (k: GraphCheck | null, what: string): void => {
+      if (k === null) return;
+      if ('conditional' in k) add('cond', k.conditional, what);
+      else add('state', k.bool, what);
+    };
+    for (const e of g.entries) {
       add('node_ids', e.id, `${w}'s entry ${e.id}`);
       add('tlk', e.text, `${w}'s entry ${e.id} text`);
       add('state', e.sets, `${w}'s entry ${e.id} bool`);
+      add('trans', e.transition, `${w}'s entry ${e.id} transition`);
+      check(e.check, `${w}'s entry ${e.id} check`);
       for (const r of e.replies) add('tlk', r.paraphrase, `${w}'s paraphrase`);
     }
-    for (const r of sp.replies) {
+    for (const r of g.replies) {
       add('node_ids', r.id, `${w}'s reply ${r.id}`);
       add('tlk', r.text, `${w}'s reply ${r.id} text`);
       add('state', r.sets, `${w}'s reply ${r.id} bool`);
       add('trans', r.transition, `${w}'s reply ${r.id} transition`);
+      check(r.check, `${w}'s reply ${r.id} check`);
     }
     for (const s of c.strings) add('tlk', s.id, `${w}'s string`);
     add('tlk', c.silent, `${w}'s silent paraphrase`);
