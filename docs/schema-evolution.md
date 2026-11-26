@@ -268,3 +268,47 @@ have, both now bound and their writers modelled:
   through transition 2035, gated by the lifted 847.
 
 Without them the storylet could never fire in simulation.
+
+## Post-v3: overlays
+
+A change set may now carry content of its own: a `content:` block that adds variables,
+conditions, traits and storylets, edits storylets, changes conditions, and removes
+storylets (`plans/2026-11-25-overlays.md`). It is then an overlay on `content/`.
+
+Why: a large narrative change can't be a handful of compiled conditions. It changes the
+model itself, and the experiment has to compare it against the unchanged model. Edited
+directly, `content/` would stop being the vanilla model that every experiment's baseline
+is. So `content/` stays vanilla, and each change lives in its overlay.
+
+- **Form.** `changes/NAME.yaml` with a `content:` block, or a directory `changes/NAME/`
+  holding `overlay.yaml` (the change set's keys, and optionally `content:`) plus content
+  files with the same keys at their top level.
+- **Additions** (`vars:`, `conditions:`, `traits:`, `storylets:`) have the same form as in
+  `content/`, and load with it, so every validator rule applies to them.
+- **`edit:`** replaces storylet fields: `{<id>: {base: <hash>, <field>: ...}}`, with
+  `null` removing a field. `id` can't be edited. Choices and outcomes can also be edited
+  one at a time: `remove_choices: [id]`, `choices: {id: {<field>: ...}}`, and
+  `add_choices: [...]`, likewise for outcomes. A new outcome may say `before:` or `after:`
+  an existing one, since outcome order matters.
+- **`edit_conditions:`** changes an unlifted condition's code. A lifted condition is
+  refused there. Its new code goes under the change set's top-level `conditions:`, which
+  compiles it, so the game and the model can't part.
+- **`remove:`** removes storylets, each given as `{id, base}` with the same hash as an
+  edit.
+- **The hash.** `base:` is the edited storylet's hash when the edit was written: `h` and
+  16 hex digits of its expanded mapping, traits included, notes, summaries and evidence
+  not. If the base storylet changes later, the hash no longer matches and validation
+  warns, so an edit can't silently apply to a storylet it wasn't written against.
+  `pnpm storylet hash <id>` prints the current hash.
+- **Edits apply to the raw mappings**, after `foreach` expansion and before the storylets
+  load. Traits, the per-game checks and error messages then work as for any content.
+- **Variables can't be redeclared or edited** in this version.
+- **The id ledger.** `allocations:` in `content/campaign.yaml` gives each overlay its
+  state, conditional, transition, TLK, resource and node ids, and its packages. Entries
+  are never deleted, because shipped ids end up in save games. `compile`, `experiment` and
+  `validate --overlays` refuse an id the overlay wasn't given, including ids derived from
+  a start id (a diagnostic run, a node range).
+
+The three mod scenes that were in `content/me3/scenes.yaml` moved into the `content:`
+blocks of `tali-writes`, `talitalks` and `legion-ceasefire`. That changed the seeded
+output, so the engine digest was re-recorded.

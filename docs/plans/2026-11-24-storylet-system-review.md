@@ -281,3 +281,9 @@ the engine change. Findings and resolutions:
   3, overlays, is next, with its own plan.
 - 2026-11-25: step 3's plan is written and reviewed: `2026-11-25-overlays.md`. Report
   columns (Soon 11) are now a separate change after it.
+- 2026-11-25: **steps 3 and 4 are done** (`2026-11-25-overlays.md`). Change sets are
+  overlays: a `content:` block adds, edits and removes content on top of `content/`, with
+  base hashes and an id ledger. `validate --overlays` is in the checks; `experiment` has
+  its overlay baseline; `compile` splits by game and lists what it can't compile. The mod
+  scenes moved into their overlays, and the digest was re-recorded. Report columns into
+  content (Soon 11) didn't come with it and stays open. Step 5, the scene format, is next.

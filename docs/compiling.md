@@ -372,8 +372,14 @@ the node's report: each check, on every path or some, and how far the content ha
 
 A change set names lifted conditions to compile into a mod, with new code for the ones it
 changes, and game transitions with the writes that change (below). It lives in
-`changes/<name>.yaml`. That folder is outside `content/`, because the loader reads all of
-`content/`.
+`changes/<name>.yaml`, or in a directory `changes/<name>/` with an `overlay.yaml`. That
+folder is outside `content/`, because the loader reads all of `content/`.
+
+A change set can also carry content: a `content:` block of new variables, conditions and
+storylets, and edits and removals (`schema-evolution.md`'s overlays). Every command that
+reads a change set loads its content on top of `content/` first. The new scenes' storylets
+live there: `changes/tali-writes.yaml` holds the email's storylet beside its `emails:`
+entry.
 
 ```yaml
 # changes/collector-ship-call-early.yaml
@@ -386,8 +392,10 @@ conditions:
         code: "..." # 739 repeats 738's terms, so it changes too
 ```
 
-- Only lifted conditions can be named, and all changes must be for one game. The game
-  comes from the refs.
+- Only lifted conditions can be named. The game comes from the refs. A change set for
+  several games compiles into one mod per game, in `build/mod/<name>/<game>/`.
+- Every mod-owned id it uses must be given to it in `content/campaign.yaml`'s
+  `allocations:`; `compile` refuses one that isn't.
 - A condition given as `{}` is compiled unchanged, from the game's own code. That needs an
   export.
 - New code is in the content's expression language.
@@ -406,6 +414,22 @@ conditions:
 - `README.txt`: the remaining steps. For LE3, that is building the `.cnd` with
   `GameDataExport compile ... --write-cnd`; for all three, installing a starter-kit DLC
   mod with Mod Manager (`docs/modding.md`).
+
+After the files, `compile` lists every operation in the `content:` block:
+
+- **compiled**: a new storylet compiled as an email or conversation, or a new condition
+  compiled into its conditional;
+- **simulation only**: the rest of the new storylets, edits and removals. Nothing compiles
+  a storylet's `requires` or effects directly yet, so only `experiment` sees them;
+- **description only**: an edit of titles, summaries, notes or evidence.
+
+An overlay with only `content:` has nothing to compile, and `compile` says so. It can
+still be validated and experimented with.
+
+`pnpm storylet validate --overlays` validates the content with each change set on top in
+turn (`--overlay <path>` for one). It adds the change-set checks: the keys load, the
+ledger gives every id, and a changed transition agrees with the content bound to it. It
+runs in the checks before every commit.
 
 The generated sources contain BioWare's code with our changes, so they stay in `build/`.
 The change sets are ours and are committed.
@@ -610,11 +634,10 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
   contents, so every run is offered the same options. In the base they keep only their
   writes to variables the overlay declares that are mod-owned or `story.*`, and the report
   lists what it dropped. Edited and removed storylets are as the base has them.
-- **New scenes still in the base content** (`conversations:`, `emails:`): both contents
-  keep them, and the base drops each scene's writes to variables the mod doesn't own.
-  What's measured is what the scenes' writes to the game change. Removing a scene from the
-  base instead would change the options' weights, and pairs would part as soon as the
-  scene could play.
+- **Why the new storylets run on both sides:** removing a scene from the base instead
+  would change the options' weights, and pairs would part as soon as the scene could play.
+  What's measured is what its writes to the game change. A scene still in the base content
+  (none are, since the overlays step) is kept on both sides the same way.
 - **The Legion experiment, before and after its scene moved into its overlay.**
   `changes/legion-ceasefire.yaml --start me2 --runs 2000`:
     - **9b, with all three mod scenes in the base content**

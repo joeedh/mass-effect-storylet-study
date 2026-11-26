@@ -62,6 +62,7 @@ pnpm meplot bind me3.citadel.wrex_confrontation=me3.trans.2125   # a node's tran
 pnpm storylet compile changes/virmire-early.yaml       # a change set's mod sources, in build/mod
 pnpm storylet compile changes/wrex-confrontation-marked.yaml   # one that changes a transition (LE3)
 pnpm storylet experiment changes/virmire-early.yaml --start me1   # a change set vs. the content, run by run
+pnpm storylet validate --overlays                      # the content with each change set on top
 ```
 
 ## Status
@@ -89,7 +90,8 @@ located yet.
 - [docs/modding.md](docs/modding.md): how Legendary Edition mods work in each game, and
   what EA's terms allow.
 - [docs/compiling.md](docs/compiling.md): what of the content can compile into each game,
-  each game's conditional syntax, and change sets that compile into mods.
+  each game's conditional syntax, and change sets (overlays on the content) that compile
+  into mods.
 - [docs/gamedata.md](docs/gamedata.md): exports of the game's own conditionals,
   transitions and call sites, and the package list, made by the separate GPL tool
   me-gamedata-export, and their format.
