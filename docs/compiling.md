@@ -562,8 +562,10 @@ conversations:
       skippable line waits to be skipped);
     - Shepard's line between two of them is the entry's only reply, a standard one whose
       paraphrase id has no string, so no wheel shows (`debugging.md`);
-    - the last opening entry carries the wheel, and each reply leads to an answer entry
-      that ends the conversation;
+    - the last opening entry carries the wheel. Each choice's reply leads on to its lines,
+      the last of which ends the conversation. An investigate reply's last entry carries
+      the wheel's links again, as vanilla's do, so the wheel's own line doesn't play
+      twice;
     - a line lasts its `InterpData`: about 15 characters a second, at least 2.5 s.
 - **`stage`:** `copy` binds the speakers, stage and marks of `start_like`'s start, and
   `owner` only the NPC. In Tali's engineering, `copy` walks Shepard to R2's mark by the

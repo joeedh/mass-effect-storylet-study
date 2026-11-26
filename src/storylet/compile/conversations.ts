@@ -41,20 +41,27 @@
  *   constant or adds one to it, in the forms a transition change takes.
  * - Diagnostics are bools the start's Out, Failed and PreLoad Done outputs set, so a plot
  *   log shows how far it got; and, with `nodes`, one bool per line that sets none (each
- *   entry, then each of Shepard's opening lines, then each reply that runs a transition),
- *   from that id, so the log times every line.
+ *   spoken entry, then each standard reply that sets none: Shepard's lines, investigate
+ *   replies, and choices that run a transition), from that id, so the log times every line.
  *   They must be mod-owned and bound to no variable.
  * - The structure is BioWare's, as the 7b probes found it: the owner's lines are entries,
  *   unskippable because they have no VO (an unvoiced skippable line waits to be skipped). A
  *   Shepard line between two of them is the entry's only reply, a standard one whose
  *   paraphrase no TLK holds, so no wheel shows and the line plays. (An auto-continue reply
  *   is a silent pass-through: the game never plays its line.) The last opening entry
- *   carries the wheel, and each reply leads to an answer entry with no replies, which ends
- *   the conversation. A line lasts its InterpData, which is set from its length.
+ *   carries the wheel, and each choice's reply leads on to its lines, the last of which
+ *   ends the conversation. An investigate reply's last entry carries the wheel's links
+ *   again, as vanilla's do. A line lasts its InterpData, which is set from its length.
  */
 import type { TransitionElement } from '../../meplot/gamedata.ts';
 import { IN_PARTY_PATH } from '../model.ts';
-import type { Content, ConversationScene, ConversationSpeaker, IdRange } from '../model.ts';
+import type {
+  Content,
+  ConversationLine,
+  ConversationScene,
+  ConversationSpeaker,
+  IdRange,
+} from '../model.ts';
 import { allocatedRanges, isModRef, takeIds } from '../modids.ts';
 import { OWNER, PLAYER, specMisfit, specOf } from './convgraph.ts';
 import type {
@@ -117,6 +124,9 @@ const CATEGORY = {
   friendly: 'REPLY_CATEGORY_FRIENDLY',
   hostile : 'REPLY_CATEGORY_HOSTILE',
 } as const;
+
+/** An investigate reply's category: the wheel's middle-left slot, which opens its own wheel. */
+const INVESTIGATE = 'REPLY_CATEGORY_INVESTIGATE';
 
 /** How long a line stays up: about 15 characters a second, and at least 2.5 s. */
 export function lineSeconds(text: string): number {
@@ -357,29 +367,11 @@ export function loadConversations(
         throw new CompileError(`${at}: diagnostics must be {out, failed, preload_done, nodes}`);
       }
       keysOnly(d, ['out', 'failed', 'preload_done', 'nodes'], `${at}: diagnostics`);
-      const ids = (['out', 'failed', 'preload_done'] as const).map((k) =>
+      const [out, failed, preloadDone] = (['out', 'failed', 'preload_done'] as const).map((k) =>
         intOf(d, k, `${at}: diagnostics`),
       );
-      if (d['nodes'] !== undefined) {
-        nodeSets = intOf(d, 'nodes', `${at}: diagnostics`);
-        // Every node that plays and sets nothing: the spoken lines, the answers, Shepard's
-        // lines, then each reply that runs a transition.
-        const count = scene.lines.length + scene.replies.length + transitions.length;
-        ids.push(...Array.from({ length: count }, (_, i) => nodeSets! + i));
-      }
-      const bound = new Set([...content.vars.values()].map((v) => v.ref));
-      for (const id of ids) {
-        const ref = `me3.bool.${id}`;
-        if (!isModRef(content, ref) || bound.has(ref) || taken.has(id)) {
-          throw new CompileError(
-            `${at}: diagnostic bool ${id} must be mod-owned and otherwise unused`,
-          );
-        }
-      }
-      if (new Set(ids).size !== ids.length) {
-        throw new CompileError(`${at}: diagnostic bools must differ`);
-      }
-      diagnostics = { out: ids[0]!, failed: ids[1]!, preloadDone: ids[2]! };
+      diagnostics = { out: out!, failed: failed!, preloadDone: preloadDone! };
+      if (d['nodes'] !== undefined) nodeSets = intOf(d, 'nodes', `${at}: diagnostics`);
     }
 
     // Without an allocation (a change set the ledger doesn't know yet), ids run from the
@@ -415,9 +407,25 @@ export function loadConversations(
       conditional: Number(cond.ref.split('.')[2]),
       played,
       diagnostics,
-      nodeSets,
     });
-    const graph = numberNodes(lowered, nodeRun, at);
+    const timed = nodeSets === null ? null : withNodeDiagnostics(lowered, nodeSets);
+    if (diagnostics !== null) {
+      const ids = [diagnostics.out, diagnostics.failed, diagnostics.preloadDone];
+      ids.push(...(timed?.ids ?? []));
+      const bound = new Set([...content.vars.values()].map((v) => v.ref));
+      for (const id of ids) {
+        const ref = `me3.bool.${id}`;
+        if (!isModRef(content, ref) || bound.has(ref) || taken.has(id)) {
+          throw new CompileError(
+            `${at}: diagnostic bool ${id} must be mod-owned and otherwise unused`,
+          );
+        }
+      }
+      if (new Set(ids).size !== ids.length) {
+        throw new CompileError(`${at}: diagnostic bools must differ`);
+      }
+    }
+    const graph = numberNodes(timed?.graph ?? lowered, nodeRun, at);
     return {
       storylet : sid,
       condition: cond.name,
@@ -504,22 +512,50 @@ export function numberNodes(g: ConversationGraph, run: IdRun, at: string): Conve
   };
 }
 
-/** The scene's text, in TLK order: the lines, then each reply's paraphrase, line and answer. */
+/**
+ * The scene's text, in TLK order: the lines, then each reply's paraphrase, line and the
+ * lines it leads on to.
+ */
 function sceneTexts(scene: ConversationScene): string[] {
   return [
     ...scene.lines.map((l) => l.text),
-    ...scene.replies.flatMap((r) => [r.paraphrase, r.line, r.answer]),
+    ...scene.replies.flatMap((r) => [r.paraphrase, r.line, ...r.then.map((l) => l.text)]),
   ];
 }
 
 /**
- * Whether the scene needs a paraphrase id with no string: for each link that isn't a wheel
- * choice, which is every Shepard line and every pass-through between two spoken lines.
+ * Whether the scene needs a paraphrase id with no string: for each link that isn't on the
+ * wheel, which is every Shepard line outside it and every pass-through between two spoken
+ * lines. A reply's first line follows Shepard's, as a line after a Shepard line does.
  */
 function needsSilent(scene: ConversationScene): boolean {
-  return scene.lines.some(
-    (l, i) => l.speaker === 'shepard' || (i > 0 && scene.lines[i - 1]!.speaker !== 'shepard'),
+  return [scene.lines, ...scene.replies.map((r) => r.then)].some((lines) =>
+    lines.some((l, i) => l.speaker === 'shepard' || (i > 0 && lines[i - 1]!.speaker !== 'shepard')),
   );
+}
+
+/**
+ * Give each node that plays and sets nothing a bool of its own, counting from `from`, so a
+ * plot log times every line: the spoken entries, then the standard replies (Shepard's lines,
+ * investigate replies, and choices that run a transition, so a log tells "played, but the
+ * transition didn't run" from "never played"). Silent entries and pass-throughs never play.
+ */
+function withNodeDiagnostics(
+  g: ConversationGraph,
+  from: number,
+): { graph: ConversationGraph; ids: number[] } {
+  const ids: number[] = [];
+  const next = (): number => {
+    ids.push(from + ids.length);
+    return ids.at(-1)!;
+  };
+  const entries = g.entries.map((e) =>
+    e.text === null || e.sets !== null ? e : { ...e, sets: next() },
+  );
+  const replies = g.replies.map((r) =>
+    r.type !== 'REPLY_STANDARD' || r.sets !== null ? r : { ...r, sets: next() },
+  );
+  return { graph: { ...g, entries, replies }, ids };
 }
 
 /** A speaker's tag, as the game looks it up. */
@@ -538,8 +574,9 @@ function speakerOf(content: Content, sp: ConversationSpeaker): GraphSpeaker {
  * Lower a scene to the game's nodes. A spoken line is an entry. Shepard's is a reply, its
  * entry's only one, with the paraphrase that has no string, so no wheel shows. Where Shepard
  * speaks first or twice in a row, a silent entry carries the reply; between two spoken
- * lines, an auto-continue reply passes through. The last entry carries the wheel, and each
- * wheel reply leads to an answer entry, which ends the conversation.
+ * lines, an auto-continue reply passes through. The last entry carries the wheel. Each
+ * wheel reply leads on to its lines, lowered the same way: a choice's end the conversation,
+ * and an investigate reply's come back to the wheel.
  */
 function lowerScene(
   scene: ConversationScene,
@@ -555,7 +592,6 @@ function lowerScene(
     conditional: number;
     played: number;
     diagnostics: ConversationSpec['diagnostics'];
-    nodeSets: number | null;
   },
 ): ConversationGraph {
   const str = (i: number): { id: number; text: string } => strings[i]!;
@@ -605,63 +641,60 @@ function lowerScene(
   };
   const noWheel = { paraphrase: silent ?? 0, category: CATEGORY.neutral };
 
-  // The opening: `last` is the node the next line follows.
-  let last: { entry: number } | { reply: number } | null = null;
-  const silentEntry = (): number => {
+  // The node a line follows, if any.
+  type At = { entry: number } | { reply: number } | null;
+  const silentAfter = (at: At): number => {
     const e = entry(OWNER, PLAYER, null);
-    if (last !== null && 'reply' in last) replies[last.reply]!.entries.push(e);
+    if (at !== null && 'reply' in at) replies[at.reply]!.entries.push(e);
     return e;
   };
-  for (const [i, l] of scene.lines.entries()) {
-    if (l.speaker === 'shepard') {
-      const from: number = last !== null && 'entry' in last ? last.entry : silentEntry();
-      last = { reply: reply(from, 'REPLY_STANDARD', str(i), noWheel) };
-      continue;
+  // `lines`, whose text runs from string `s`, after `start`; returns the last node.
+  const follow = (lines: readonly ConversationLine[], s: number, start: At): At => {
+    let last = start;
+    for (const [i, l] of lines.entries()) {
+      if (l.speaker === 'shepard') {
+        const from = last !== null && 'entry' in last ? last.entry : silentAfter(last);
+        last = { reply: reply(from, 'REPLY_STANDARD', str(s + i), noWheel) };
+        continue;
+      }
+      const e = entry(index(l.speaker), l.to === null ? PLAYER : index(l.to), str(s + i));
+      if (last !== null && 'entry' in last) {
+        replies[reply(last.entry, 'REPLY_AUTOCONTINUE', null, noWheel)]!.entries.push(e);
+      } else if (last !== null) {
+        replies[last.reply]!.entries.push(e);
+      }
+      last = { entry: e };
     }
-    const e = entry(index(l.speaker), l.to === null ? PLAYER : index(l.to), str(i));
-    if (last !== null && 'entry' in last) {
-      replies[reply(last.entry, 'REPLY_AUTOCONTINUE', null, noWheel)]!.entries.push(e);
-    } else if (last !== null) {
-      replies[last.reply]!.entries.push(e);
-    }
-    last = { entry: e };
-  }
-  const opening = replies.length;
-  const wheel = last !== null && 'entry' in last ? last.entry : silentEntry();
+    return last;
+  };
+  const opening = follow(scene.lines, 0, null);
+  const wheel = opening !== null && 'entry' in opening ? opening.entry : silentAfter(opening);
 
-  // The wheel, and each choice's answer.
-  const n = scene.lines.length;
-  scene.replies.forEach((r, j) => {
-    const paraphrase = str(n + 3 * j);
-    const line = str(n + 3 * j + 1);
-    const answer = str(n + 3 * j + 2);
-    const k = reply(wheel, 'REPLY_STANDARD', line, {
+  // The wheel, and each reply's lines. A choice's end the conversation. An investigate
+  // reply's last entry carries the wheel's links again, as vanilla's do (rather than
+  // linking back to the wheel's entry, which would play its line again); after a Shepard
+  // line, a silent entry carries them.
+  let s = scene.lines.length;
+  const returns: number[] = [];
+  for (const r of scene.replies) {
+    const paraphrase = str(s);
+    const k = reply(wheel, 'REPLY_STANDARD', str(s + 1), {
       paraphrase: paraphrase.id,
-      category  : CATEGORY[r.wheel],
+      category  : r.wheel === null ? INVESTIGATE : CATEGORY[r.wheel],
     });
-    replies[k] = {
-      ...replies[k]!,
-      sets      : sets.get(r.choice) ?? null,
-      transition: transitions.get(r.choice) ?? null,
-    };
-    replies[k].entries.push(entry(OWNER, PLAYER, answer));
-  });
-
-  if (o.nodeSets !== null) {
-    // Only nodes that play: spoken entries, Shepard's opening lines, then each reply that
-    // runs a transition, which sets no bool of its own (so a log tells "played, but the
-    // transition didn't run" from "never played").
-    let next = o.nodeSets;
-    entries.forEach((e, i) => {
-      if (e.text !== null) entries[i] = { ...e, sets: next++ };
-    });
-    replies.forEach((r, i) => {
-      if (i < opening && r.type === 'REPLY_STANDARD') replies[i] = { ...r, sets: next++ };
-    });
-    replies.forEach((r, i) => {
-      if (r.transition !== null) replies[i] = { ...r, sets: next++ };
-    });
+    s += 2;
+    if (!r.investigate) {
+      replies[k] = {
+        ...replies[k]!,
+        sets      : sets.get(r.key) ?? null,
+        transition: transitions.get(r.key) ?? null,
+      };
+    }
+    const end = follow(r.then, s, { reply: k });
+    s += r.then.length;
+    if (r.investigate) returns.push(end !== null && 'entry' in end ? end.entry : silentAfter(end));
   }
+  for (const e of returns) entries[e]!.replies.push(...entries[wheel]!.replies);
 
   return {
     game       : 'le3',

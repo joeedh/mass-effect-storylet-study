@@ -155,13 +155,26 @@ export const RESERVED_SPEAKER_NAMES: readonly string[] = [
   'investigate',
 ];
 
-/** One wheel choice: the storylet's choice `choice`, its line and the owner's answer. */
+/** Investigate replies a wheel may show at once: vanilla LE3 never shows more. */
+export const MAX_INVESTIGATE_REPLIES = 5;
+
+/**
+ * One wheel reply: its paraphrase, Shepard's line, and the lines it leads on to.
+ * - A choice's reply is keyed by the storylet's choice id, and has a wheel slot. The
+ *   conversation ends after its lines.
+ * - An investigate reply (`investigate: true, back: true`) is keyed by a name of its own,
+ *   and isn't one of the storylet's choices, so it has no effects. It goes on the wheel's
+ *   investigate slot, and its lines lead back to the wheel.
+ */
 export interface ConversationReply {
-  readonly choice: string;
-  readonly wheel: WheelCategory;
+  readonly key: string;
+  readonly investigate: boolean;
+  /** The wheel slot; null for an investigate reply. */
+  readonly wheel: WheelCategory | null;
   readonly paraphrase: string;
   readonly line: string;
-  readonly answer: string;
+  /** The lines after Shepard's, in any order (`answer:` is one line by the owner). */
+  readonly then: readonly ConversationLine[];
 }
 
 /**

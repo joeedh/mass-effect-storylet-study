@@ -265,6 +265,13 @@ place of an `email:`.
       joined by an auto-continue reply, as vanilla joins them; Shepard first, or twice in
       a row, goes through a silent entry.
     - Scenes may be ME2 or ME3. Only LE3 compiles until the ME2 route.
+    - A reply may lead on to `then:` lines, in any order, as the scene's lines are;
+      `answer:` is short for one line by the owner, and a reply may have neither. A
+      choice's reply ends the conversation after its lines.
+    - `{investigate: true, back: true, paraphrase, line}` is an investigate reply. Its key
+      is a name of its own, not a choice, so it has no effects. It goes on the wheel's
+      investigate slot, and its lines come back to the wheel, so every way through takes
+      exactly one choice. A wheel shows at most 5, as vanilla's do.
 
 Modelling the conversation's condition (9001) needed two variables the content didn't
 have, both now bound and their writers modelled:

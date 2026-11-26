@@ -215,7 +215,14 @@ describe('conversation scenes', () => {
           { speaker: 'owner', text: 'How are you?', to: null },
         ],
         replies: [
-          { choice: 'a', wheel: 'agree', paraphrase: 'Yes.', line: 'Yes, Tali.', answer: 'Good.' },
+          {
+            key        : 'a',
+            investigate: false,
+            wheel      : 'agree',
+            paraphrase : 'Yes.',
+            line       : 'Yes, Tali.',
+            then       : [{ speaker: 'owner', text: 'Good.', to: null }],
+          },
         ],
       },
     });
@@ -239,7 +246,7 @@ describe('conversation scenes', () => {
               lines: [{tali: One.}, {shepard: Two.}]
               replies:
                 a: {wheel: agree, paraphrase: P, line: L, answer: A}
-                b: {wheel: agree, paraphrase: P, line: L}
+                b: {wheel: agree, paraphrase: P, line: L, answer: ' '}
         - id: me3.x.both
           scene: {email: {title: Hi, body: Yo}, conversation: {}}
     `);

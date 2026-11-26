@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 to 3 are done; step 4 is next. This is step 5 of
+Status: in progress. Steps 1 to 4 are done; step 5 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -104,8 +104,8 @@ order of work in `2026-11-10-in-game-storylets.md`.
 - **Investigate replies are explicit.** A reply marked `investigate: true` has no effects,
   must say `back: true` (it returns to the same wheel), and isn't one of the storylet's
   choices. Every other key must be one of the storylet's choices, and every choice must
-  have a reply, as now. So every path takes exactly one choice. Whether investigate
-  replies use their own wheel slots is measured from the export in step 4.
+  have a reply, as now. So every path takes exactly one choice. Investigate replies have a
+  slot of their own, apart from the five (measured in step 4; see its status).
 - **Conditions are on nodes.**
     - A choice's `requires` becomes its reply node's check. A node reached from several
       places has one check.
@@ -283,7 +283,12 @@ digest must not change at any step.
     - a skipped conditional line, and a Shepard variant with a final unconditional reply;
     - male and female text in a mod's TLK;
     - a follow-on stitched after a reply's lines. The ME2 route's LE2 voice-speaker test
-      covers the voice speaker for LE2.
+      covers the voice speaker for LE2;
+    - `then:` lines after a reply, and a choice's reply that ends on Shepard's line (a
+      standard reply with no entry);
+    - an investigate reply: the investigate wheel and its Return, and an answer entry that
+      carries the wheel's links. One with owner and Shepard lines only fits the version 1
+      spec, so the interim builder can test it now.
 - **Two dependencies on the editor** (`voice`, the female TLK section). The indoctrination
   scenes need both. If the writer can't provide them, the fallbacks are a vanilla voice
   tag through `existing:`, or the owner bound to the player as some vanilla briefings do,
@@ -413,3 +418,39 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
       mark goes on the in-game list.
     - All ten change sets compile byte-identical mod sources. 383 tests pass (5 new in
       `tests/conversation-order.test.ts`, 4 in `modids.test.ts`).
+- 2026-11-26: **step 4 is done.**
+    - A reply's `then:` lines lower as the scene's lines do, after Shepard's line;
+      `answer:` is one line by the owner, so today's scenes load unchanged and compile
+      byte-identical. A reply may have no lines: a choice's reply then ends on Shepard's
+      line.
+    - An investigate reply is `{investigate: true, back: true, paraphrase, line}`, with
+      `then:` or `answer:` or neither. It sets nothing, and its last entry carries the
+      wheel's links; after a Shepard line, or with no lines, a silent entry carries them.
+    - The loader refuses `back:` on a choice, an investigate reply without `back: true` or
+      with `wheel:`, `answer:` with `then:`, and more than 5 investigate replies. The
+      validator refuses an investigate reply keyed by a choice id; the choices' replies
+      must still be exactly the choices.
+    - Diagnostics go on every node that plays and sets nothing, investigate replies
+      included; for today's scenes that is the order they had.
+    - Measured from vanilla LE3, with the exporter's read-only `dump` of 20 LOC packages
+      (193 conversations, 680 wheels). The conversation export doesn't record a link's
+      category, and the exporter takes no new features, so the dump was read in the
+      scratchpad and only counts were kept:
+        - Investigate replies have their own category, `REPLY_CATEGORY_INVESTIGATE`. The
+          config (`BioSFHandler_Conversation` in `BioUI.xml`) puts it at the wheel's
+          middle left, and numbers six positions on an investigate wheel, and has a Return
+          string. So investigate replies don't share the five slots.
+        - A wheel had up to 7 investigate links, but never more than 5 unconditional ones;
+          hence the limit. No wheel had investigate links only.
+        - Every investigate link has a paraphrase.
+        - 696 of the 1615 investigate replies reach an entry that carries the wheel's own
+          links, and 76 link back to the wheel's entry, replaying its line. 757 lead to a
+          reply with several entries first, which are variants (step 5's ground), and 86
+          to a different wheel. The lowering uses the common shape.
+        - Wheels repeat a category 125 times (49 are two `DEFAULT`s), likely conditional
+          variants; the loader's one-reply-per-slot rule stays until step 5 measures it.
+    - Changes to the plan: a reply may have no lines (vanilla has 128 standard replies
+      with no entry in those packages), and `back:` is required on an investigate reply
+      and refused elsewhere, as written; it records no more than `investigate:` does.
+    - All ten change sets compile byte-identical mod sources. 392 tests pass (9 new in
+      `tests/conversation-replies.test.ts`).

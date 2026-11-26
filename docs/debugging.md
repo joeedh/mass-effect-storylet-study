@@ -536,6 +536,18 @@ means file order is deciding.
 - **Check instead:** compare the installed `.cnd` with the built one by hash, and look for
   it in the mod's `PCConsoleTOC.bin`.
 
+### `GameDataExport dump` refused the modded install, then printed the usage
+
+- **Symptom:** in scene format step 4, `GameDataExport dump le3 ...` refused the install
+  for its mod DLCs, although `dump` only reads. With `--allow-modded` it printed the usage
+  text instead.
+- **Cause:** the exporter's `bin/Release` build was older than the commit that added
+  `dump` (and made the inspection commands allow mods). The source was current; the binary
+  wasn't.
+- **Fix:** build the committed source somewhere else, so the exporter's own `bin` is left
+  alone: `dotnet build src/GameDataExport -c Release -o <scratch dir>`. Run the usage text
+  first to see which commands a binary has.
+
 ### The gate finder missed the docking bay's route to Zhu's Hope
 
 - **Symptom:** `meplot gates me1.feros.zhus_hope` listed one start, the embassy's

@@ -268,12 +268,23 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     if (st.trigger !== 'player') {
       r.errors.push(`${at}: a conversation's storylet needs trigger: player`);
     }
+    // Every path takes exactly one choice: each choice's reply ends the conversation, and
+    // each investigate reply, which is no choice, comes back to the wheel.
     const choices = st.choices.map((c) => c.id).sort();
-    const replies = st.scene.conversation.replies.map((rp) => rp.choice).sort();
+    const sceneReplies = st.scene.conversation.replies;
+    const replies = sceneReplies.filter((rp) => !rp.investigate).map((rp) => rp.key);
+    replies.sort();
     if (choices.join(',') !== replies.join(',')) {
       r.errors.push(
         `${at}: the conversation's replies (${replies.join(', ')}) must be the storylet's choices (${choices.join(', ')})`,
       );
+    }
+    for (const rp of sceneReplies) {
+      if (rp.investigate && choices.includes(rp.key)) {
+        r.errors.push(
+          `${at}: reply ${rp.key} is an investigate reply, which is no choice, so it can't be keyed by the choice ${rp.key}`,
+        );
+      }
     }
     if (st.outcomes.length) {
       r.errors.push(`${at}: a conversation's storylet has choices, not outcomes`);

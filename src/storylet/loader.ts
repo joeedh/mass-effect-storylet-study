@@ -47,6 +47,7 @@ import {
   Content,
   isVarType,
   makeCondition,
+  MAX_INVESTIGATE_REPLIES,
   RESERVED_SPEAKER_NAMES,
   WHEEL_CATEGORIES,
 } from './model.ts';
@@ -789,7 +790,8 @@ function lineText(v: unknown, what: string, errors: string[]): string {
  * speaker's name to `voice`, `{party: <in-party variable>}` or `{existing: <actor tag>}`.
  * `lines` is a list of mappings with one speaker key (`<with>`, `shepard` or a speaker) and
  * optionally `to:` (whom the line is spoken to; Shepard by default), in any order. `replies`
- * maps each choice id to `{wheel, paraphrase, line, answer}`.
+ * maps each choice id to its reply, and each investigate reply's name to its own
+ * (`replyOf`).
  */
 function conversationOf(raw: unknown, where: string, errors: string[]): ConversationScene | null {
   if (!isMap(raw)) {
@@ -818,72 +820,137 @@ function conversationOf(raw: unknown, where: string, errors: string[]): Conversa
     ...speakers.map((sp) => [sp.name, sp.name] as const),
   ]);
 
-  const lines: ConversationLine[] = [];
-  const rawLines = get(raw, 'lines');
   const known = [...names.keys()].join(', ');
+  const rawLines = get(raw, 'lines');
   if (!Array.isArray(rawLines) || rawLines.length === 0) {
     errors.push(`${where} needs lines: a list of {<speaker>: ...}, the speakers being ${known}`);
-  } else {
-    rawLines.forEach((l: unknown, i) => {
-      const at = `${where}: line ${i + 1}`;
-      const keys = isMap(l) ? Object.keys(l).filter((k) => k !== 'to') : [];
-      if (!isMap(l) || keys.length !== 1 || !names.has(keys[0]!)) {
-        errors.push(
-          `${at} must be {<speaker>: ...} with an optional to:, the speakers being ${known}`,
-        );
-        return;
-      }
-      const speaker = names.get(keys[0]!)!;
-      let to: string | null = null;
-      if (Object.hasOwn(l, 'to')) {
-        const t = l['to'];
-        if (speaker === 'shepard') {
-          errors.push(`${at}: Shepard's lines are spoken to the owner, so they take no to:`);
-        } else if (typeof t !== 'string' || !names.has(t)) {
-          errors.push(`${at}: to: must be one of ${known}`);
-        } else if (names.get(t) === speaker) {
-          errors.push(`${at}: a line can't be spoken to its own speaker`);
-        } else if (t !== 'shepard') {
-          to = names.get(t)!;
-        }
-      }
-      lines.push({ speaker, text: lineText(l[keys[0]!], at, errors), to });
-    });
   }
+  const lines = linesOf(rawLines, names, where, errors);
 
   const replies: ConversationReply[] = [];
   const rawReplies = get(raw, 'replies');
   if (!isMap(rawReplies) || Object.keys(rawReplies).length === 0) {
     errors.push(`${where} needs replies: a mapping of choice ids`);
   } else {
-    for (const [choice, r] of Object.entries(rawReplies)) {
-      const rw = `${where}: reply ${choice}`;
-      if (!isMap(r)) {
-        errors.push(`${rw} must be a mapping {wheel, paraphrase, line, answer}`);
-        continue;
-      }
-      const bad = Object.keys(r).filter(
-        (k) => !['wheel', 'paraphrase', 'line', 'answer'].includes(k),
-      );
-      if (bad.length) errors.push(`${rw}: unknown keys ${sortedKeys(bad)}`);
-      const wheel = get(r, 'wheel');
-      if (!WHEEL_CATEGORIES.includes(wheel as WheelCategory)) {
-        errors.push(`${rw}: wheel must be ${WHEEL_CATEGORIES.join('|')}`);
-      }
-      replies.push({
-        choice,
-        wheel     : wheel as WheelCategory,
-        paraphrase: lineText(get(r, 'paraphrase'), `${rw}: paraphrase`, errors),
-        line      : lineText(get(r, 'line'), `${rw}: line`, errors),
-        answer    : lineText(get(r, 'answer'), `${rw}: answer`, errors),
-      });
+    for (const [key, r] of Object.entries(rawReplies)) {
+      const reply = replyOf(r, key, names, owner, `${where}: reply ${key}`, errors);
+      if (reply !== null) replies.push(reply);
     }
-    const wheels = replies.map((r) => r.wheel);
+    const wheels = replies.flatMap((r) => (r.wheel === null ? [] : [r.wheel]));
     if (new Set(wheels).size !== wheels.length) {
       errors.push(`${where}: two replies share a wheel slot`);
     }
+    if (replies.filter((r) => r.investigate).length > MAX_INVESTIGATE_REPLIES) {
+      errors.push(
+        `${where}: at most ${MAX_INVESTIGATE_REPLIES} investigate replies, as many as vanilla's wheels show`,
+      );
+    }
   }
   return { with: owner, speakers, lines, replies };
+}
+
+const REPLY_KEYS = ['wheel', 'paraphrase', 'line', 'answer', 'then', 'investigate', 'back'];
+
+/**
+ * One reply: `{wheel, paraphrase, line}` for a choice, or `{investigate: true, back: true,
+ * paraphrase, line}`, either with `then:` (lines, as in `lines:`) or `answer:` (one line by
+ * the owner), or neither.
+ */
+function replyOf(
+  r: unknown,
+  key: string,
+  names: ReadonlyMap<string, string>,
+  owner: string,
+  rw: string,
+  errors: string[],
+): ConversationReply | null {
+  if (!isMap(r)) {
+    errors.push(`${rw} must be a mapping {wheel, paraphrase, line, then}`);
+    return null;
+  }
+  const bad = Object.keys(r).filter((k) => !REPLY_KEYS.includes(k));
+  if (bad.length) errors.push(`${rw}: unknown keys ${sortedKeys(bad)}`);
+  const investigate = Object.hasOwn(r, 'investigate');
+  let wheel: WheelCategory | null = null;
+  if (investigate) {
+    if (r['investigate'] !== true) errors.push(`${rw}: investigate: is true, or left out`);
+    if (r['back'] !== true) {
+      errors.push(`${rw}: an investigate reply returns to the wheel, so it says back: true`);
+    }
+    if (Object.hasOwn(r, 'wheel')) {
+      errors.push(`${rw}: an investigate reply goes on the investigate slot, so it has no wheel:`);
+    }
+  } else {
+    if (Object.hasOwn(r, 'back')) {
+      errors.push(
+        `${rw}: only an investigate reply comes back to the wheel; a choice's ends the conversation`,
+      );
+    }
+    const w = get(r, 'wheel');
+    if (WHEEL_CATEGORIES.includes(w as WheelCategory)) wheel = w as WheelCategory;
+    else errors.push(`${rw}: wheel must be ${WHEEL_CATEGORIES.join('|')}`);
+  }
+  let then: ConversationLine[] = [];
+  if (Object.hasOwn(r, 'answer') && Object.hasOwn(r, 'then')) {
+    errors.push(`${rw}: answer: is short for then: [{${owner}: ...}], so give one of them`);
+  } else if (Object.hasOwn(r, 'answer')) {
+    then = [{ speaker: 'owner', text: lineText(r['answer'], `${rw}: answer`, errors), to: null }];
+  } else if (Object.hasOwn(r, 'then')) {
+    if (!Array.isArray(r['then']) || r['then'].length === 0) {
+      errors.push(`${rw}: then: must be a list of lines`);
+    } else {
+      then = linesOf(r['then'], names, `${rw}: then`, errors);
+    }
+  }
+  return {
+    key,
+    investigate,
+    wheel,
+    paraphrase: lineText(get(r, 'paraphrase'), `${rw}: paraphrase`, errors),
+    line      : lineText(get(r, 'line'), `${rw}: line`, errors),
+    then,
+  };
+}
+
+/**
+ * A list of lines, each `{<speaker>: text}` with an optional `to:`. `names` maps each name a
+ * line may use to its speaker (`owner` for the `with:` name).
+ */
+function linesOf(
+  raw: unknown,
+  names: ReadonlyMap<string, string>,
+  where: string,
+  errors: string[],
+): ConversationLine[] {
+  if (!Array.isArray(raw)) return [];
+  const known = [...names.keys()].join(', ');
+  const lines: ConversationLine[] = [];
+  raw.forEach((l: unknown, i) => {
+    const at = `${where}: line ${i + 1}`;
+    const keys = isMap(l) ? Object.keys(l).filter((k) => k !== 'to') : [];
+    if (!isMap(l) || keys.length !== 1 || !names.has(keys[0]!)) {
+      errors.push(
+        `${at} must be {<speaker>: ...} with an optional to:, the speakers being ${known}`,
+      );
+      return;
+    }
+    const speaker = names.get(keys[0]!)!;
+    let to: string | null = null;
+    if (Object.hasOwn(l, 'to')) {
+      const t = l['to'];
+      if (speaker === 'shepard') {
+        errors.push(`${at}: Shepard's lines are spoken to the owner, so they take no to:`);
+      } else if (typeof t !== 'string' || !names.has(t)) {
+        errors.push(`${at}: to: must be one of ${known}`);
+      } else if (names.get(t) === speaker) {
+        errors.push(`${at}: a line can't be spoken to its own speaker`);
+      } else if (t !== 'shepard') {
+        to = names.get(t)!;
+      }
+    }
+    lines.push({ speaker, text: lineText(l[keys[0]!], at, errors), to });
+  });
+  return lines;
 }
 
 const SPEAKER_NAME = /^[a-z][a-z0-9_]*$/;
