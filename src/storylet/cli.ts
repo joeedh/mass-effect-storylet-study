@@ -62,9 +62,12 @@ import { Engine, coverage } from './engine.ts';
 import {
   compare,
   experimentReport,
+  newOptions,
+  overlayBaseline,
   pairedRuns,
   warmUp,
   withConditions,
+  withNewOptions,
   withoutGameWrites,
 } from './experiment.ts';
 import type { Policy, State } from './engine.ts';
@@ -637,21 +640,28 @@ function build(): Command {
           const changes = loadChangeSet(userPath(file), merged);
           const unallocated = allocationErrors(changes, merged);
           if (unallocated.length) throw new CompileError(unallocated.join('\n'));
-          if (changes.transitions.length > 0) {
-            throw new CompileError(
-              `${changes.name}: changes transitions, which the simulation can't apply yet (each bound node's effects would have to change too)`,
-            );
-          }
           const changedContent = withConditions(merged, changes.conditions);
-          const catalog = (await catalogFor(true, content))!;
+          const catalog = (await catalogFor(true, merged))!;
           const data = haveGameData(GAMEDATA, changes.game)
             ? loadGameData(GAMEDATA, changes.game)
             : null;
+          // The simulation runs the content's effects, so a changed transition must agree
+          // with the content bound to it (`overlayChecks`).
+          if (changes.transitions.length > 0) {
+            const checks = overlayChecks(
+              userPath(file),
+              merged,
+              (r) => catalogPlotIds(catalog).canonical(r),
+              () => data,
+            );
+            if (checks.errors.length) throw new CompileError(checks.errors.join('\n'));
+            for (const i of checks.info) console.log('info    ' + i);
+          }
           printReaches(
-            content,
+            merged,
             catalog,
             changes,
-            compileChangeSet(changes, content, catalogPlotIds(catalog), data),
+            compileChangeSet(changes, merged, catalogPlotIds(catalog), data),
             data,
           );
 
@@ -669,12 +679,22 @@ function build(): Command {
           console.log(added.length === 0 ? 'no new validation errors' : 'new validation errors:');
           for (const e of added) console.log('ERROR   ' + e);
 
-          // New scenes run in both contents; the base drops their writes to the game.
+          // The overlay's new storylets run on both sides, keeping only their writes to its
+          // own variables on the base side.
+          const baseline = overlayBaseline(content, merged);
+          if (baseline.added.length > 0) {
+            console.log(
+              `the base runs the overlay's new ${baseline.added.join(', ')} without ${baseline.dropped.length === 0 ? 'any writes (none are to game variables)' : 'these writes:'}`,
+            );
+            for (const d of baseline.dropped) console.log(`  ${d}`);
+          }
+          // Scenes still in the base content (until they move into their overlays): both
+          // sides run them, and the base drops their writes to the game.
           const scenes = [
             ...changes.conversations.map((c) => c.storylet),
             ...changes.emails.map((e) => e.storylet),
-          ];
-          const stripped = withoutGameWrites(content, scenes);
+          ].filter((id) => content.storylets.has(id));
+          const stripped = withoutGameWrites(baseline.content, scenes);
           if (scenes.length > 0) {
             console.log(
               `the base runs ${scenes.join(', ')} without ${stripped.dropped.length === 0 ? 'any writes (none are to game variables)' : 'these writes:'}`,
@@ -685,9 +705,19 @@ function build(): Command {
           const changed = new Engine(changedContent);
           const start = (e: Engine): State =>
             o.start === undefined ? e.initial() : e.fire(e.initial(), 'campaign.start', o.start);
-          // The warm-up's seed is apart from the paired runs' seeds (seed to seed + runs).
-          const counts =
+          // The warm-up's seed is apart from the paired runs' seeds (seed to seed + runs). It
+          // runs on the base, so the base rates match `outcomes`; options only the changed
+          // side has take their counts from a warm-up there.
+          let counts =
             o.uniform === true ? null : warmUp(base, start(base), o.runs, o.seed + 1_000_000);
+          const fresh = newOptions(stripped.content, changedContent);
+          if (counts !== null && fresh.size > 0) {
+            const theirs = warmUp(changed, start(changed), o.runs, o.seed + 1_000_000);
+            counts = withNewOptions(counts, theirs, fresh);
+            console.log(
+              `${fresh.size} options only the changed side has: counted from its own warm-up`,
+            );
+          }
           const pairs = pairedRuns(base, changed, start, o.runs, o.seed, counts);
           const exprs = o.expr.length ? o.expr.map((x) => [x, x] as const) : DEFAULT_OUTCOMES;
           console.log('');

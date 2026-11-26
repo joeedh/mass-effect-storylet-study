@@ -12,10 +12,11 @@
  * uniform policy is the alternative; it seldom reaches outcomes that need many choices to
  * line up, such as peace on Rannoch.
  *
- * A change set's new scenes (`conversations:`, `emails:`) are in the content already. Both
- * contents keep them, so every run is offered the same options and pairs stay together.
- * The base drops their writes to variables the mod doesn't own (`withoutGameWrites`): what
- * is measured is what the scenes' writes to the game change.
+ * An overlay's new storylets, and new scenes still in the base content (`conversations:`,
+ * `emails:`), run in both contents, so every run is offered the same options and pairs stay
+ * together. The base drops their writes to the game (`overlayBaseline`, `withoutGameWrites`):
+ * what is measured is what those writes change. Options only the changed content has take
+ * their warm-up counts from the changed content (`newOptions`, `withNewOptions`).
  */
 import { Engine, coverage } from './engine.ts';
 import type { Option, Policy, State } from './engine.ts';
@@ -55,6 +56,18 @@ export function withoutGameWrites(
   content: Content,
   ids: readonly string[],
 ): { content: Content; dropped: string[] } {
+  return keepingWrites(content, ids, (ref) => isModRef(content, ref));
+}
+
+/**
+ * A copy of the content in which the storylets `ids` keep only the writes to variables
+ * whose ref `keep` accepts. Returns the copy and the effects dropped.
+ */
+function keepingWrites(
+  content: Content,
+  ids: readonly string[],
+  keepRef: (ref: string) => boolean,
+): { content: Content; dropped: string[] } {
   const out = content.filtered(() => true);
   const dropped: string[] = [];
   for (const id of ids) {
@@ -63,9 +76,9 @@ export function withoutGameWrites(
     const keep = (where: string, effects: readonly Effect[]): Effect[] =>
       effects.filter((e) => {
         const ref = content.vars.get(e.target)?.ref;
-        const mod = ref !== undefined && isModRef(content, ref);
-        if (!mod) dropped.push(`${where}: ${e.src}`);
-        return mod;
+        const kept = ref !== undefined && keepRef(ref);
+        if (!kept) dropped.push(`${where}: ${e.src}`);
+        return kept;
       });
     const own = st.effects.length - st.traitEffects;
     const effects = keep(id, st.effects.slice(0, own));
@@ -83,6 +96,75 @@ export function withoutGameWrites(
     out.storylets.set(id, copy);
   }
   return { content: out, dropped };
+}
+
+/**
+ * The experiment's baseline for an overlay (`docs/plans/2026-11-25-overlays.md`): the base
+ * content plus the overlay's new declarations and storylets, so that both sides are offered
+ * the same new options. The new storylets keep only their writes to variables the overlay
+ * declares that are mod-owned or `story.*`, so a chain of them runs alike on both sides;
+ * their other writes are dropped. Edited and removed storylets are as the base has them.
+ */
+export function overlayBaseline(
+  base: Content,
+  merged: Content,
+): { content: Content; added: string[]; dropped: string[] } {
+  const out = base.filtered(() => true);
+  const declared = new Set<string>();
+  for (const [name, v] of merged.vars) {
+    if (base.vars.has(name)) continue;
+    out.vars.set(name, v);
+    if (!out.byRef.has(v.ref)) out.byRef.set(v.ref, v);
+    declared.add(v.ref);
+  }
+  for (const [name, c] of merged.conditions) {
+    if (!base.conditions.has(name)) out.conditions.set(name, c);
+  }
+  const added: string[] = [];
+  for (const [id, st] of merged.storylets) {
+    if (base.storylets.has(id)) continue;
+    out.storylets.set(id, st);
+    added.push(id);
+  }
+  const { content, dropped } = keepingWrites(
+    out,
+    added,
+    (ref) => declared.has(ref) && (ref.startsWith('story.') || isModRef(out, ref)),
+  );
+  return { content, added, dropped };
+}
+
+/**
+ * The options the changed content offers that the baseline's storylets don't have: a
+ * choice an overlay adds, or a storylet only the changed side has. Keyed as `Counts`.
+ */
+export function newOptions(baseline: Content, changed: Content): Set<string> {
+  const out = new Set<string>();
+  for (const [id, st] of changed.storylets) {
+    const b = baseline.storylets.get(id);
+    if (b === undefined) {
+      if (!st.choices.length) out.add(countKey(id, null));
+      for (const c of st.choices) out.add(countKey(id, c.id));
+      continue;
+    }
+    const have = new Set(b.choices.map((c) => c.id));
+    for (const c of st.choices) if (!have.has(c.id)) out.add(countKey(id, c.id));
+  }
+  return out;
+}
+
+/**
+ * The warm-up's counts, completed: `counts` from the baseline, and, for each option only
+ * the changed side has, its count from a warm-up on the changed side (`changedCounts`).
+ */
+export function withNewOptions(
+  counts: Counts,
+  changedCounts: Counts,
+  fresh: ReadonlySet<string>,
+): Counts {
+  const out = new Map(counts);
+  for (const k of fresh) out.set(k, changedCounts.get(k) ?? 0);
+  return out;
 }
 
 /** One run's end state and what fired in it. */

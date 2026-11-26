@@ -586,8 +586,11 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
 - **Sampling.** `outcomes` samples coverage-guided, and its weights adapt from run to run,
   which would also adapt to the change. Here a warm-up of guided runs on the unchanged
   content counts each option, and both contents use those weights frozen. The base rates
-  then match `outcomes`. `--uniform` picks options uniformly instead; it seldom reaches
-  outcomes that need many choices to line up.
+  then match `outcomes`. An option only the changed content has, such as a choice an
+  overlay adds, takes its count from a second warm-up on the changed content; otherwise
+  its count of 0 would make it the likeliest option every time it was offered. `--uniform`
+  picks options uniformly instead; it seldom reaches outcomes that need many choices to
+  line up.
 - **Expressions** (`--expr`, repeatable; `outcomes`' list by default): each value's rate
   in both contents, the change in points with a 95% interval for paired proportions, and
   the discordant pairs as lost/gained. The interval is a normal approximation, rough for a
@@ -597,11 +600,18 @@ pnpm storylet experiment changes/<name>.yaml --start me2 --runs 2000   --expr me
   the other's.
 - **`--within EXPR`** keeps only the pairs where `EXPR` held at the end of the baseline
   run, to read a small population directly.
-- **Transitions:** a change set that changes transitions is refused. The simulation would
-  also need each bound node's effects changed.
-- **New scenes** (`conversations:`, `emails:`): they are in the content already, so both
-  contents keep them, and every run is offered the same options. The base drops each
-  scene's writes to variables the mod doesn't own, and the report lists what it dropped.
+- **Transitions:** the simulation runs the content's effects, so a changed transition must
+  agree with the content bound to it: every write it changes or adds to a variable the
+  content binds must be in the bound node's effects, made so by the overlay's `content:`
+  edits. A change set where they disagree is refused. A write to a variable no content
+  binds can't change anything the simulation reads; it is reported as not simulated
+  (`changes/wrex-confrontation-marked.yaml`'s marker bool).
+- **An overlay's new storylets** (`content:`; `plans/2026-11-25-overlays.md`) run in both
+  contents, so every run is offered the same options. In the base they keep only their
+  writes to variables the overlay declares that are mod-owned or `story.*`, and the report
+  lists what it dropped. Edited and removed storylets are as the base has them.
+- **New scenes still in the base content** (`conversations:`, `emails:`): both contents
+  keep them, and the base drops each scene's writes to variables the mod doesn't own.
   What's measured is what the scenes' writes to the game change. Removing a scene from the
   base instead would change the options' weights, and pairs would part as soon as the
   scene could play.
