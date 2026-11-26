@@ -39,6 +39,7 @@ import type { Game } from '../../meplot/plotstate.ts';
 import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
 import { isModRef } from '../modids.ts';
+import { overlayMainFile, overlayName } from '../overlay.ts';
 import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
 import { compare } from './equiv.ts';
@@ -91,7 +92,7 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
   const where = path.basename(file);
   let raw: unknown;
   try {
-    raw = parseYaml(fs.readFileSync(file, 'utf8'));
+    raw = parseYaml(fs.readFileSync(overlayMainFile(file), 'utf8'));
   } catch (e) {
     throw new CompileError(`${where}: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -100,7 +101,9 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
   }
   const obj = raw as Record<string, unknown>;
   for (const key of Object.keys(obj)) {
-    if (!['conditions', 'transitions', 'emails', 'conversations', 'force'].includes(key)) {
+    if (
+      !['conditions', 'transitions', 'emails', 'conversations', 'force', 'content'].includes(key)
+    ) {
       throw new CompileError(`${where}: unknown key ${key}`);
     }
   }
@@ -175,7 +178,7 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     throw new CompileError(`${where}: changes for more than one game (${[...games].join(', ')})`);
   }
   return {
-    name: path.basename(file, path.extname(file)),
+    name: overlayName(file),
     game: [...games][0]!,
     force,
     conditions,

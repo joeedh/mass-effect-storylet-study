@@ -151,6 +151,7 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
   const simRuns = opts.runs ?? 300;
   const seed = opts.seed ?? 0;
   const r = new Report(content.errors);
+  r.warnings.push(...content.warnings);
   const engine = new Engine(content);
   const ids = new Set(content.storylets.keys());
 

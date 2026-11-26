@@ -57,7 +57,7 @@ import type {
 import * as py from './pycompat.ts';
 import type { Value } from './pycompat.ts';
 
-type YMap = Record<string, unknown>;
+export type YMap = Record<string, unknown>;
 
 const KIND_TYPE: ReadonlyMap<string, 'bool' | 'int' | 'float'> = new Map([
   ['bool', 'bool'],
@@ -196,7 +196,7 @@ function effectList(v: unknown, where: string, errors: string[]): Effect[] {
 }
 
 // --- templating (v2) ---------------------------------------------------------------------------
-function subst(obj: unknown, binding: YMap): unknown {
+export function subst(obj: unknown, binding: YMap): unknown {
   if (typeof obj === 'string') {
     return obj.replace(PLACEHOLDER, (whole, k: string) =>
       Object.hasOwn(binding, k) ? text(binding[k]) : whole,
@@ -786,8 +786,21 @@ function conversationOf(raw: unknown, where: string, errors: string[]): Conversa
   return { with: owner, lines, replies };
 }
 
+/**
+ * Runs between the declarations and the storylets, with every document's mapping (which it
+ * may change) and the traits: how an overlay applies its edits (`overlay.ts`).
+ */
+export type AfterDecls = (
+  maps: readonly (readonly [string, YMap])[],
+  content: Content,
+  traits: ReadonlyMap<string, YMap>,
+) => void;
+
 /** Load parsed documents: every file's declarations first, then every file's storylets. */
-export function loadDocs(docs: readonly (readonly [string, unknown])[]): Content {
+export function loadDocs(
+  docs: readonly (readonly [string, unknown])[],
+  afterDecls?: AfterDecls,
+): Content {
   const content = new Content();
   const traits = new Map<string, YMap>();
   const maps: [string, YMap][] = [];
@@ -797,6 +810,7 @@ export function loadDocs(docs: readonly (readonly [string, unknown])[]): Content
     else content.errors.push(`${source}: expected a mapping at the top level`);
   }
   for (const [source, doc] of maps) loadDecls(doc, source, content, traits);
+  afterDecls?.(maps, content, traits);
   for (const [source, doc] of maps) loadStorylets(doc, source, content, traits);
   return content;
 }
@@ -852,10 +866,14 @@ export const YAML_OPTIONS: ParseOptions & DocumentOptions & SchemaOptions = {
     }),
 };
 
-export function loadContent(root: string): Content {
-  const docs = contentFiles(root).map((rel) => {
+/** Every content file under `root`, parsed, with its path relative to `root`. */
+export function readDocs(root: string): (readonly [string, unknown])[] {
+  return contentFiles(root).map((rel) => {
     const doc: unknown = parseYaml(fs.readFileSync(path.join(root, rel), 'utf8'), YAML_OPTIONS);
     return [rel, doc] as const;
   });
-  return loadDocs(docs);
+}
+
+export function loadContent(root: string): Content {
+  return loadDocs(readDocs(root));
 }

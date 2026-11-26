@@ -68,6 +68,7 @@ import type { Policy, State } from './engine.ts';
 import { parse } from './expr.ts';
 import * as graph from './graph.ts';
 import { loadContent } from './loader.ts';
+import { baseHashes, loadContentWithOverlay, OverlayError } from './overlay.ts';
 import type { Content } from './model.ts';
 import { coverageMarkdown, questCoverage } from './porting.ts';
 import { careerPatch } from './plotpatch.ts';
@@ -143,9 +144,19 @@ function filterGame(content: Content, game: string | undefined): Content {
   return py.nonEmpty(game) ? content.filtered((st) => st.game === game) : content;
 }
 
-/** Load content, or report its errors and return null. */
-function loaded(cmd: Command): Content | null {
-  const content = loadContent(cmd.optsWithGlobals<{ content: string }>().content);
+/** Load content, with an overlay on top if given, or report its errors and return null. */
+function loaded(cmd: Command, overlay?: string): Content | null {
+  const root = cmd.optsWithGlobals<{ content: string }>().content;
+  let content: Content;
+  try {
+    content = overlay === undefined ? loadContent(root) : loadContentWithOverlay(root, overlay);
+  } catch (e) {
+    if (!(e instanceof OverlayError)) throw e;
+    console.error('ERROR   ' + e.message);
+    process.exitCode = 1;
+    return null;
+  }
+  for (const w of content.warnings) console.error('WARNING ' + w);
   if (!content.errors.length) return content;
   for (const e of content.errors) console.error('ERROR   ' + e);
   process.exitCode = 1;
@@ -471,7 +482,7 @@ function build(): Command {
     .argument('<changes>', 'a change set, e.g. changes/NAME.yaml')
     .option('-o, --out <dir>', 'output directory (default build/mod/<change set name>)')
     .action(async (file: string, o: { out?: string }, cmd: Command) => {
-      const content = loaded(cmd);
+      const content = loaded(cmd, userPath(file));
       if (content === null) return;
       try {
         const changes = loadChangeSet(userPath(file), content);
@@ -548,14 +559,17 @@ function build(): Command {
       ) => {
         const content = loaded(cmd);
         if (content === null) return;
+        // The change set's own content (`content:`) on top of the base; the base is `content`.
+        const merged = loaded(cmd, userPath(file));
+        if (merged === null) return;
         try {
-          const changes = loadChangeSet(userPath(file), content);
+          const changes = loadChangeSet(userPath(file), merged);
           if (changes.transitions.length > 0) {
             throw new CompileError(
               `${changes.name}: changes transitions, which the simulation can't apply yet (each bound node's effects would have to change too)`,
             );
           }
-          const changedContent = withConditions(content, changes.conditions);
+          const changedContent = withConditions(merged, changes.conditions);
           const catalog = (await catalogFor(true, content))!;
           const data = haveGameData(GAMEDATA, changes.game)
             ? loadGameData(GAMEDATA, changes.game)
@@ -673,6 +687,23 @@ function build(): Command {
         }
       },
     );
+
+  cli
+    .command('hash')
+    .description("print base storylets' hashes, for an overlay edit's or removal's base:")
+    .argument('<ids...>', 'storylet ids')
+    .action((ids: string[], _o: unknown, cmd: Command) => {
+      const hashes = baseHashes(cmd.optsWithGlobals<{ content: string }>().content);
+      for (const id of ids) {
+        const h = hashes.get(id);
+        if (h === undefined) {
+          console.error(`ERROR   no storylet ${id}`);
+          process.exitCode = 1;
+        } else {
+          console.log(`${id}: ${h}`);
+        }
+      }
+    });
 
   return cli;
 }

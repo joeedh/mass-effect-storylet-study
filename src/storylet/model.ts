@@ -215,6 +215,8 @@ export class Content {
   readonly storylets = new Map<string, Storylet>();
   readonly byRef = new Map<string, VarDecl>();
   readonly errors: string[] = [];
+  /** Problems that don't stop the content loading, such as an overlay edit gone stale. */
+  readonly warnings: string[] = [];
 
   ordered(): Storylet[] {
     return [...this.storylets.values()];
@@ -232,6 +234,7 @@ export class Content {
     for (const [k, v] of this.byRef) sub.byRef.set(k, v);
     for (const [k, v] of this.modRanges) sub.modRanges.set(k, v);
     sub.errors.push(...this.errors);
+    sub.warnings.push(...this.warnings);
     for (const [k, v] of this.storylets) if (keep(v)) sub.storylets.set(k, v);
     return sub;
   }
