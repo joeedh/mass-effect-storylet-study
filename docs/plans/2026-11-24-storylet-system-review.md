@@ -250,3 +250,9 @@ the engine change. Findings and resolutions:
 - 2026-11-24: review written and reviewed; the findings are folded in. Step 1 is next.
 - 2026-11-25: the scene format moved up to step 5, in the order of work the user adopted
   (`2026-11-10-in-game-storylets.md`, "Order of work").
+- 2026-11-25: **step 1 is done.** `tests/digest.test.ts` hashes 20 guided careers from
+  each of the three starts (seed 20261125: steps, final state key, ties, pre-empted sets
+  and whether a run got stuck) and a 3000-state `explore` from the ME3 start. The ME1
+  start covers 304 of the 312 storylets and has 15 ties; no run in the sample pre-empts an
+  auto storylet, so that part is pinned only as empty. Stopping the engine from recording
+  ties changed the ME1 digest, as it should. It runs in about 2 seconds. Step 2 is next.

@@ -30,6 +30,12 @@ pnpm test
 pnpm storylet validate          # must report 0 errors
 ```
 
+`tests/digest.test.ts` pins the engine's seeded output on the shipped content. A content
+or engine change that changes that output on purpose re-records it with
+`UPDATE_DIGEST=1 node --test tests/digest.test.ts`, and commits
+`tests/fixtures/engine-digest.json` with the change. An engine change meant to change
+nothing must leave it as it is.
+
 ## Rules
 
 ### Linting
