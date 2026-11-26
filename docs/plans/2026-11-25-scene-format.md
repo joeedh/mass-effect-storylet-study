@@ -264,9 +264,10 @@ order of work in `2026-11-10-in-game-storylets.md`.
 7. **Gendered text.** `{male, female}` in the format and the graph; `compile` refuses it
    until the editor writes the female TLK section.
 8. **Output.** `conversation-graph.json` grouped by host level, several conversations per
-   change set, and the version 1 spec only when the graph fits. Send the graph's schema to
-   the editor session, with the two dependencies (`voice` and the female section), as
-   input to its writer after milestone 1.
+   change set, and the version 1 spec only when the graph fits. The graph carries the
+   `silent` string id, for silent entries' text (see the 2026-11-26 notes with the
+   editor). Send the graph's schema to the editor session, with the two dependencies
+   (`voice` and the female section), as input to its writer after milestone 1.
 9. **Docs.** `schema-evolution.md` (the format, and why), `compiling.md`, and a line in
    the graph compile plan's step 3 that this model is the starting point for its format.
 
@@ -525,3 +526,33 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
           So the state, its key, and `explore`'s counts are as they were.
     - 416 tests pass (9 new in `tests/follow-ons.test.ts`); all ten change sets compile
       byte-identical mod sources.
+- 2026-11-26: **compared notes with the editor session** (on the user's request, before
+  step 7):
+    - The editor's milestone 1 is done to step 9: its writer builds both conversations
+      from today's spec, matching `add-conversation`'s levels export by export (bar one
+      editor-only property), and both played in game. Step 10, pointing `compiling.md` at
+      its `melevel add-conversation`, waits for the user's decision; this repo's docs stay
+      as they are until then.
+    - Against the graph as it is now:
+        - one reply node linked from several entries: already built by both tools (one
+          ConvNode per node);
+        - checks on nodes and a starting list of several: small additions to its writer. A
+          conditional check passes parameter -1. It will measure which starts vanilla
+          gives `aSpeakerList` before deciding what extra starts get;
+        - silent entries: it asked for a measurement first. Measured here (20 LOC
+          packages; the full export for the first point):
+            - no LE3 entry has string id -1 or 0 (0 of 49,523);
+            - 1,740 of 7,272 entries have an id no TLK holds, mostly between
+              auto-continues (524), as a start (209 into an auto-continue, 74 into a
+              Shepard line), or between two Shepard lines (113);
+            - 1,505 of those have no ConvNode; 232 have one with a matinee (camera or
+              animation beats). Entries with text: 5,513 of 5,532 have both.
+        - So a silent entry is written with no ConvNode or InterpData, and with an id no
+          TLK holds as its text; the graph will carry the scene's `silent` id for that
+          (step 8).
+    - `existing:` tags: the editor will check them against the host's streamed levels with
+      its speaker and voice work, not in milestone 1. The syntax check stays until then.
+    - Gendered text: one string id with male and female text fits the TLK's two tables.
+      How LE3 falls back when an id has no female text is unmeasured; the editor measures
+      it with its TLK writer. Voice and the female section aren't scheduled; LE2 is the
+      editor's next milestone.
