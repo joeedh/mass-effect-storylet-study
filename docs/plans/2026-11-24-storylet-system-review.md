@@ -118,6 +118,28 @@ sorts the changes into three groups:
    Shepard's lines. TLK ids are assigned by hand. The graph compile plan's game layer also
    describes conversations as node graphs (its step 3): decide one conversation-graph
    format for both there.
+    - **What the editor's conversation writer needs from it** (the editor session,
+      2026-11-25; today's input is `ConversationBuilder.Spec` in me-gamedata-export):
+        - every id allocated here, never by the writer, per game from `mod_ids`: res ref,
+          node ids, string ids, the played bool, diagnostic bools, the start conditional;
+          LE2 needs a TLK range;
+        - an ordered speaker list (actor tags), each entry's speaker and listener as
+          indices into it, and how each is bound at the start (by tag, or copied from the
+          host start's stage). Today the owner speaks every entry, to Shepard;
+        - per node, one shared string or male and female text under one id; per-language
+          text or "English everywhere"; a reply's paraphrase id, or none for no wheel;
+        - entry-to-reply links with paraphrase and category, reply-to-entry links, reply
+          type, and a condition on a node or link (a conditional or a bool check), which
+          today's spec can't express; each node's bool and transition, as now;
+        - seconds per line and skippable, with seconds derived here from the text, as now;
+        - the host level and template conversation, the game, and the splice (after a
+          check's output, or before a host start). Kismet targets must be unambiguous in
+          every copy of the level: a sequence path, a class and a distinguishing property,
+          not an `ObjectName_N` index;
+        - several conversations, or several splices into one host, in one request, so each
+          level is built once;
+        - a schema version.
+    - Out of the MVP: cameras, gestures, animations, VO, cinematic stage marks.
 10. **The player model is a fuzzer.** Simulation weights options towards those least taken
     (`engine.ts:561-567`), with `story.shepard.style` as the only persona
     (`content/me2/_world.yaml:162`). That reaches rare chains, which validation needs, but
