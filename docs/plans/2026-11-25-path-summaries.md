@@ -1,7 +1,8 @@
 # Prose summaries of the paths to a storylet
 
 Status: planned and reviewed. Step 1 (the export) is next. The summariser (step 3) is
-built after the graph export plan (`2026-11-24-graph-export.md`).
+built right after the bundle (step 2), in the order of work the user adopted on 2026-11-25
+(`2026-11-10-in-game-storylets.md`, "Order of work").
 
 ## Goal
 
@@ -63,7 +64,7 @@ built after the graph export plan (`2026-11-24-graph-export.md`).
 - **Where:** a conversation's copies are all in `_LOC_INT` packages, and one conversation
   can be in several levels (one LE1 conversation in 8). The place comes from the Kismet
   start a path uses. No display names for maps; package names are readable enough.
-- **Into a conversation, and the order of visits:** the graph export plan's step 2 (every
+- **Into a conversation, and the order of visits:** the graph compile plan's step 2 (every
   start kind) and its visit model.
 - **Other plot-gated text:** LE2 and LE3 emails and terminal messages (LE3's mail list is
   2DA data, `ModEmails.cs`), and Kismet `ObjComment`, which `Graphs.cs` drops as editor
@@ -78,15 +79,14 @@ built after the graph export plan (`2026-11-24-graph-export.md`).
 - **Export every INT string,** male as the main table, with the female string where it
   differs. Where an id is in several TLKs, the one with the highest mount priority wins;
   the file it came from is kept, and conflicts are counted.
-- **One schema bump** (version 4) for this and the graph export plan's step 2, if both
+- **One schema bump** (version 4) for this and the graph compile plan's step 2, if both
   land close together; otherwise one each.
-- **Sampling starts on the story layer.** Until the graph export plan's mapping (its
+- **Sampling starts on the story layer.** Until the graph compile plan's mapping (its
   step 6) exists, a storylet's conversations are found from its variables: the lines that
   write what its effects write, and that check what its `requires` reads (`meplot uses`).
 - **The summariser supports two providers, Anthropic and OpenRouter** (the user's
   decision, 2026-11-25). Test keys are in `keys/`, which is gitignored; keys are read at
-  run time and never printed, logged or committed. It is built after the graph export
-  plan.
+  run time and never printed, logged or committed. It is built right after the bundle.
 - **Five test models:** two on Anthropic, and three on OpenRouter, two of them open-weight
   models small enough to self-host on one 24 GB GPU (a dense one and a mixture of
   experts). Comparing them shows how much summary quality depends on model size. Model ids
@@ -128,9 +128,9 @@ built after the graph export plan (`2026-11-24-graph-export.md`).
 
     Paths are sampled, not enumerated, with a seed and a cap.
 
-3. **The summariser,** after the graph export plan: reads a bundle and writes a summary
-   beside it, through the Anthropic or the OpenRouter API.
-4. **Units,** when the graph export plan's mapping lands: sample through units and their
+3. **The summariser,** right after the bundle: reads a bundle and writes a summary beside
+   it, through the Anthropic or the OpenRouter API.
+4. **Units,** when the graph compile plan's mapping lands: sample through units and their
    gates instead of through variables.
 
 ## Risks / open questions
@@ -140,7 +140,7 @@ built after the graph export plan (`2026-11-24-graph-export.md`).
 - **Text with tokens** (`[Shepard]`, gender and class tags) is left as the TLK has it.
 - **Paths through hubs.** A hub conversation reached from many places makes backward
   sampling branch widely; the cap and the seed keep it bounded.
-- **The order rule has unexplained cases** (the graph export plan's step 3): a bundle can
+- **The order rule has unexplained cases** (the graph compile plan's step 3): a bundle can
   assume a path the game never plays until those are explained.
 - **Game text goes to a hosted model.** The summariser sends lines to the provider chosen;
   that is the user's decision above.

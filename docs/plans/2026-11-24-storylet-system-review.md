@@ -3,13 +3,14 @@
 ## Goal
 
 The end goal is large-scale narrative changes, made in the storylet system and exported
-back to the game (`2026-11-24-graph-export.md`). This review asks which parts of the
+back to the game (`2026-11-24-graph-compile.md`). This review asks which parts of the
 storylet system (`src/storylet/`, the content schema, change sets) stand in the way, and
 sorts the changes into three groups:
 
-- **Now:** needed before the export plan's later steps, or before more content piles up on
-  the current shape.
-- **Soon:** needed for large changes, but best decided together with an export step.
+- **Now:** needed before the graph compile plan's later steps, or before more content
+  piles up on the current shape.
+- **Soon:** needed for large changes, but best decided together with a step of the graph
+  compile plan.
 - **Later:** coupling to Mass Effect, to be recorded and left. Nothing in this group is
   done until the system is used for another game.
 
@@ -61,7 +62,7 @@ sorts the changes into three groups:
       `engine.ts:423-436`). An edited storylet keeps its position; added ones follow the
       base, in overlay order.
     - **Today's keys stay:** `conditions:` (with its `force:`), `transitions:`,
-      `conversations:` and `emails:`. The export plan's `sites:` (its step 8) is an
+      `conversations:` and `emails:`. The graph compile plan's `sites:` (its step 8) is an
       overlay section too.
     - **Effects are the source of truth.** An overlay's storylet effects are what the
       simulation runs; a `transitions:` change is checked against them. Today `experiment`
@@ -103,19 +104,20 @@ sorts the changes into three groups:
 ## Soon
 
 7. **`seen()` doesn't compile.** The compiler rejects it (`compile/analyze.ts:170`), and
-   33 ordinary storylets read it, so the export plan's step 9 (story-layer changes through
-   the mapping) is blocked for them, not only for re-entrant ones. Decide before that
-   step: `seen()` compiles to a mod-owned variable the storylet writes when it fires, or
-   to the game variable the storylet's mapping already writes.
+   33 ordinary storylets read it, so the graph compile plan's step 9 (story-layer changes
+   through the mapping) is blocked for them, not only for re-entrant ones. Decide before
+   that step: `seen()` compiles to a mod-owned variable the storylet writes when it fires,
+   or to the game variable the storylet's mapping already writes.
 8. **Re-entrant storylets need semantics.** No storylet is repeatable today (0 of 312),
    `seen()` is a boolean with no count, and the validator refuses repeatable scenes.
-   Decide with the export plan's step 3: a repeatable storylet's count, if needed, is an
-   explicit int, not engine state.
-9. **The scene schema is one NPC and one wheel** (`model.ts:121-144`). Large changes need
-   branches inside a conversation, more than one speaker, replies that lead on, and text
-   per language with male and female variants of Shepard's lines. TLK ids are assigned by
-   hand. The export plan's game layer also describes conversations as node graphs (its
-   step 3): decide one conversation-graph format for both there.
+   Decide with the graph compile plan's step 3: a repeatable storylet's count, if needed,
+   is an explicit int, not engine state.
+9. **The scene schema is one NPC and one wheel** (moved up to step 5, 2026-11-25)
+   (`model.ts:121-144`). Large changes need branches inside a conversation, more than one
+   speaker, replies that lead on, and text per language with male and female variants of
+   Shepard's lines. TLK ids are assigned by hand. The graph compile plan's game layer also
+   describes conversations as node graphs (its step 3): decide one conversation-graph
+   format for both there.
 10. **The player model is a fuzzer.** Simulation weights options towards those least taken
     (`engine.ts:561-567`), with `story.shepard.style` as the only persona
     (`content/me2/_world.yaml:162`). That reaches rare chains, which validation needs, but
@@ -171,8 +173,11 @@ Mass Effect implements first.
    today's change sets converted. Record in `schema-evolution.md`. Report columns into
    content (Soon 11) with it.
 4. **Move the mod scenes** (Now 5), in its own commit; re-record the digest.
-5. **`seen()`, re-entry and scenes** (Soon 7–9) with the export plan's step 3.
-6. **Player profiles** (Soon 10), its own plan.
+5. **The scene format** (Soon 9), right after overlays: the MVP is custom unvoiced
+   conversations, and the editor's conversation writer reads this format. Decide the
+   conversation-graph format here; the graph compile plan's step 3 adopts it.
+6. **`seen()` and re-entry** (Soon 7, 8) with the graph compile plan's step 3.
+7. **Player profiles** (Soon 10), its own plan.
 
 ## Risks / open questions
 
@@ -181,8 +186,8 @@ Mass Effect implements first.
   game.
 - **Seeded reproducibility** is the test of the engine change. An optimisation that can't
   keep the digest isn't taken.
-- **The export plan** must follow this one: its step 8's `sites:` is an overlay section,
-  and its step 9 waits for `seen()` (Soon 7).
+- **The graph compile plan** must follow this one: its step 8's `sites:` is an overlay
+  section, and its step 9 waits for `seen()` (Soon 7).
 
 ## Review
 
@@ -204,9 +209,10 @@ the engine change. Findings and resolutions:
    own commit with the digest re-recorded (Now 5).
 6. **No test pins seeded output** (medium). Resolved: Now 1, step 1.
 7. **Stacking overlays** (medium). Resolved: one at a time in v1 (Now 3).
-8. **Disagreement with the export plan** (medium). Resolved: `sites:` is an overlay
+8. **Disagreement with the graph compile plan** (medium). Resolved: `sites:` is an overlay
    section, effects are the source of truth, `force:` carries over (Now 3, risks).
-9. **`seen()` blocks the export plan's step 9 generally** (medium). Resolved: Soon 7.
+9. **`seen()` blocks the graph compile plan's step 9 generally** (medium). Resolved:
+   Soon 7.
 10. **Moved scenes stop being validated** (medium). Resolved: `validate --overlay` in the
     checks (Now 5).
 11. **The coupling list missed places** (low). Resolved: added.
@@ -217,3 +223,5 @@ the engine change. Findings and resolutions:
 ## Status
 
 - 2026-11-24: review written and reviewed; the findings are folded in. Step 1 is next.
+- 2026-11-25: the scene format moved up to step 5, in the order of work the user adopted
+  (`2026-11-10-in-game-storylets.md`, "Order of work").

@@ -1,4 +1,4 @@
-# Exporting the storylet graph to the game
+# Compiling the storylet graph into the game
 
 ## Goal
 
@@ -83,7 +83,11 @@ Make the storylet graph, not only change sets, compile back into each game's plo
 - **The simulation doesn't run the game layer** in this plan. It would need a model of
   where and when the player reaches each unit (open questions).
 - **No text.** Units carry string ids only; nothing prints or commits game text.
-- **LE3 first,** then LE2 and LE1.
+- **LE3 and LE2 first** (the order of work, 2026-11-25): the first large change is in ME2,
+  so step 1 is proven in both. LE1 follows.
+- **Map as changes reach.** The game layer is generated whole, since it is cheap, but
+  units are mapped only where a change or its reach touches them. Coverage is reported,
+  not aimed at.
 - **The editor writes mods** (the user's decisions, 2026-11-24 and 2026-11-25): the C++
   level and storylet editor in `C:\dev\me-storylet-level-editor` owns every write to a
   package. That covers Kismet edits, conversation authoring (its MVP is custom unvoiced
@@ -166,7 +170,9 @@ Make the storylet graph, not only change sets, compile back into each game's plo
    change. Refuse what the mapping can't carry, naming the units. Prove one in LE3 on a
    storylet mapped to several units.
 10. **Reach.** Extend the existing reach report and `meplot uses` from changed
-    conditionals to changed variables and transitions, through the game layer.
+    conditionals to changed variables and transitions, through the game layer. Add a check
+    that every critical-path unit keeps a gate that can pass under the overlay (every-path
+    gates; a capped gate counts as unknown).
 11. **LE2 and LE1.** Steps 1–5 for each. Neither has a proven level or LOC override, so
     step 1's proof comes first there too. LE1's difference to watch is how PlotHarness
     attributes conversation writes (`debugging.md`).
@@ -301,5 +307,8 @@ start of ME2. Findings, and where each stands:
   and actors to the export (its step 1), sharing step 2's schema bump if they land close
   together. Its summariser is built after this plan.
 - 2026-11-25: the user decided the editor writes every mod, and that this plan stays here.
-  The cross-plan review is recorded under Review; its open items wait for the user's
-  answers on order and the summariser's timing.
+  The cross-plan review is recorded under Review.
+- 2026-11-25: renamed from `2026-11-24-graph-export.md`: "export" now means reading the
+  games only. The user adopted the cross-plan review's order (the parent plan, "Order of
+  work"): step 1 in LE2 and LE3 after the ME2 route, mapping as changes reach, the
+  critical-path check in step 10, and the summariser right after the path bundle.

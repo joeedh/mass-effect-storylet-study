@@ -175,11 +175,51 @@ change can only be traced through storylets that exist.
   unchanged baseline, list affected scenes from the call sites, compile, then play.
 - Each experiment gets its own short plan.
 
-### 10. Exporting the graph
+### 10. Compiling the graph into the game
 
 Compile the whole storylet graph back into the game, not only change sets: a generated
 game layer of every plot check and write, mapped to the storylets that stand for them.
-Plan and review: `2026-11-24-graph-export.md`.
+Plan and review: `2026-11-24-graph-compile.md`.
+
+## Order of work (the user's decision, 2026-11-25)
+
+The aim is the first large change, Shepard indoctrinated by the Reapers at the start of
+ME2, with custom unvoiced conversations as the MVP. Three repositories work in parallel.
+
+- **This repository:**
+    1. The digest test and the engine's state (`2026-11-24-storylet-system-review.md`,
+       steps 1 and 2).
+    2. Overlays and ids (its step 3, with its own plan).
+    3. The scene format: several speakers, branching, male and female text (its step 5,
+       moved up). It is what the editor's conversation writer reads.
+    4. The ME2 route, in a plan still to write:
+        - LE2 `mod_ids`, including a TLK range;
+        - an overridden LE2 level and LOC package loading, and an LE2 conversation
+          playing;
+        - a mod ME2 variable reaching LE3 through the save import;
+        - `.pmu` adding a new LE1 and LE2 conditional id, and overriding a DLC-defined
+          one.
+    5. Editing an existing conversation node, in LE2 and LE3
+       (`2026-11-24-graph-compile.md`, step 1).
+    6. The path bundle, then the summariser (`2026-11-25-path-summaries.md`, steps 2 and
+       3).
+    7. The rest of the graph compile, as changes need it: the game layer generated, units
+       mapped where a change reaches, and a check that the critical path still plays.
+- **me-storylet-level-editor** writes every mod (`2026-11-24-graph-compile.md`,
+  Decisions): a package read and write round trip, then one unvoiced LE3 conversation
+  replacing `add-conversation`, then LE2.
+- **me-gamedata-export** keeps to reading the games: conversation start kinds, plot
+  streaming and streaming states (graph compile step 2), then text, speakers and the
+  dialogue wheel (path summaries step 1). The editor checks its own reader against these
+  instead of rebuilding them.
+
+The reasons:
+
+- Build first what everything else builds on: the engine, overlays and the scene format.
+- Prove early what could break the design: LE2 overrides, the ME2-to-ME3 import, and
+  `.pmu` for new and DLC-defined conditionals. Each is a cheap yes-or-no test.
+- Reach the MVP before covering the whole game. Covering every unit first would spend most
+  of the effort before the first ME2 scene could play.
 
 ## Risks / open questions
 
@@ -418,5 +458,10 @@ them.
   from 0 to 1. New scenes can now write anything a transition can, and
   `storylet experiment` predicts what such writes change (over 2000 careers, peace from
   8.8% to 10.8%).
-- 2026-11-24: step 10 added, planned and reviewed: `2026-11-24-graph-export.md`. Its first
-  step proves an edit to an existing conversation node, in an overridden LOC package.
+- 2026-11-24: step 10 added, planned and reviewed: `2026-11-24-graph-compile.md`. Its
+  first step proves an edit to an existing conversation node, in an overridden LOC
+  package.
+- 2026-11-25: the user adopted an order of work across this repository, the editor and the
+  exporter ("Order of work"), aimed at the first large change in ME2. Step 10's plan was
+  renamed from `2026-11-24-graph-export.md`, so that "export" means only reading the
+  games. The editor writes every mod.
