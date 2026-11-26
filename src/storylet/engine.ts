@@ -289,6 +289,12 @@ export class Engine {
   }
 
   isAvailable(st: Storylet, state: State, values: Values = state.view): boolean {
+    if (st.continues !== null) {
+      // A follow-on: once, after its parent's choice (`stepOptionsFrom` fires it next).
+      const parent: ChosenPair = [st.continues.storylet, st.continues.choice];
+      if (state.fired.has(st.id) || !state.chosen.has(parent)) return false;
+      return !st.choices.length || this.choices(st, state, values).length > 0;
+    }
     if (!st.repeatable && state.fired.has(st.id)) return false;
     if (!this.inCurrentGame(st, values)) return false;
     if (!py.truthy(this.eval(st.requires, state, values))) return false;
@@ -439,13 +445,19 @@ export class Engine {
   /**
    * Options, plus the ids of auto storylets tied at the top priority (empty if no tie). Ties go
    * to the first in content order, which is file order: give storylets whose order matters
-   * distinct priorities.
+   * distinct priorities. An available follow-on beats them all; this is the one rule that
+   * `run`, `explore` and `coverage` pick the next step by.
    */
   private stepOptionsFrom(state: State, avail: readonly Storylet[]): [Option[], string[]] {
     const autos = avail.filter((s) => s.trigger === 'auto');
+    const follows = autos.filter((s) => s.continues !== null);
     let tied: string[] = [];
     let pool: Storylet[];
-    if (autos.length) {
+    if (follows.length) {
+      // A follow-on fires straight after its parent's choice, ahead of every priority.
+      pool = follows.slice(0, 1);
+      if (follows.length > 1) tied = follows.map((s) => s.id);
+    } else if (autos.length) {
       const top = Math.max(...autos.map((s) => s.priority));
       const atTop = autos.filter((s) => s.priority === top);
       pool = atTop.slice(0, 1);

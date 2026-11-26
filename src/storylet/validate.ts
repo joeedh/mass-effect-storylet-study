@@ -6,7 +6,7 @@ import { Engine, coverage } from './engine.ts';
 import { ExprError, FUNCTIONS, calls, idArg, names, parse, show } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
 import { IN_PARTY_PATH, ownEffects, variantsOf } from './model.ts';
-import type { Content, ConversationStep, Storylet } from './model.ts';
+import type { Content, ConversationScene, ConversationStep, Storylet } from './model.ts';
 import * as py from './pycompat.ts';
 import { modRangeErrors, registerModIds } from './modids.ts';
 import { sceneCheck } from './scenecheck.ts';
@@ -244,6 +244,8 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     }
   }
 
+  r.errors.push(...followOnErrors(content));
+
   // scenes: an email is sent once, and only LE3's are compiled
   for (const st of content.storylets.values()) {
     if (st.scene === null) continue;
@@ -266,7 +268,7 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     for (const sp of st.scene.conversation.speakers) {
       if (sp.binding === 'party') r.errors.push(...partyErrors(content, st, sp.target!, at));
     }
-    if (st.trigger !== 'player') {
+    if (st.trigger !== 'player' && st.continues === null) {
       r.errors.push(`${at}: a conversation's storylet needs trigger: player`);
     }
     // Every path takes exactly one choice: each choice's reply ends the conversation, and
@@ -472,6 +474,89 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
 
 /** The conjuncts of an expression, through the named conditions it requires. */
 const isAlways = (n: Node): boolean => n.op === 'lit' && n.value === true;
+
+/**
+ * Follow-ons (`continues:`) fire straight after their parent's choice. The engine makes them
+ * available while that choice has been made and they haven't fired, and fires them first;
+ * these rules make that "straight after": nothing can hold one back, and nothing repeats.
+ * A follow-on of a conversation's choice is the same conversation's next part.
+ */
+function followOnErrors(content: Content): string[] {
+  const out: string[] = [];
+  const byParent = new Map<string, string>();
+  for (const st of content.storylets.values()) {
+    if (st.continues === null) continue;
+    const at = `${st.source}:${st.id}`;
+    const { storylet: pid, choice } = st.continues;
+    const parent = content.storylets.get(pid);
+    if (parent === undefined) {
+      out.push(`${at}: continues ${pid}, which isn't a storylet`);
+      continue;
+    }
+    if (!parent.choices.some((c) => c.id === choice)) {
+      out.push(`${at}: continues ${pid}/${choice}, but ${pid} has no choice ${choice}`);
+      continue;
+    }
+    const key = `${pid}/${choice}`;
+    const other = byParent.get(key);
+    if (other !== undefined) out.push(`${at}: ${other} already continues ${key}`);
+    byParent.set(key, st.id);
+    if (parent.game !== st.game) {
+      out.push(`${at}: a follow-on is in its parent's game (${pid} is ${parent.game})`);
+    }
+    if (parent.repeatable || st.repeatable) {
+      out.push(`${at}: a follow-on and its parent fire once, so neither may repeat`);
+    }
+    if (!isAlways(st.requires)) {
+      out.push(`${at}: a follow-on has no requires (its traits add some)`);
+    }
+    if (st.choices.length && st.choices.every((c) => !isAlways(c.requires))) {
+      out.push(
+        `${at}: a follow-on fires straight after its parent's choice, so one of its choices must have no requires`,
+      );
+    }
+    if (st.outcomes.length) out.push(`${at}: a follow-on has choices, not outcomes`);
+    // No cycle: the chain of parents must end.
+    const chain = new Set([st.id]);
+    for (let p = parent; p.continues !== null;) {
+      if (chain.has(p.id)) {
+        out.push(`${at}: its chain of continues: comes back to ${p.id}`);
+        break;
+      }
+      chain.add(p.id);
+      const next = content.storylets.get(p.continues.storylet);
+      if (next === undefined) break;
+      p = next;
+    }
+    out.push(...stitchErrors(parent, st, at));
+  }
+  return out;
+}
+
+/** A conversation's follow-on is its next part: the same owner and speakers, no start. */
+function stitchErrors(parent: Storylet, st: Storylet, at: string): string[] {
+  const conv = (s: Storylet): ConversationScene | null =>
+    s.scene !== null && 'conversation' in s.scene ? s.scene.conversation : null;
+  const mine = conv(st);
+  const theirs = conv(parent);
+  if (mine === null && theirs === null) return [];
+  if (mine === null || theirs === null) {
+    return [`${at}: a follow-on has a conversation exactly when the storylet it continues does`];
+  }
+  const out: string[] = [];
+  if (
+    mine.with !== theirs.with ||
+    JSON.stringify(mine.speakers) !== JSON.stringify(theirs.speakers)
+  ) {
+    out.push(`${at}: a conversation's follow-on has its parent's with: and speakers:`);
+  }
+  if (ownEffects(st).length) {
+    out.push(
+      `${at}: a conversation's follow-on has no start to write effects of its own; give them to ${parent.id}'s choice`,
+    );
+  }
+  return out;
+}
 
 /**
  * A conversation's checks, each of which the game makes on a node, so each must lower to one

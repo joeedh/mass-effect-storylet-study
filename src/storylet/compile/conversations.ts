@@ -62,6 +62,7 @@ import type {
   ConversationSpeaker,
   ConversationStep,
   IdRange,
+  Storylet,
 } from '../model.ts';
 import { allocatedRanges, isModRef, takeIds } from '../modids.ts';
 import { sceneCheck } from '../scenecheck.ts';
@@ -103,6 +104,8 @@ export interface NewTransition {
 
 export interface ConversationChange {
   readonly storylet: string;
+  /** The follow-ons stitched in after its choices, and theirs, in the order they lower. */
+  readonly followOns: readonly string[];
   /** The content condition whose conditional starts it. */
   readonly condition: string;
   /** Content conditions its nodes check that are bound to the mod's own conditionals. */
@@ -295,6 +298,11 @@ export function loadConversations(
     if (st.scene === null || !('conversation' in st.scene)) {
       throw new CompileError(`${at}: the storylet has no conversation scene`);
     }
+    if (st.continues !== null) {
+      throw new CompileError(
+        `${at}: a follow-on compiles as part of the conversation it continues, ${st.continues.storylet}`,
+      );
+    }
     if (st.game !== 'me3') {
       throw new CompileError(
         `${at}: only LE3 conversations compile; LE2 waits for the ME2 route to prove one in game`,
@@ -310,7 +318,9 @@ export function loadConversations(
       ['package', 'res_ref', 'node_ids', 'strings', 'diagnostics', 'transitions', 'host'],
       at,
     );
-    const scene = st.scene.conversation;
+    const root = partOf(content, st, true, at);
+    const parts = allParts(root);
+    const scene = root.scene;
 
     const pkg = strOf(spec, 'package', at);
     if (!/^[A-Za-z][A-Za-z0-9_]*_D$/.test(pkg)) {
@@ -331,11 +341,14 @@ export function loadConversations(
         `${at}: a conversation's storylet must set exactly one mod-owned bool to true, its played bool`,
       );
     }
-    const transitionIds = transitionsOf(spec['transitions'], st.choices, content, at);
+    const allChoices = parts.flatMap((part) =>
+      part.storylet.choices.map((c) => ({ ...c, id: part.key(c.id) })),
+    );
+    const transitionIds = transitionsOf(spec['transitions'], allChoices, content, at);
     const sets = new Map<string, number>();
     const transitions: NewTransition[] = [];
     const taken = new Set([played]);
-    for (const c of st.choices) {
+    for (const c of allChoices) {
       const id = transitionIds.get(c.id);
       if (id !== undefined) {
         const elements = c.effects.map((e) => elementOf(content, e, `${at}: choice ${c.id}`));
@@ -392,7 +405,7 @@ export function loadConversations(
       (from) => [[from, Number.MAX_SAFE_INTEGER]],
       at,
     );
-    const texts = sceneTexts(scene);
+    const texts = sceneTexts(root);
     const ids = takeRun(stringRun, texts.length, 'string ids', at);
     const strings = texts.map((text, i) => ({ id: ids[i]!, text }));
     // The paraphrase with no string comes after the text, taken once a link needs it.
@@ -417,7 +430,7 @@ export function loadConversations(
       return { conditional: c.conditional };
     };
     const choiceChecks = new Map(
-      st.choices.map((c) => [
+      allChoices.map((c) => [
         c.id,
         c.requires.op === 'lit' && c.requires.value === true
           ? null
@@ -425,7 +438,7 @@ export function loadConversations(
       ]),
     );
     const choices = { sets, transitions: transitionIds, checks: choiceChecks };
-    const lowered = lowerScene(scene, strings, silentId, choices, checkOf, {
+    const lowered = lowerScene(root, strings, silentId, choices, checkOf, {
       host,
       speakers: scene.speakers.map((sp) => speakerOf(content, sp)),
       pkg,
@@ -454,6 +467,7 @@ export function loadConversations(
     const graph = numberNodes(timed?.graph ?? lowered, nodeRun, at);
     return {
       storylet : sid,
+      followOns: parts.slice(1).map((part) => part.storylet.id),
       condition: cond.name,
       checked  : [...checked],
       strings,
@@ -540,15 +554,64 @@ export function numberNodes(g: ConversationGraph, run: IdRun, at: string): Conve
 }
 
 /**
- * The scene's text, in TLK order: the lines (each variant in turn), then each reply's
- * paraphrase, line and the lines it leads on to.
+ * One part of a conversation: the storylet the change set names, or a follow-on, which
+ * plays after its parent's choice's lines (`follow`, by choice id).
  */
-function sceneTexts(scene: ConversationScene): string[] {
+interface Part {
+  readonly storylet: Storylet;
+  readonly scene: ConversationScene;
+  /** A choice's key in `transitions:`: the root's choice ids, a follow-on's `<id>/<choice>`. */
+  readonly key: (choice: string) => string;
+  readonly follow: ReadonlyMap<string, Part>;
+}
+
+function partOf(content: Content, st: Storylet, root: boolean, at: string): Part {
+  const follow = new Map<string, Part>();
+  for (const f of content.storylets.values()) {
+    if (f.continues?.storylet !== st.id) continue;
+    if (f.scene === null || !('conversation' in f.scene)) {
+      throw new CompileError(`${at}: follow-on ${f.id} has no conversation scene`);
+    }
+    if (f.effects.length) {
+      throw new CompileError(`${at}: follow-on ${f.id} has no start to write its own effects`);
+    }
+    follow.set(f.continues.choice, partOf(content, f, false, at));
+  }
+  if (st.scene === null || !('conversation' in st.scene)) {
+    throw new CompileError(`${at}: ${st.id} has no conversation scene`);
+  }
+  return {
+    storylet: st,
+    scene   : st.scene.conversation,
+    key     : (c) => (root ? c : `${st.id}/${c}`),
+    follow,
+  };
+}
+
+/** A part and every part after it, in the order they lower. */
+function allParts(part: Part): Part[] {
+  return [
+    part,
+    ...part.scene.replies.flatMap((r) => {
+      const f = r.investigate ? undefined : part.follow.get(r.key);
+      return f === undefined ? [] : allParts(f);
+    }),
+  ];
+}
+
+/**
+ * A conversation's text, in TLK order: the lines (each variant in turn), then each reply's
+ * paraphrase, line and the lines it leads on to, then the text of the follow-on after it.
+ */
+function sceneTexts(part: Part): string[] {
   const texts = (steps: readonly ConversationStep[]): string[] =>
     steps.flatMap((st) => variantsOf(st).map((l) => l.text));
   return [
-    ...texts(scene.lines),
-    ...scene.replies.flatMap((r) => [r.paraphrase, r.line, ...texts(r.then)]),
+    ...texts(part.scene.lines),
+    ...part.scene.replies.flatMap((r) => {
+      const f = r.investigate ? undefined : part.follow.get(r.key);
+      return [r.paraphrase, r.line, ...texts(r.then), ...(f === undefined ? [] : sceneTexts(f))];
+    }),
   ];
 }
 
@@ -620,7 +683,7 @@ interface ChoiceNodes {
  * reply's come back to the wheel.
  */
 function lowerScene(
-  scene: ConversationScene,
+  root: Part,
   strings: readonly { id: number; text: string }[],
   silent: () => number,
   choices: ChoiceNodes,
@@ -637,8 +700,9 @@ function lowerScene(
 ): ConversationGraph {
   let at = 0;
   const nextString = (): { id: number; text: string } => strings[at++]!;
+  // A follow-on has its root's owner and speakers (the validator checks).
   const index = (name: string): number =>
-    name === 'owner' ? OWNER : scene.speakers.findIndex((sp) => sp.name === name);
+    name === 'owner' ? OWNER : root.scene.speakers.findIndex((sp) => sp.name === name);
 
   // Ids are placeholders (each node's index); `numberNodes` gives the real ones.
   const entries: (Omit<GraphEntry, 'replies'> & { replies: GraphLink[] })[] = [];
@@ -730,40 +794,46 @@ function lowerScene(
   const steps = (ss: readonly ConversationStep[], x: Exits, what: string): Exits =>
     ss.reduce((acc, st, i) => step(acc, st, `${what} ${i + 1}`), x);
 
-  const opening = steps(scene.lines, { entries: [], replies: [], start: true }, 'line');
-
-  // The wheel, on every node the opening may end on, and each reply's lines. A choice's end
-  // the conversation. An investigate reply's last nodes carry the wheel's links again, as
+  // A part: its lines after `x`, then the wheel, on every node they may end on, and each
+  // reply's lines. A choice's end the conversation, or lead on to the follow-on that
+  // continues it. An investigate reply's last nodes carry the wheel's links again, as
   // vanilla's do (rather than linking back to the wheel's entry, which would play its line
   // again).
-  const carriers = hangers(opening);
-  const wheel: GraphLink[] = [];
-  for (const r of scene.replies) {
-    const paraphrase = nextString();
-    const check = r.investigate
-      ? checkOf(r.if, `reply ${r.key}'s if:`)
-      : (choices.checks.get(r.key) ?? null);
-    const k = newReply('REPLY_STANDARD', nextString(), check);
-    if (!r.investigate) {
-      replies[k] = {
-        ...replies[k]!,
-        sets      : choices.sets.get(r.key) ?? null,
-        transition: choices.transitions.get(r.key) ?? null,
-      };
+  const lowerPart = (part: Part, x: Exits): void => {
+    const where = part === root ? '' : `${part.storylet.id}: `;
+    const carriers = hangers(steps(part.scene.lines, x, `${where}line`));
+    const wheel: GraphLink[] = [];
+    for (const r of part.scene.replies) {
+      const key = part.key(r.key);
+      const paraphrase = nextString();
+      const check = r.investigate
+        ? checkOf(r.if, `${where}reply ${r.key}'s if:`)
+        : (choices.checks.get(key) ?? null);
+      const k = newReply('REPLY_STANDARD', nextString(), check);
+      if (!r.investigate) {
+        replies[k] = {
+          ...replies[k]!,
+          sets      : choices.sets.get(key) ?? null,
+          transition: choices.transitions.get(key) ?? null,
+        };
+      }
+      wheel.push({
+        reply     : k,
+        paraphrase: paraphrase.id,
+        category  : r.wheel === null ? INVESTIGATE : CATEGORY[r.wheel],
+      });
+      const end = steps(
+        r.then,
+        { entries: [], replies: [k], start: false },
+        `${where}reply ${r.key}: then: line`,
+      );
+      const f = r.investigate ? undefined : part.follow.get(r.key);
+      if (r.investigate) carriers.push(...hangers(end));
+      else if (f !== undefined) lowerPart(f, end);
     }
-    wheel.push({
-      reply     : k,
-      paraphrase: paraphrase.id,
-      category  : r.wheel === null ? INVESTIGATE : CATEGORY[r.wheel],
-    });
-    const end = steps(
-      r.then,
-      { entries: [], replies: [k], start: false },
-      `reply ${r.key}: then: line`,
-    );
-    if (r.investigate) carriers.push(...hangers(end));
-  }
-  for (const c of carriers) entries[c]!.replies.push(...wheel);
+    for (const c of carriers) entries[c]!.replies.push(...wheel);
+  };
+  lowerPart(root, { entries: [], replies: [], start: true });
 
   return {
     game       : 'le3',

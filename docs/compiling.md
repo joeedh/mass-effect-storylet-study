@@ -571,6 +571,10 @@ conversations:
       Variants are sibling nodes, which the game tries in order. When a step may play
       nothing, what follows joins the list after it (or, after Shepard lines, an
       auto-continue sibling passes on), so a skip never strands the wheel;
+    - a follow-on (`continues:`) of a choice plays after that choice's lines, with its own
+      wheel, in the same conversation. Name only the root conversation in
+      `conversations:`. In `transitions:`, a follow-on's choices are
+      `<follow-on>/<choice>`;
     - a line lasts its `InterpData`: about 15 characters a second, at least 2.5 s.
 - **`stage`:** `copy` binds the speakers, stage and marks of `start_like`'s start, and
   `owner` only the NPC. In Tali's engineering, `copy` walks Shepard to R2's mark by the

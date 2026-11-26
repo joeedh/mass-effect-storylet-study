@@ -279,6 +279,16 @@ place of an `email:`.
       since that is all the game checks on a node; the engine ignores line checks.
     - A conversation's storylet needs a choice with no `requires`: the game plays the
       conversation whenever its conditional holds.
+    - `continues: <storylet>/<choice>` makes a storylet a follow-on, the second decision
+      of the same moment. It is a storylet key, not a scene key, because the engine reads
+      it. The engine makes a follow-on available once that choice has been made, until it
+      fires, and fires it ahead of every other storylet; so its choices see the state the
+      parent choice left. The validator keeps that "straight after": a follow-on has no
+      `requires`, `trigger` or `priority` of its own, has a choice with no `requires`, is
+      in its parent's game, and neither repeats. A conversation's follow-on repeats its
+      parent's `with:` and `speakers:`, has no effects of its own (it has no start to
+      write them), and compiles as part of its parent's conversation, after the choice's
+      lines.
 
 Modelling the conversation's condition (9001) needed two variables the content didn't
 have, both now bound and their writers modelled:

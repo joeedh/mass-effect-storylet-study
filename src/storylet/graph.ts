@@ -33,6 +33,10 @@ function readsOf(engine: Engine, st: Storylet): [Set<string>, Special[]] {
     ...st.outcomes.map((o) => o.when),
   ];
   if (st.limit !== null) nodes.push(st.limit);
+  if (st.continues !== null) {
+    const s: Special = [st.continues.storylet, st.continues.choice, 'chose'];
+    specials.set(JSON.stringify(s), s);
+  }
   for (const node of nodes) {
     for (const name of engine.expandNames(node)) {
       try {

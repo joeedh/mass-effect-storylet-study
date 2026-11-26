@@ -243,6 +243,12 @@ export interface Storylet {
   /** Plot-db refs/paths grounding this storylet. */
   readonly evidence: readonly string[];
   readonly scene: Scene | null;
+  /**
+   * A follow-on's parent choice (`continues: <storylet>/<choice>`), or null. A follow-on has
+   * no requires, trigger or priority of its own: it fires straight after that choice, ahead
+   * of every other storylet, as the second decision of the same moment.
+   */
+  readonly continues: { readonly storylet: string; readonly choice: string } | null;
   readonly notes: string;
   readonly source: string;
 }

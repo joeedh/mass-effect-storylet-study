@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 to 5 are done; step 6 is next. This is step 5 of
+Status: in progress. Steps 1 to 6 are done; step 7 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -93,7 +93,8 @@ order of work in `2026-11-10-in-game-storylets.md`.
     - the engine treats it as an auto storylet available exactly when its parent's choice
       was the last step, ahead of every priority. So it fires straight after its parent,
       and its choices are evaluated on the state after the parent choice's effects, as the
-      game evaluates the second wheel;
+      game evaluates the second wheel (done in step 6 without a "last step" in the state;
+      see its status);
     - this is an engine change. No shipped content uses it, so the digest doesn't change;
     - the compiler stitches the parts into one conversation, after the parent reply's
       lines.
@@ -497,3 +498,30 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
           loader refuses is a variant that can never play.
     - All ten change sets compile byte-identical mod sources. 407 tests pass (15 new in
       `tests/conversation-checks.test.ts`).
+- 2026-11-26: **step 6 is done.**
+    - `continues: <storylet>/<choice>` is loaded on the storylet. In the engine a
+      follow-on is available once that choice is in `chosen` and until it has fired, and
+      `stepOptionsFrom`, which `run`, `explore` and `coverage` all pick by, fires an
+      available follow-on ahead of every other storylet. The digest is unchanged, and so
+      are seeded runs and every check's output.
+    - The validator's rules make "available" mean "straight after": no `requires`,
+      `trigger` or `priority` (the loader refuses them; traits can't add `requires`), a
+      choice with no `requires`, the parent's game, neither repeatable, one follow-on per
+      choice, no cycle, choices rather than outcomes.
+    - A conversation's follow-on is stitched in after its choice's lines, as a part with
+      its own wheel; parts nest. Its choices set bools or run transitions as the root's
+      do, keyed `<follow-on>/<choice>` in `transitions:`; the change set names only the
+      root. The storylet graph (`graph.ts`) draws a follow-on as a `chose` edge from its
+      parent.
+    - Changes to the plan, decided while doing it:
+        - `continues:` is a storylet key, not a key of the conversation (as the format's
+          example had it): the engine reads it, and the engine ignores scenes. So a
+          follow-on with no scene, after a storylet with none, works too.
+        - A follow-on's conversation repeats `with:` and `speakers:`, and the validator
+          checks they are the parent's. The loader reads each storylet alone, and needs a
+          scene's names to read its lines.
+        - No "last step" goes in the state. Given the rules above, "the choice has been
+          made and the follow-on hasn't fired" holds exactly while the follow-on is next.
+          So the state, its key, and `explore`'s counts are as they were.
+    - 416 tests pass (9 new in `tests/follow-ons.test.ts`); all ten change sets compile
+      byte-identical mod sources.

@@ -30,6 +30,8 @@
  *         resolve: first                                       # (v2) or 'all' (default); same as limit: 1
  *         limit: "me2.sm.htl_deaths"                           # apply at most N matching outcomes
  *         scene: {email: {title: ..., body: ...}}              # what the game shows (compiler only)
+ *       - id: me3.x.second_decision
+ *         continues: me1.virmire.the_choice/save           # fires straight after that choice
  *       - foreach: [{who: garrus, code: Garrus}, ...]            # (v2) template: {who}/{code} substituted
  *         id: me2.loyalty.{who}
  *
@@ -79,6 +81,7 @@ const KIND_TYPE: ReadonlyMap<string, 'bool' | 'int' | 'float'> = new Map([
 ]);
 const STORYLET_KEYS = new Set([
   'id',
+  'continues',
   'title',
   'game',
   'area',
@@ -662,7 +665,8 @@ function loadStorylets(
     const ids = [...choices.map((c) => c.id), ...outcomes.map((o) => o.id)];
     if (new Set(ids).size !== ids.length) errors.push(`${where}: duplicate choice/outcome ids`);
 
-    const trigger = get(raw, 'trigger', 'player');
+    const continues = continuesOf(raw, where, errors);
+    const trigger = continues === null ? get(raw, 'trigger', 'player') : 'auto';
     if (trigger !== 'auto' && trigger !== 'player' && trigger !== 'idle') {
       errors.push(`${where}: trigger must be auto|player|idle`);
     }
@@ -721,7 +725,8 @@ function loadStorylets(
       traitEffects: effectsSrc.length - ownEffectCount,
       evidence    : strList(get(raw, 'evidence'), `${where}: evidence`, errors),
       scene       : sceneOf(get(raw, 'scene'), where, errors),
-      notes       : str(raw, 'notes', ''),
+      continues,
+      notes: str(raw, 'notes', ''),
       source,
     };
     const prev = content.storylets.get(sid);
@@ -731,6 +736,32 @@ function loadStorylets(
     }
     content.storylets.set(sid, st);
   }
+}
+
+/**
+ * `continues: <storylet>/<choice>`: the parent choice a follow-on fires straight after, or
+ * null. A follow-on has no `requires`, `trigger` or `priority` of its own.
+ */
+function continuesOf(
+  raw: YMap,
+  where: string,
+  errors: string[],
+): { storylet: string; choice: string } | null {
+  if (!Object.hasOwn(raw, 'continues')) return null;
+  const v = raw['continues'];
+  const m = typeof v === 'string' ? /^([^/\s]+)\/([^/\s]+)$/.exec(v) : null;
+  if (m === null) {
+    errors.push(`${where}: continues must be <storylet>/<choice>`);
+    return null;
+  }
+  for (const k of ['requires', 'trigger', 'priority']) {
+    if (Object.hasOwn(raw, k)) {
+      errors.push(
+        `${where}: a follow-on fires straight after the choice it continues, so it has no ${k} of its own`,
+      );
+    }
+  }
+  return { storylet: m[1]!, choice: m[2]! };
 }
 
 /** `scene: {email: {title, body}}`, or null without one. */
