@@ -379,5 +379,5 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
     - The ledger check reads the graph, including node checks and entry transitions.
     - `compile` prints each scene's id needs (`idNeeds`) beside the ledger's ranges:
       talitalks and legion-ceasefire each need 10 strings, 7 nodes and 1 conditional.
-    - All ten change sets compile byte-identical mod sources. 374 tests pass
-      (11 new in `tests/conversation-ids.test.ts`, 1 in `compile-changes`).
+    - All ten change sets compile byte-identical mod sources. 374 tests pass (11 new in
+      `tests/conversation-ids.test.ts`, 1 in `compile-changes`).
