@@ -279,3 +279,5 @@ the engine change. Findings and resolutions:
   ME1 print byte-identical output to the old engine's. `validate` takes 3.0 s instead of
   7.6 s, the experiment 14 s instead of 33 s, and `pnpm test` 25 s instead of 46 s. Step
   3, overlays, is next, with its own plan.
+- 2026-11-25: step 3's plan is written and reviewed: `2026-11-25-overlays.md`. Report
+  columns (Soon 11) are now a separate change after it.
