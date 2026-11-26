@@ -13,6 +13,35 @@ mod_ids:
     trans: [9000, 9099]
     tlk: [61250000, 61250099] # TLK string ids: below 2^27, and below the mod's internal-name id
 
+# The id ledger (docs/plans/2026-11-25-overlays.md): every range ever given to an overlay
+# (a change set in changes/), by game and kind, and the packages each builds. Never delete
+# an entry, even when its overlay goes: its ids may be in players' saves. Give a growing
+# overlay another range instead of widening one into a neighbour's. `storylet compile`
+# refuses an id or package the ledger doesn't give the change set.
+allocations:
+  tali-writes:
+    me3:
+      state: [[30000, 30000]]
+      cond: [[9000, 9000]]
+      tlk: [[61250000, 61250009]]
+  talitalks:
+    me3:
+      state: [[30001, 30011]]
+      cond: [[9001, 9001]]
+      tlk: [[61250010, 61250019]]
+      res_ref: [[90011, 90011]]
+      node_ids: [[9001100, 9001299]] # node_ids: 9001100; entries from +1, replies from +101
+    packages: [talitalks_D]
+  legion-ceasefire:
+    me3:
+      state: [[30012, 30023]]
+      cond: [[9002, 9002]]
+      trans: [[9000, 9000]]
+      tlk: [[61250020, 61250029]]
+      res_ref: [[90012, 90012]]
+      node_ids: [[9001300, 9001499]]
+    packages: [legionceasefire_D]
+
 vars:
   story.game:
     type: int

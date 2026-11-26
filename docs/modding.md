@@ -312,6 +312,15 @@ This project's LE3 mods own these ids (declared in `content/campaign.yaml`, `mod
 - A variable or condition bound into a range needs no plot-database entry. The tools add
   it to the catalog as `Mod.<name>` (`src/storylet/modids.ts`), and `meplot lifted`
   reports a mod's conditional as `mod`, with no game code to compare.
+- **Each change set gets its ids from the ledger** (`allocations:` in
+  `content/campaign.yaml`; `docs/plans/2026-11-25-overlays.md`). The ledger lists every
+  range given to a change set, by game and kind (state, cond, trans, tlk, res_ref,
+  node_ids), and the packages it builds. `storylet compile` and `experiment` refuse an id
+  or package that the ledger doesn't give the change set. That includes ids derived from a
+  scene's length, such as diagnostic bools and string runs.
+    - Entries are never deleted, because their ids may be in players' saves.
+    - A change set that needs more ids gets another range, rather than widening one into a
+      neighbour's.
 
 ## What this means for this project
 

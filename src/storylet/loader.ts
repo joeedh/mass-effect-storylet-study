@@ -41,8 +41,17 @@ import { parse as parseYaml } from 'yaml';
 import type { DocumentOptions, ParseOptions, SchemaOptions, Tags } from 'yaml';
 import { ExprError, parse, parseEffect } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
-import { ALWAYS, Content, isVarType, makeCondition, WHEEL_CATEGORIES } from './model.ts';
+import {
+  ALLOCATION_KINDS,
+  ALWAYS,
+  Content,
+  isVarType,
+  makeCondition,
+  WHEEL_CATEGORIES,
+} from './model.ts';
+import { allocationLayoutErrors } from './modids.ts';
 import type {
+  AllocationKind,
   Choice,
   ConversationLine,
   ConversationReply,
@@ -372,12 +381,72 @@ function loadModIds(doc: YMap, source: string, content: Content): void {
   }
 }
 
+/**
+ * `allocations: {<overlay>: {<game>: {<kind>: [[first, last], ...]}, packages: [...]}}`: the
+ * id ledger. Entries are never deleted, so an id a mod shipped is never given out again.
+ */
+function loadAllocations(doc: YMap, source: string, content: Content): void {
+  const raw = get(doc, 'allocations');
+  if (raw === undefined || raw === null) return;
+  const errors = content.errors;
+  if (!isMap(raw)) {
+    errors.push(`${source}: allocations must be a mapping of overlay names`);
+    return;
+  }
+  for (const [overlay, spec] of Object.entries(raw)) {
+    const where = `${source}: allocations ${overlay}`;
+    if (!isMap(spec)) {
+      errors.push(`${where}: must be a mapping of games`);
+      continue;
+    }
+    for (const [key, v] of Object.entries(spec)) {
+      if (key === 'packages') {
+        for (const p of strList(v, `${where}: packages`, errors)) {
+          const owner = content.packages.get(p);
+          if (owner !== undefined) errors.push(`${where}: package ${p} is already ${owner}'s`);
+          else content.packages.set(p, overlay);
+        }
+        continue;
+      }
+      if (!/^me[123]$/.test(key) || !isMap(v)) {
+        errors.push(`${where}: ${key}: expected a game (me1, me2, me3) mapping kinds to ranges`);
+        continue;
+      }
+      for (const [kind, ranges] of Object.entries(v)) {
+        if (!(ALLOCATION_KINDS as readonly string[]).includes(kind)) {
+          errors.push(`${where}: ${key}: unknown kind ${kind}`);
+          continue;
+        }
+        for (const r of list(ranges, `${where}: ${key} ${kind}`, errors)) {
+          if (
+            !Array.isArray(r) ||
+            r.length !== 2 ||
+            !r.every((n) => typeof n === 'number' && Number.isInteger(n) && n > 0) ||
+            (r[0] as number) > (r[1] as number)
+          ) {
+            errors.push(`${where}: ${key} ${kind}: each range is [first, last], in order`);
+            continue;
+          }
+          content.allocations.push({
+            overlay,
+            game : key,
+            kind : kind as AllocationKind,
+            range: [r[0] as number, r[1] as number],
+            source,
+          });
+        }
+      }
+    }
+  }
+}
+
 /** LE3 string ids must be below this (`mod_ids` `tlk`). */
 export const TLK_LIMIT = 2 ** 27;
 
 function loadDecls(doc: YMap, source: string, content: Content, traits: Map<string, YMap>): void {
   const errors = content.errors;
   loadModIds(doc, source, content);
+  loadAllocations(doc, source, content);
   for (const [name, spec] of expandSection(get(doc, 'vars'), `${source}: vars`, errors)) {
     const decl = loadVar(name, spec, source, errors);
     if (decl === null) continue;
@@ -810,6 +879,7 @@ export function loadDocs(
     else content.errors.push(`${source}: expected a mapping at the top level`);
   }
   for (const [source, doc] of maps) loadDecls(doc, source, content, traits);
+  content.errors.push(...allocationLayoutErrors(content));
   afterDecls?.(maps, content, traits);
   for (const [source, doc] of maps) loadStorylets(doc, source, content, traits);
   return content;

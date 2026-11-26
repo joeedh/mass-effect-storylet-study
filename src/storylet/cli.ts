@@ -43,6 +43,7 @@ import type { Game } from '../meplot/plotstate.ts';
 import { buildAtlas } from './atlas.ts';
 import { catalogHolds, prefixHolds } from './compile/analyze.ts';
 import {
+  allocationErrors,
   catalogPlotIds,
   compileChangeSet,
   loadChangeSet,
@@ -486,6 +487,8 @@ function build(): Command {
       if (content === null) return;
       try {
         const changes = loadChangeSet(userPath(file), content);
+        const unallocated = allocationErrors(changes, content);
+        if (unallocated.length) throw new CompileError(unallocated.join('\n'));
         const catalog = (await catalogFor(true, content))!;
         const data = haveGameData(GAMEDATA, changes.game)
           ? loadGameData(GAMEDATA, changes.game)
@@ -564,6 +567,8 @@ function build(): Command {
         if (merged === null) return;
         try {
           const changes = loadChangeSet(userPath(file), merged);
+          const unallocated = allocationErrors(changes, merged);
+          if (unallocated.length) throw new CompileError(unallocated.join('\n'));
           if (changes.transitions.length > 0) {
             throw new CompileError(
               `${changes.name}: changes transitions, which the simulation can't apply yet (each bound node's effects would have to change too)`,

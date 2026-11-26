@@ -5,7 +5,7 @@
  */
 import type { Catalog } from '../meplot/catalog.ts';
 import { parseRef } from '../meplot/catalog.ts';
-import type { Content, IdRange } from './model.ts';
+import type { Allocation, Content, IdRange } from './model.ts';
 
 /** The range a ref's kind falls in for its game, or null if the game claims none. */
 export function modRangeOf(content: Content, ref: string): IdRange | null {
@@ -62,4 +62,55 @@ export function modRangeErrors(catalog: Catalog, content: Content): string[] {
     }
   }
   return out;
+}
+
+/**
+ * The ledger's own rules: plot and string ranges inside the game's `mod_ids`, and no id given
+ * to two allocations.
+ */
+export function allocationLayoutErrors(content: Content): string[] {
+  const out: string[] = [];
+  const at = (a: Allocation): string =>
+    `${a.source}: allocations ${a.overlay} ${a.game} ${a.kind} [${a.range[0]}, ${a.range[1]}]`;
+  for (const a of content.allocations) {
+    if (a.kind === 'res_ref' || a.kind === 'node_ids') continue;
+    const r = content.modRanges.get(a.game);
+    const outer = r === undefined ? null : a.kind === 'state' ? r.state : r[a.kind];
+    if (outer === null || a.range[0] < outer[0] || a.range[1] > outer[1]) {
+      out.push(`${at(a)}: outside the game's mod_ids ${a.kind} range`);
+    }
+  }
+  const all = content.allocations;
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const [a, b] = [all[i]!, all[j]!];
+      if (
+        a.game === b.game &&
+        a.kind === b.kind &&
+        a.range[0] <= b.range[1] &&
+        b.range[0] <= a.range[1]
+      ) {
+        out.push(`${at(b)}: overlaps ${a.overlay}'s [${a.range[0]}, ${a.range[1]}]`);
+      }
+    }
+  }
+  return out;
+}
+
+/** Whether the ledger gives `id` of `kind` in `game` to `overlay`. */
+export function allocatedTo(
+  content: Content,
+  overlay: string,
+  game: string,
+  kind: Allocation['kind'],
+  id: number,
+): boolean {
+  return content.allocations.some(
+    (a) =>
+      a.overlay === overlay &&
+      a.game === game &&
+      a.kind === kind &&
+      id >= a.range[0] &&
+      id <= a.range[1],
+  );
 }

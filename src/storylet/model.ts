@@ -207,10 +207,27 @@ export interface ModRanges {
   readonly source: string;
 }
 
+/** The kinds of id the ledger (`allocations:`) gives out. */
+export const ALLOCATION_KINDS = ['state', 'cond', 'trans', 'tlk', 'res_ref', 'node_ids'] as const;
+export type AllocationKind = (typeof ALLOCATION_KINDS)[number];
+
+/** One range of ids the ledger gives an overlay, in one game. */
+export interface Allocation {
+  readonly overlay: string;
+  readonly game: string;
+  readonly kind: AllocationKind;
+  readonly range: IdRange;
+  readonly source: string;
+}
+
 export class Content {
   readonly vars = new Map<string, VarDecl>();
   /** Game (`me3`) to the ids its mod owns, which have no plot-database entry. */
   readonly modRanges = new Map<string, ModRanges>();
+  /** The id ledger: every range ever given to an overlay. Never shrinks. */
+  readonly allocations: Allocation[] = [];
+  /** Package names the ledger reserves, to the overlay that owns each. */
+  readonly packages = new Map<string, string>();
   readonly conditions = new Map<string, ConditionDecl>();
   readonly storylets = new Map<string, Storylet>();
   readonly byRef = new Map<string, VarDecl>();
@@ -233,6 +250,8 @@ export class Content {
     for (const [k, v] of this.conditions) sub.conditions.set(k, v);
     for (const [k, v] of this.byRef) sub.byRef.set(k, v);
     for (const [k, v] of this.modRanges) sub.modRanges.set(k, v);
+    sub.allocations.push(...this.allocations);
+    for (const [k, v] of this.packages) sub.packages.set(k, v);
     sub.errors.push(...this.errors);
     sub.warnings.push(...this.warnings);
     for (const [k, v] of this.storylets) if (keep(v)) sub.storylets.set(k, v);

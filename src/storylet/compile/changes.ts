@@ -38,7 +38,8 @@ import type { GameData } from '../../meplot/gamedata.ts';
 import type { Game } from '../../meplot/plotstate.ts';
 import { ExprError, parse } from '../expr.ts';
 import type { Content } from '../model.ts';
-import { isModRef } from '../modids.ts';
+import { allocatedTo, isModRef } from '../modids.ts';
+import type { AllocationKind } from '../model.ts';
 import { overlayMainFile, overlayName } from '../overlay.ts';
 import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
@@ -186,6 +187,140 @@ export function loadChangeSet(file: string, content: Content): ChangeSet {
     emails,
     conversations,
   };
+}
+
+/** One id a change set uses, and what for (for error messages). */
+export interface UsedId {
+  readonly game: string;
+  readonly kind: AllocationKind;
+  readonly id: number;
+  readonly what: string;
+}
+
+/**
+ * Every mod-owned id the change set uses, including the derived ones: a conversation's
+ * node ids, string runs and diagnostic bools, counted from its scene. Game ids are left out.
+ */
+export function usedIds(changes: ChangeSet, content: Content): UsedId[] {
+  const out: UsedId[] = [];
+  const game = `me${changes.game.slice(2)}`;
+  const plot = (ref: string | null, what: string): void => {
+    if (ref === null || !isModRef(content, ref)) return;
+    const [g, kind, id] = ref.split('.') as [string, string, string];
+    out.push({
+      game: g,
+      kind: kind === 'cond' || kind === 'trans' ? kind : 'state',
+      id  : Number(id),
+      what,
+    });
+  };
+  const add = (kind: AllocationKind, id: number | null | undefined, what: string): void => {
+    if (id === null || id === undefined) return;
+    if (kind === 'state' || kind === 'cond' || kind === 'trans') {
+      plot(`${game}.${kind === 'state' ? 'int' : kind}.${id}`, what);
+    } else {
+      out.push({ game, kind, id, what });
+    }
+  };
+  for (const c of changes.conditions) {
+    plot(content.conditions.get(c.name)?.ref ?? null, `condition ${c.name}`);
+  }
+  for (const t of changes.transitions) plot(t.ref, `transition ${t.ref}`);
+  for (const e of changes.emails) {
+    add('tlk', e.titleId, `${e.storylet}'s title`);
+    add('tlk', e.bodyId, `${e.storylet}'s body`);
+    add('cond', e.sendId, `${e.storylet}'s send conditional`);
+    add('state', e.stateId, `${e.storylet}'s mail state`);
+  }
+  for (const c of changes.conversations) {
+    const sp = c.spec;
+    const w = c.storylet;
+    add('res_ref', sp.resRefId, `${w}'s res ref`);
+    add('cond', sp.conditional, `${w}'s start conditional`);
+    add('state', sp.played, `${w}'s played bool`);
+    if (sp.diagnostics !== null) {
+      add('state', sp.diagnostics.out, `${w}'s diagnostics`);
+      add('state', sp.diagnostics.failed, `${w}'s diagnostics`);
+      add('state', sp.diagnostics.preloadDone, `${w}'s diagnostics`);
+    }
+    for (const e of sp.entries) {
+      add('node_ids', e.id, `${w}'s entry ${e.id}`);
+      add('tlk', e.text, `${w}'s entry ${e.id} text`);
+      add('state', e.sets, `${w}'s entry ${e.id} bool`);
+      for (const r of e.replies) add('tlk', r.paraphrase, `${w}'s paraphrase`);
+    }
+    for (const r of sp.replies) {
+      add('node_ids', r.id, `${w}'s reply ${r.id}`);
+      add('tlk', r.text, `${w}'s reply ${r.id} text`);
+      add('state', r.sets, `${w}'s reply ${r.id} bool`);
+      add('trans', r.transition, `${w}'s reply ${r.id} transition`);
+    }
+    for (const s of c.strings) add('tlk', s.id, `${w}'s string`);
+    add('tlk', c.silent, `${w}'s silent paraphrase`);
+    for (const t of c.transitions) {
+      add('trans', t.id, `${w}'s new transition`);
+      for (const el of t.elements) {
+        if (['bool', 'int', 'float'].includes(el.type) && typeof el['id'] === 'number') {
+          add('state', el['id'], `${w}'s transition ${t.id} write`);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Ids the change set uses that the ledger (`allocations:` in the content) doesn't give it,
+ * and packages it builds that the ledger doesn't reserve for it. Includes the mod-owned
+ * variables and conditions its own `content:` declares.
+ */
+export function allocationErrors(changes: ChangeSet, content: Content): string[] {
+  const out: string[] = [];
+  const name = changes.name;
+  const ours = (source: string): boolean =>
+    source === `${name}: content` || source.startsWith(`${name}/`);
+  const used = usedIds(changes, content);
+  for (const v of content.vars.values()) {
+    if (ours(v.source) && isModRef(content, v.ref)) {
+      const [g, kind, id] = v.ref.split('.') as [string, string, string];
+      used.push({
+        game: g,
+        kind: kind === 'cond' || kind === 'trans' ? kind : 'state',
+        id  : Number(id),
+        what: `var ${v.name}`,
+      });
+    }
+  }
+  for (const c of content.conditions.values()) {
+    if (ours(c.source) && c.ref !== null && isModRef(content, c.ref)) {
+      used.push({
+        game: c.ref.split('.')[0]!,
+        kind: 'cond',
+        id  : Number(c.ref.split('.')[2]),
+        what: `condition ${c.name}`,
+      });
+    }
+  }
+  const seen = new Set<string>();
+  for (const u of used) {
+    const key = `${u.game}.${u.kind}.${u.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!allocatedTo(content, name, u.game, u.kind, u.id)) {
+      out.push(
+        `${name}: ${u.what} uses ${u.game} ${u.kind} ${u.id}, which the ledger doesn't give ${name}`,
+      );
+    }
+  }
+  for (const c of changes.conversations) {
+    const owner = content.packages.get(c.spec.package);
+    if (owner !== name) {
+      out.push(
+        `${name}: package ${c.spec.package} ${owner === undefined ? "isn't reserved in the ledger" : `is ${owner}'s`}`,
+      );
+    }
+  }
+  return out;
 }
 
 /** `emails:`: each storylet's email, from its scene, requires and effects. */
