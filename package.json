@@ -15,7 +15,7 @@
     "lint": "lintrix --engine native src tests",
     "format": "prettier --write . && prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm storylet validate"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm storylet validate && pnpm storylet validate --overlays"
   },
   "dependencies": {
     "commander": "^15.1.0",

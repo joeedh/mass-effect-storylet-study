@@ -45,7 +45,7 @@ import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
-import { BASE_MAP, parseTransitionChanges } from './transitions.ts';
+import { BASE_MAP, compileTransitions, parseTransitionChanges } from './transitions.ts';
 import type { CompiledTransition, TransitionChange } from './transitions.ts';
 import { parseGameText } from './lifted.ts';
 import { CompileError, catalogIdMap, fromExpr } from './tree.ts';
@@ -321,6 +321,92 @@ export function allocationErrors(changes: ChangeSet, content: Content): string[]
     }
   }
   return out;
+}
+
+/** What `storylet validate --overlay` adds to the merged content's own report. */
+export interface OverlayReport {
+  readonly errors: string[];
+  readonly info: string[];
+}
+
+/**
+ * The change-set checks for an overlay, on the merged content: its keys load, the ledger
+ * gives it every id it uses, and each changed transition agrees with the effects bound to
+ * it (which needs the game's export; skipped without one).
+ */
+export function overlayChecks(
+  file: string,
+  content: Content,
+  canonical: (ref: string) => string,
+  dataFor: (game: Game) => GameData | null,
+): OverlayReport {
+  const rep: OverlayReport = { errors: [], info: [] };
+  const raw: unknown = parseYaml(fs.readFileSync(overlayMainFile(file), 'utf8'));
+  const keys = raw !== null && typeof raw === 'object' ? Object.keys(raw) : [];
+  if (keys.every((k) => k === 'content')) {
+    rep.info.push('content only: nothing to compile');
+    return rep;
+  }
+  let changes: ChangeSet;
+  try {
+    changes = loadChangeSet(file, content);
+  } catch (e) {
+    if (!(e instanceof CompileError)) throw e;
+    rep.errors.push(e.message);
+    return rep;
+  }
+  rep.errors.push(...allocationErrors(changes, content));
+  if (changes.transitions.length > 0) {
+    const data = dataFor(changes.game);
+    if (data === null) {
+      rep.info.push(`transitions against effects: skipped, no ${changes.game} game export`);
+    } else {
+      try {
+        const compiled = compileTransitions(
+          changes.transitions,
+          changes.game,
+          changes.force,
+          content,
+          canonical,
+          data,
+        );
+        const prefix = `me${changes.game.slice(2)}`;
+        const modelled = new Set([...content.byRef.keys()].map(canonical));
+        for (const t of compiled) {
+          // The writes the change set changes or adds, to variables the content models: each
+          // bound node must make them too, or the simulation can't see them. A write to a
+          // variable no content binds can't change anything the simulation reads.
+          const change = changes.transitions.find((c) => c.ref === t.ref)!;
+          const changed = new Set<string>();
+          for (const e of change.effects) {
+            const ref = canonical(`${prefix}.${e.type}.${e.id}`);
+            if (modelled.has(ref)) changed.add(ref);
+            else {
+              rep.info.push(
+                `${t.ref} writes ${ref}, which no content variable binds: not simulated`,
+              );
+            }
+          }
+          for (const r of t.after) {
+            for (const b of r.bindings) {
+              for (const el of b.elements ?? []) {
+                const mine = el.write.ref !== null && changed.has(el.write.ref);
+                if (el.verdict === 'different' || (mine && el.verdict !== 'same')) {
+                  rep.errors.push(
+                    `${changes.name}: ${t.ref} as changed writes ${el.write.ref ?? '?'} (${el.verdict}) in ${b.node}, which is bound to it; make that node's effects match in content:`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        if (!(e instanceof CompileError)) throw e;
+        rep.errors.push(e.message);
+      }
+    }
+  }
+  return rep;
 }
 
 /** `emails:`: each storylet's email, from its scene, requires and effects. */

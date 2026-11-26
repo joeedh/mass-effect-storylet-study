@@ -26,6 +26,7 @@ import {
   BUILD,
   CONTENT,
   GAMEDATA,
+  ROOT,
   collect,
   int,
   program,
@@ -44,6 +45,7 @@ import { buildAtlas } from './atlas.ts';
 import { catalogHolds, prefixHolds } from './compile/analyze.ts';
 import {
   allocationErrors,
+  overlayChecks,
   catalogPlotIds,
   compileChangeSet,
   loadChangeSet,
@@ -69,7 +71,13 @@ import type { Policy, State } from './engine.ts';
 import { parse } from './expr.ts';
 import * as graph from './graph.ts';
 import { loadContent } from './loader.ts';
-import { baseHashes, loadContentWithOverlay, OverlayError } from './overlay.ts';
+import {
+  baseHashes,
+  hasContentBlock,
+  listOverlays,
+  loadContentWithOverlay,
+  OverlayError,
+} from './overlay.ts';
 import type { Content } from './model.ts';
 import { coverageMarkdown, questCoverage } from './porting.ts';
 import { careerPatch } from './plotpatch.ts';
@@ -222,12 +230,72 @@ function build(): Command {
       collect,
       [],
     )
+    .option('--overlay <path>', 'validate the content with this overlay (a change set) on top')
+    .option('--overlays', 'validate the content with each overlay in changes/ on top, in turn')
     .action(
       async (
-        o: { catalog: boolean; runs: number; verbose?: true; compile: string[] },
+        o: {
+          catalog: boolean;
+          runs: number;
+          verbose?: true;
+          compile: string[];
+          overlay?: string;
+          overlays?: true;
+        },
         cmd: Command,
       ) => {
-        const content = loadContent(cmd.optsWithGlobals<{ content: string }>().content);
+        const root = cmd.optsWithGlobals<{ content: string }>().content;
+        if (o.overlay !== undefined || o.overlays === true) {
+          const targets =
+            o.overlay !== undefined
+              ? [userPath(o.overlay)]
+              : listOverlays(path.join(ROOT, 'changes'));
+          let failed = 0;
+          for (const t of targets) {
+            console.log(`== ${path.relative(ROOT, t)}`);
+            let content: Content;
+            try {
+              content = loadContentWithOverlay(root, t);
+            } catch (e) {
+              if (!(e instanceof OverlayError)) throw e;
+              console.log('ERROR   ' + e.message);
+              failed++;
+              continue;
+            }
+            const catalog = o.catalog ? await catalogFor(false, content) : null;
+            // Without a content: block the merged content is the base: no need to simulate it again.
+            const rep = validate(content, {
+              catalog,
+              runs   : hasContentBlock(t) ? o.runs : 0,
+              compile: o.compile,
+            });
+            const extra =
+              catalog === null
+                ? { errors: [], info: ['change-set checks: skipped with --no-catalog'] }
+                : overlayChecks(
+                    t,
+                    content,
+                    (r) => catalogPlotIds(catalog).canonical(r),
+                    (g) => (haveGameData(GAMEDATA, g) ? loadGameData(GAMEDATA, g) : null),
+                  );
+            const errors = [...rep.errors, ...extra.errors];
+            for (const e of errors) console.log('ERROR   ' + e);
+            for (const w of rep.warnings) console.log('warning ' + w);
+            for (const i of [...rep.info, ...extra.info]) {
+              if (o.verbose || i.startsWith('simulated') || extra.info.includes(i)) {
+                console.log('info    ' + i);
+              }
+            }
+            console.log(
+              `${content.storylets.size} storylets, ${content.vars.size} vars: ${errors.length} errors, ${rep.warnings.length} warnings`,
+            );
+            if (errors.length) failed++;
+          }
+          console.log(`${targets.length} overlays: ${failed} with errors`);
+          process.exitCode = failed === 0 ? 0 : 1;
+          return;
+        }
+        const content = loadContent(root);
         const rep = validate(content, {
           catalog: o.catalog ? await catalogFor(false, content) : null,
           runs   : o.runs,

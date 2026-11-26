@@ -433,3 +433,21 @@ function editList(
   }
   out[key] = items;
 }
+
+/** The overlays in a directory: its `.yaml` files, and its directories with an `overlay.yaml`. */
+export function listOverlays(dir: string): string[] {
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) =>
+      e.isDirectory()
+        ? fs.existsSync(path.join(dir, e.name, OVERLAY_FILE))
+        : e.isFile() && e.name.endsWith('.yaml'),
+    )
+    .map((e) => path.join(dir, e.name))
+    .sort();
+}
+
+/** Whether the overlay changes the content: a `content:` block, or a directory's own files. */
+export function hasContentBlock(p: string): boolean {
+  return overlayDocs(p).length > 0;
+}

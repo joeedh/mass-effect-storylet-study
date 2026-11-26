@@ -28,6 +28,7 @@ pnpm lint                       # needs a native lintrix on PATH (see below)
 pnpm format:check               # `pnpm format` fixes it
 pnpm test
 pnpm storylet validate          # must report 0 errors
+pnpm storylet validate --overlays  # each change set on top of the content: 0 with errors
 ```
 
 `tests/digest.test.ts` pins the engine's seeded output on the shipped content. A content
