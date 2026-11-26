@@ -7,6 +7,8 @@
  *
  * - Speaker indices are the games': -2 the player, -1 the conversation's owner, 0 and up
  *   the graph's `speakers` list.
+ * - `starts` indexes the entries the conversation may start on, in the order the game tries
+ *   them, as it tries every list of nodes: the first whose check passes plays.
  * - An entry's `replies` index the graph's `replies`; a reply's `entries` index its
  *   `entries`, in the order the game tries them (the first whose check passes plays).
  * - A node's `check` is the one the game makes before it plays: a bool, with the value it
@@ -102,6 +104,8 @@ export interface ConversationGraph {
     readonly preloadDone: number;
   } | null;
   readonly speakers: readonly GraphSpeaker[];
+  /** Indices into `entries`. */
+  readonly starts: readonly number[];
   readonly entries: readonly GraphEntry[];
   readonly replies: readonly GraphReply[];
 }
@@ -161,6 +165,7 @@ export interface ConversationSpec {
 export function specMisfit(g: ConversationGraph): string | null {
   if (g.game !== 'le3') return `it is for ${g.game}`;
   if (g.speakers.length) return 'it has speakers other than the owner and Shepard';
+  if (g.starts.length !== 1 || g.starts[0] !== 0) return 'it starts other than on its first entry';
   for (const e of g.entries) {
     if (e.speaker !== OWNER || e.listener !== PLAYER) {
       return `entry ${e.id} isn't the owner's, to Shepard`;
@@ -355,6 +360,7 @@ const GRAPH_KEYS = [
   'played',
   'diagnostics',
   'speakers',
+  'starts',
   'entries',
   'replies',
 ] as const;
@@ -475,6 +481,7 @@ function readGraph(r: Reader, v: unknown, at: string): ConversationGraph {
     played     : r.int(o['played'], `${at}.played`),
     diagnostics,
     speakers,
+    starts: r.list(o['starts'], `${at}.starts`).map((x, j) => r.int(x, `${at}.starts[${j}]`)),
     entries,
     replies,
   };
@@ -514,6 +521,10 @@ export function graphProblems(g: ConversationGraph): string[] {
   for (const n of [...g.entries, ...g.replies]) {
     if (ids.has(n.id)) out.push(`node id ${n.id} is used twice`);
     ids.add(n.id);
+  }
+  if (g.starts.length === 0) out.push('no starting entry');
+  for (const i of g.starts) {
+    if (i < 0 || i >= g.entries.length) out.push(`starts: no entry ${i}`);
   }
   for (const e of g.entries) {
     if (!speaker(e.speaker)) out.push(`entry ${e.id}: no speaker ${e.speaker}`);

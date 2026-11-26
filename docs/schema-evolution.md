@@ -272,6 +272,13 @@ place of an `email:`.
       is a name of its own, not a choice, so it has no effects. It goes on the wheel's
       investigate slot, and its lines come back to the wheel, so every way through takes
       exactly one choice. A wheel shows at most 5, as vanilla's do.
+    - A line may have `if:`, and `one_of:` lists variants (all Shepard's, or all spoken),
+      of which the first whose `if:` holds plays; only the last may have none. An
+      investigate reply may have `if:`, and a choice's `requires` is its reply's check.
+      Each check is one bool (either polarity) or a condition bound to a conditional,
+      since that is all the game checks on a node; the engine ignores line checks.
+    - A conversation's storylet needs a choice with no `requires`: the game plays the
+      conversation whenever its conditional holds.
 
 Modelling the conversation's condition (9001) needed two variables the content didn't
 have, both now bound and their writers modelled:

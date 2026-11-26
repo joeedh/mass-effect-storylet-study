@@ -118,13 +118,31 @@ export const WHEEL_CATEGORIES: readonly WheelCategory[] = [
   'hostile',
 ];
 
-/** One line before the wheel (Shepard's show no wheel). */
+/** One line outside the wheel (Shepard's show no wheel). */
 export interface ConversationLine {
   /** `owner`, `shepard`, or a name from the scene's `speakers`. */
   readonly speaker: string;
   readonly text: string;
   /** Whom it is spoken to: `owner` or a speaker's name; null for Shepard. */
   readonly to: string | null;
+  /** The line plays only if this holds (`if:`); null for always. The engine ignores it. */
+  readonly if: Node | null;
+}
+
+/**
+ * `one_of:` lines, all Shepard's or all spoken: the first whose `if:` holds plays, as the
+ * game tries a list of nodes, and none if none does. Only the last may have no `if:`.
+ */
+export interface ConversationVariants {
+  readonly oneOf: readonly ConversationLine[];
+}
+
+/** One step of a scene's lines: a line, or variants. */
+export type ConversationStep = ConversationLine | ConversationVariants;
+
+/** A step's lines: the line itself, or its variants in order. */
+export function variantsOf(step: ConversationStep): readonly ConversationLine[] {
+  return 'oneOf' in step ? step.oneOf : [step];
 }
 
 /**
@@ -171,10 +189,15 @@ export interface ConversationReply {
   readonly investigate: boolean;
   /** The wheel slot; null for an investigate reply. */
   readonly wheel: WheelCategory | null;
+  /**
+   * An investigate reply shows only if this holds; null for always. A choice's reply is
+   * checked by the choice's `requires` instead.
+   */
+  readonly if: Node | null;
   readonly paraphrase: string;
   readonly line: string;
   /** The lines after Shepard's, in any order (`answer:` is one line by the owner). */
-  readonly then: readonly ConversationLine[];
+  readonly then: readonly ConversationStep[];
 }
 
 /**
@@ -184,7 +207,7 @@ export interface ConversationReply {
 export interface ConversationScene {
   readonly with: string;
   readonly speakers: readonly ConversationSpeaker[];
-  readonly lines: readonly ConversationLine[];
+  readonly lines: readonly ConversationStep[];
   readonly replies: readonly ConversationReply[];
 }
 

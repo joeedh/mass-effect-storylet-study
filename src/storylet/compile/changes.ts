@@ -181,8 +181,8 @@ export function loadChangeSetParts(file: string, content: Content): ChangeSet[] 
       : loadConversations(obj.conversations, where, content, overlayName(file));
   for (const c of conversations) {
     games.add('le3');
-    if (!conditions.some((x) => x.name === c.condition)) {
-      conditions.push({ name: c.condition, code: null });
+    for (const name of [c.condition, ...c.checked]) {
+      if (!conditions.some((x) => x.name === name)) conditions.push({ name, code: null });
     }
   }
   const tlkIds = [

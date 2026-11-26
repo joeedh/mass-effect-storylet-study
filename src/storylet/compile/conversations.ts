@@ -54,19 +54,22 @@
  *   again, as vanilla's do. A line lasts its InterpData, which is set from its length.
  */
 import type { TransitionElement } from '../../meplot/gamedata.ts';
-import { IN_PARTY_PATH } from '../model.ts';
+import type { Node } from '../expr.ts';
+import { IN_PARTY_PATH, variantsOf } from '../model.ts';
 import type {
   Content,
-  ConversationLine,
   ConversationScene,
   ConversationSpeaker,
+  ConversationStep,
   IdRange,
 } from '../model.ts';
 import { allocatedRanges, isModRef, takeIds } from '../modids.ts';
+import { sceneCheck } from '../scenecheck.ts';
 import { OWNER, PLAYER, specMisfit, specOf } from './convgraph.ts';
 import type {
   ConversationGraph,
   ConversationSpec,
+  GraphCheck,
   GraphEntry,
   GraphLink,
   GraphReply,
@@ -102,6 +105,8 @@ export interface ConversationChange {
   readonly storylet: string;
   /** The content condition whose conditional starts it. */
   readonly condition: string;
+  /** Content conditions its nodes check that are bound to the mod's own conditionals. */
+  readonly checked: readonly string[];
   readonly strings: readonly { readonly id: number; readonly text: string }[];
   /** The paraphrase of Shepard's opening lines: an id no TLK may hold. */
   readonly silent: number | null;
@@ -388,10 +393,12 @@ export function loadConversations(
       at,
     );
     const texts = sceneTexts(scene);
-    const hasSilent = needsSilent(scene);
-    const ids = takeRun(stringRun, texts.length + (hasSilent ? 1 : 0), 'string ids', at);
-    const silent = hasSilent ? ids[texts.length]! : null;
+    const ids = takeRun(stringRun, texts.length, 'string ids', at);
     const strings = texts.map((text, i) => ({ id: ids[i]!, text }));
+    // The paraphrase with no string comes after the text, taken once a link needs it.
+    const silent: { id: number | null } = { id: null };
+    const silentId = (): number =>
+      (silent.id ??= takeRun(stringRun, texts.length + 1, 'string ids', at)[texts.length]!);
     const host = hostOf(spec['host'], at);
     const voice = scene.speakers.find((sp) => sp.binding === 'voice');
     if (voice !== undefined) {
@@ -399,7 +406,26 @@ export function loadConversations(
         `${at}: speaker ${voice.name} is a voice, whose actor the editor's writer will add; until it can, use existing: with a tag in the host's levels`,
       );
     }
-    const lowered = lowerScene(scene, strings, silent, sets, transitionIds, {
+    // Each check is one bool or one conditional; a mod's conditional compiles with the rest.
+    const checked = new Set<string>();
+    const checkOf = (n: Node | null, what: string): GraphCheck | null => {
+      if (n === null) return null;
+      const c = sceneCheck(content, st.game, n);
+      if (typeof c === 'string') throw new CompileError(`${at}: ${what} ${c}`);
+      if ('bool' in c) return { bool: c.bool, value: c.value };
+      if (isModRef(content, content.conditions.get(c.condition)!.ref!)) checked.add(c.condition);
+      return { conditional: c.conditional };
+    };
+    const choiceChecks = new Map(
+      st.choices.map((c) => [
+        c.id,
+        c.requires.op === 'lit' && c.requires.value === true
+          ? null
+          : checkOf(c.requires, `choice ${c.id}'s requires, its reply's check:`),
+      ]),
+    );
+    const choices = { sets, transitions: transitionIds, checks: choiceChecks };
+    const lowered = lowerScene(scene, strings, silentId, choices, checkOf, {
       host,
       speakers: scene.speakers.map((sp) => speakerOf(content, sp)),
       pkg,
@@ -429,8 +455,9 @@ export function loadConversations(
     return {
       storylet : sid,
       condition: cond.name,
+      checked  : [...checked],
       strings,
-      silent,
+      silent: silent.id,
       transitions,
       graph,
       spec: specMisfit(graph) === null ? specOf(graph) : null,
@@ -513,25 +540,16 @@ export function numberNodes(g: ConversationGraph, run: IdRun, at: string): Conve
 }
 
 /**
- * The scene's text, in TLK order: the lines, then each reply's paraphrase, line and the
- * lines it leads on to.
+ * The scene's text, in TLK order: the lines (each variant in turn), then each reply's
+ * paraphrase, line and the lines it leads on to.
  */
 function sceneTexts(scene: ConversationScene): string[] {
+  const texts = (steps: readonly ConversationStep[]): string[] =>
+    steps.flatMap((st) => variantsOf(st).map((l) => l.text));
   return [
-    ...scene.lines.map((l) => l.text),
-    ...scene.replies.flatMap((r) => [r.paraphrase, r.line, ...r.then.map((l) => l.text)]),
+    ...texts(scene.lines),
+    ...scene.replies.flatMap((r) => [r.paraphrase, r.line, ...texts(r.then)]),
   ];
-}
-
-/**
- * Whether the scene needs a paraphrase id with no string: for each link that isn't on the
- * wheel, which is every Shepard line outside it and every pass-through between two spoken
- * lines. A reply's first line follows Shepard's, as a line after a Shepard line does.
- */
-function needsSilent(scene: ConversationScene): boolean {
-  return [scene.lines, ...scene.replies.map((r) => r.then)].some((lines) =>
-    lines.some((l, i) => l.speaker === 'shepard' || (i > 0 && lines[i - 1]!.speaker !== 'shepard')),
-  );
 }
 
 /**
@@ -571,19 +589,42 @@ function speakerOf(content: Content, sp: ConversationSpeaker): GraphSpeaker {
 }
 
 /**
- * Lower a scene to the game's nodes. A spoken line is an entry. Shepard's is a reply, its
- * entry's only one, with the paraphrase that has no string, so no wheel shows. Where Shepard
- * speaks first or twice in a row, a silent entry carries the reply; between two spoken
- * lines, an auto-continue reply passes through. The last entry carries the wheel. Each
- * wheel reply leads on to its lines, lowered the same way: a choice's end the conversation,
- * and an investigate reply's come back to the wheel.
+ * Where the lines so far go on from: what the next step follows.
+ * - `entries`: entries that end there; the next node is their reply, or a pass-through to it.
+ * - `replies`, and the starting list with `start`: lists the game tries in order, the first
+ *   node whose check passes playing. The next entry joins them, after any already there,
+ *   so it plays when they all fail (a step that may play nothing leaves them open).
+ */
+interface Exits {
+  readonly entries: readonly number[];
+  readonly replies: readonly number[];
+  readonly start: boolean;
+}
+
+/** How a scene's choices lower: the bool each sets, the transition each runs, its check. */
+interface ChoiceNodes {
+  readonly sets: ReadonlyMap<string, number>;
+  readonly transitions: ReadonlyMap<string, number>;
+  readonly checks: ReadonlyMap<string, GraphCheck | null>;
+}
+
+/**
+ * Lower a scene to the game's nodes. A spoken line is an entry. Shepard's is a reply, with the
+ * paraphrase that has no string (`silent`), so no wheel shows. Where Shepard's line has no
+ * entry to hang on, a silent entry carries it; between two spoken lines, an auto-continue
+ * reply passes through. A line with `if:` is a node with a check, and variants are sibling
+ * nodes, which the game tries in order, as vanilla's are. When all may fail, what comes next
+ * follows them as a fallback: the next entry joins the list, or after Shepard lines an
+ * auto-continue sibling passes on. The last nodes carry the wheel. Each wheel reply leads on
+ * to its lines, lowered the same way: a choice's end the conversation, and an investigate
+ * reply's come back to the wheel.
  */
 function lowerScene(
   scene: ConversationScene,
   strings: readonly { id: number; text: string }[],
-  silent: number | null,
-  sets: ReadonlyMap<string, number>,
-  transitions: ReadonlyMap<string, number>,
+  silent: () => number,
+  choices: ChoiceNodes,
+  checkOf: (n: Node | null, what: string) => GraphCheck | null,
   o: {
     host: ConversationHost;
     pkg: string;
@@ -594,107 +635,135 @@ function lowerScene(
     diagnostics: ConversationSpec['diagnostics'];
   },
 ): ConversationGraph {
-  const str = (i: number): { id: number; text: string } => strings[i]!;
+  let at = 0;
+  const nextString = (): { id: number; text: string } => strings[at++]!;
   const index = (name: string): number =>
     name === 'owner' ? OWNER : scene.speakers.findIndex((sp) => sp.name === name);
 
   // Ids are placeholders (each node's index); `numberNodes` gives the real ones.
   const entries: (Omit<GraphEntry, 'replies'> & { replies: GraphLink[] })[] = [];
   const replies: (Omit<GraphReply, 'entries'> & { entries: number[] })[] = [];
-  const entry = (
+  const starts: number[] = [];
+  const newEntry = (
     speaker: number,
     listener: number,
     text: { id: number; text: string } | null,
+    check: GraphCheck | null,
   ): number => {
     entries.push({
       id: entries.length,
       speaker,
       listener,
-      text      : text?.id ?? null,
-      seconds   : text === null ? 0 : lineSeconds(text.text),
-      skippable : false,
-      check     : null,
+      text     : text?.id ?? null,
+      seconds  : text === null ? 0 : lineSeconds(text.text),
+      skippable: false,
+      check,
       sets      : null,
       transition: null,
       replies   : [],
     });
     return entries.length - 1;
   };
-  const reply = (
-    from: number,
+  const newReply = (
     type: GraphReply['type'],
     text: { id: number; text: string } | null,
-    link: { paraphrase: number; category: string },
+    check: GraphCheck | null,
   ): number => {
     replies.push({
       id: replies.length,
       type,
-      text      : text?.id ?? null,
-      seconds   : text === null ? 0 : lineSeconds(text.text),
-      check     : null,
+      text   : text?.id ?? null,
+      seconds: text === null ? 0 : lineSeconds(text.text),
+      check,
       sets      : null,
       transition: null,
       entries   : [],
     });
-    entries[from]!.replies.push({ reply: replies.length - 1, ...link });
     return replies.length - 1;
   };
-  const noWheel = { paraphrase: silent ?? 0, category: CATEGORY.neutral };
-
-  // The node a line follows, if any.
-  type At = { entry: number } | { reply: number } | null;
-  const silentAfter = (at: At): number => {
-    const e = entry(OWNER, PLAYER, null);
-    if (at !== null && 'reply' in at) replies[at.reply]!.entries.push(e);
-    return e;
+  const noWheel = (reply: number): GraphLink => ({
+    reply,
+    paraphrase: silent(),
+    category  : CATEGORY.neutral,
+  });
+  // The next entries join every list left open.
+  const join = (x: Exits, es: readonly number[]): void => {
+    for (const r of x.replies) replies[r]!.entries.push(...es);
+    if (x.start) starts.push(...es);
   };
-  // `lines`, whose text runs from string `s`, after `start`; returns the last node.
-  const follow = (lines: readonly ConversationLine[], s: number, start: At): At => {
-    let last = start;
-    for (const [i, l] of lines.entries()) {
-      if (l.speaker === 'shepard') {
-        const from = last !== null && 'entry' in last ? last.entry : silentAfter(last);
-        last = { reply: reply(from, 'REPLY_STANDARD', str(s + i), noWheel) };
-        continue;
-      }
-      const e = entry(index(l.speaker), l.to === null ? PLAYER : index(l.to), str(s + i));
-      if (last !== null && 'entry' in last) {
-        replies[reply(last.entry, 'REPLY_AUTOCONTINUE', null, noWheel)]!.entries.push(e);
-      } else if (last !== null) {
-        replies[last.reply]!.entries.push(e);
-      }
-      last = { entry: e };
+  // Entries a reply can hang on: those that end here, and one silent entry for the lists.
+  const hangers = (x: Exits): number[] => {
+    const hs = [...x.entries];
+    if (x.replies.length > 0 || x.start) {
+      const e = newEntry(OWNER, PLAYER, null, null);
+      join(x, [e]);
+      hs.push(e);
     }
-    return last;
+    return hs;
   };
-  const opening = follow(scene.lines, 0, null);
-  const wheel = opening !== null && 'entry' in opening ? opening.entry : silentAfter(opening);
+  const step = (x: Exits, st: ConversationStep, what: string): Exits => {
+    const vs = variantsOf(st).map((l, j) => ({
+      l,
+      text : nextString(),
+      check: checkOf(l.if, 'oneOf' in st ? `${what} variant ${j + 1}'s if:` : `${what}'s if:`),
+    }));
+    const always = vs.at(-1)!.check === null;
+    if (vs[0]!.l.speaker === 'shepard') {
+      const hs = hangers(x);
+      const rs = vs.map((v) => newReply('REPLY_STANDARD', v.text, v.check));
+      if (!always) rs.push(newReply('REPLY_AUTOCONTINUE', null, null));
+      for (const h of hs) entries[h]!.replies.push(...rs.map((r) => noWheel(r)));
+      return { entries: [], replies: rs, start: false };
+    }
+    const es = vs.map((v) =>
+      newEntry(index(v.l.speaker), v.l.to === null ? PLAYER : index(v.l.to), v.text, v.check),
+    );
+    const open = [...x.replies];
+    if (x.entries.length > 0) {
+      const a = newReply('REPLY_AUTOCONTINUE', null, null);
+      for (const e of x.entries) entries[e]!.replies.push(noWheel(a));
+      open.push(a);
+    }
+    join({ entries: [], replies: open, start: x.start }, es);
+    return { entries: es, replies: always ? [] : open, start: !always && x.start };
+  };
+  const steps = (ss: readonly ConversationStep[], x: Exits, what: string): Exits =>
+    ss.reduce((acc, st, i) => step(acc, st, `${what} ${i + 1}`), x);
 
-  // The wheel, and each reply's lines. A choice's end the conversation. An investigate
-  // reply's last entry carries the wheel's links again, as vanilla's do (rather than
-  // linking back to the wheel's entry, which would play its line again); after a Shepard
-  // line, a silent entry carries them.
-  let s = scene.lines.length;
-  const returns: number[] = [];
+  const opening = steps(scene.lines, { entries: [], replies: [], start: true }, 'line');
+
+  // The wheel, on every node the opening may end on, and each reply's lines. A choice's end
+  // the conversation. An investigate reply's last nodes carry the wheel's links again, as
+  // vanilla's do (rather than linking back to the wheel's entry, which would play its line
+  // again).
+  const carriers = hangers(opening);
+  const wheel: GraphLink[] = [];
   for (const r of scene.replies) {
-    const paraphrase = str(s);
-    const k = reply(wheel, 'REPLY_STANDARD', str(s + 1), {
-      paraphrase: paraphrase.id,
-      category  : r.wheel === null ? INVESTIGATE : CATEGORY[r.wheel],
-    });
-    s += 2;
+    const paraphrase = nextString();
+    const check = r.investigate
+      ? checkOf(r.if, `reply ${r.key}'s if:`)
+      : (choices.checks.get(r.key) ?? null);
+    const k = newReply('REPLY_STANDARD', nextString(), check);
     if (!r.investigate) {
       replies[k] = {
         ...replies[k]!,
-        sets      : sets.get(r.key) ?? null,
-        transition: transitions.get(r.key) ?? null,
+        sets      : choices.sets.get(r.key) ?? null,
+        transition: choices.transitions.get(r.key) ?? null,
       };
     }
-    const end = follow(r.then, s, { reply: k });
-    s += r.then.length;
-    if (r.investigate) returns.push(end !== null && 'entry' in end ? end.entry : silentAfter(end));
+    wheel.push({
+      reply     : k,
+      paraphrase: paraphrase.id,
+      category  : r.wheel === null ? INVESTIGATE : CATEGORY[r.wheel],
+    });
+    const end = steps(
+      r.then,
+      { entries: [], replies: [k], start: false },
+      `reply ${r.key}: then: line`,
+    );
+    if (r.investigate) carriers.push(...hangers(end));
   }
-  for (const e of returns) entries[e]!.replies.push(...entries[wheel]!.replies);
+  for (const c of carriers) entries[c]!.replies.push(...wheel);
 
   return {
     game       : 'le3',
@@ -716,6 +785,7 @@ function lowerScene(
     played     : o.played,
     diagnostics: o.diagnostics,
     speakers   : o.speakers,
+    starts,
     entries,
     replies,
   };

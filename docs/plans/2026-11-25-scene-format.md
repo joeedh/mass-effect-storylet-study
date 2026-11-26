@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 to 4 are done; step 5 is next. This is step 5 of
+Status: in progress. Steps 1 to 5 are done; step 6 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -109,16 +109,18 @@ order of work in `2026-11-10-in-game-storylets.md`.
 - **Conditions are on nodes.**
     - A choice's `requires` becomes its reply node's check. A node reached from several
       places has one check.
-    - A line may have `if:`. A false check skips the line. `one_of:` lists variants. A
-      variant set must end with an unconditional one, or have checks the validator can
-      show are exclusive.
-    - The validator rejects a skip that would leave an entry with no reply, strand the
-      wheel, or end the conversation early.
+    - A line may have `if:`. A false check skips the line. `one_of:` lists variants, of
+      which the first that passes plays, or none (changed in step 5: no final
+      unconditional variant is needed; only a variant after an unconditional one is
+      refused).
+    - A skip never leaves an entry with no reply, strands the wheel, or ends the
+      conversation early: the lowering gives every step that may play nothing a fallback
+      (changed in step 5, from a validator rule).
     - Checks read bound variables only (not `story.*`), and the engine doesn't evaluate
       them. Lines carry no effects, so this can't change what the simulation sees.
-    - A check on one bool, either polarity, lowers to a bool check. Anything else compiles
-      to a mod-owned conditional from the overlay's ledger range. Bool checks are
-      preferred, since each overlay has few conditional ids.
+    - A check on one bool, either polarity, lowers to a bool check. A condition bound to a
+      conditional lowers to that conditional (changed in step 5: no conditional is
+      allocated for an unnamed expression; see its status).
 - **Bools only on nodes that play.** A choice's bool, a transition, or a diagnostic can't
   go on a silent entry or an auto-continue reply. Diagnostics are part of the graph, one
   per playing node that sets nothing.
@@ -288,7 +290,9 @@ digest must not change at any step.
       standard reply with no entry);
     - an investigate reply: the investigate wheel and its Return, and an answer entry that
       carries the wheel's links. One with owner and Shepard lines only fits the version 1
-      spec, so the interim builder can test it now.
+      spec, so the interim builder can test it now;
+    - a skipped Shepard line's auto-continue sibling, a starting list of several entries,
+      and a wheel on several entries.
 - **Two dependencies on the editor** (`voice`, the female TLK section). The indoctrination
   scenes need both. If the writer can't provide them, the fallbacks are a vanilla voice
   tag through `existing:`, or the owner bound to the player as some vanilla briefings do,
@@ -304,9 +308,10 @@ digest must not change at any step.
       game's lookup by tag finds an actor spawned at run time.
 - **A speaker that resolves to nothing** may stop the conversation. `existing:` tags are
   checked only when an export is present.
-- **Order rules not yet measured.** Which of several passing no-paraphrase replies plays,
-  and the unexplained start entries in the graph compile plan's step 3. The validator's
-  "final variant unconditional" rule avoids depending on either.
+- **Order rules,** measured in step 5 from how vanilla uses them: every list of nodes the
+  game picks one from has its checked nodes first and one unchecked last. That only works
+  if the first that passes plays, which the lowering relies on. The graph compile plan's
+  unexplained start entries are still open.
 - **Id budget.** The me3 TLK range is 100 ids and both conversations used all of theirs.
   Long conversations need larger allocations, sized before they are written.
 - **Localisation** is deferred. A mod written now ships English text in every language.
@@ -454,3 +459,41 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
       and refused elsewhere, as written; it records no more than `investigate:` does.
     - All ten change sets compile byte-identical mod sources. 392 tests pass (9 new in
       `tests/conversation-replies.test.ts`).
+- 2026-11-26: **step 5 is done.**
+    - Lines take `if:`, and `one_of:` lists variants; investigate replies take `if:`; a
+      choice's `requires` is its reply's check. `scenecheck.ts` lowers each to a bool
+      check or a conditional, for the validator and the compiler alike.
+    - Lowering tracks what the lines so far may end on: entries, and lists (a reply's
+      entries, the starting list) that try the next entry after theirs. A step whose
+      checks may all fail leaves its lists open, so what follows becomes the fallback;
+      after Shepard lines an auto-continue sibling passes on. The wheel goes on every node
+      the opening may end on. The graph gains `starts`, the starting list, for a first
+      line that may be skipped; the version 1 spec fits only `starts: [0]`.
+    - The validator refuses a check the game can't make, and a conversation storylet whose
+      choices all have `requires`. The loader refuses `one_of:` with fewer than two
+      variants, with both Shepard's and others' lines, or with a variant after one that
+      has no `if:`; and `if:` on a choice's reply.
+    - The paraphrase with no string is now taken once a link needs it, rather than
+      predicted from the scene, so a string run that is too short reports the text's
+      count.
+    - Measured from vanilla LE3 (the same 20 dumped packages; counts only):
+        - a reply's entry lists of two or more: `CU` 709, `CCU` 162, `CCCU` 86, and so on,
+          C a checked node and U an unchecked one; `UU` 42;
+        - starting lists of two or more: `CU` 26, `CCU` 21, `UU` 18, `CCCU` 8;
+        - sibling Shepard lines that show no wheel: checked then unchecked 42 times,
+          checked then an auto-continue 7 (the skip shape the lowering uses), and an
+          auto-continue then a Paragon or Renegade reply 33 (interrupts, which aren't
+          lowered here).
+        - So the first node that passes plays, as `convgraph.ts` assumed.
+    - Changes to the plan, decided while doing it:
+        - No conditional is allocated for an unnamed expression. A check that isn't one
+          bool must name a condition bound to a conditional, as a conversation's start
+          does. That keeps conditional ids in the content, as every other one is, and lets
+          a node check a vanilla conditional lifted verbatim. Allocating ids would have
+          put explicit and allocated ids in the same one-id ledger ranges.
+        - Variants needn't end with an unconditional one: when none passes, none plays, as
+          an `if:` line. With fallbacks built in, no skip strands the wheel or leaves an
+          entry with no way on, so those validator rules hold by construction. What the
+          loader refuses is a variant that can never play.
+    - All ten change sets compile byte-identical mod sources. 407 tests pass (15 new in
+      `tests/conversation-checks.test.ts`).

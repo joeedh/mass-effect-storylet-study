@@ -8,6 +8,7 @@ import { checkLifted } from '../src/storylet/compile/lifted.ts';
 import { catalogIdMap } from '../src/storylet/compile/tree.ts';
 import { Engine, State } from '../src/storylet/engine.ts';
 import { isModRef, registerModIds } from '../src/storylet/modids.ts';
+import { variantsOf } from '../src/storylet/model.ts';
 import { careerPatch } from '../src/storylet/plotpatch.ts';
 import { validate } from '../src/storylet/validate.ts';
 import { ROOT, contentFrom } from './helpers.ts';
@@ -210,18 +211,19 @@ describe('conversation scenes', () => {
         with    : 'tali',
         speakers: [],
         lines: [
-          { speaker: 'owner', text: 'Hello, Shepard.', to: null },
-          { speaker: 'shepard', text: 'Hi.', to: null },
-          { speaker: 'owner', text: 'How are you?', to: null },
+          { speaker: 'owner', text: 'Hello, Shepard.', to: null, if: null },
+          { speaker: 'shepard', text: 'Hi.', to: null, if: null },
+          { speaker: 'owner', text: 'How are you?', to: null, if: null },
         ],
         replies: [
           {
             key        : 'a',
             investigate: false,
             wheel      : 'agree',
+            if         : null,
             paraphrase : 'Yes.',
             line       : 'Yes, Tali.',
-            then       : [{ speaker: 'owner', text: 'Good.', to: null }],
+            then       : [{ speaker: 'owner', text: 'Good.', to: null, if: null }],
           },
         ],
       },
@@ -253,7 +255,7 @@ describe('conversation scenes', () => {
     const msgs = content.errors.join('\n');
     assert.match(
       msgs,
-      /me3\.x\.order: scene conversation: line 3 must be \{<speaker>: \.\.\.\} with an optional to:, the speakers being tali, shepard/,
+      /me3\.x\.order: scene conversation: line 3 must be \{<speaker>: \.\.\.\} with an optional to: and if:, the speakers being tali, shepard/,
     );
     assert.match(msgs, /me3\.x\.order: scene conversation: reply a: wheel must be/);
     assert.doesNotMatch(msgs, /me3\.x\.order: scene conversation: line [12]/);
@@ -295,7 +297,7 @@ describe('conversation scenes', () => {
       { name: 'voice', binding: 'voice', target: null },
     ]);
     assert.deepEqual(
-      scene.conversation.lines.map((l) => [l.speaker, l.to]),
+      scene.conversation.lines.flatMap((st) => variantsOf(st).map((l) => [l.speaker, l.to])),
       [
         ['shepard', null],
         ['shepard', null],

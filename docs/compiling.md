@@ -566,6 +566,11 @@ conversations:
       the last of which ends the conversation. An investigate reply's last entry carries
       the wheel's links again, as vanilla's do, so the wheel's own line doesn't play
       twice;
+    - a check (`if:`, a choice's `requires`) is the node's: a bool check, or a
+      conditional. A mod-owned conditional a node checks compiles with the change set.
+      Variants are sibling nodes, which the game tries in order. When a step may play
+      nothing, what follows joins the list after it (or, after Shepard lines, an
+      auto-continue sibling passes on), so a skip never strands the wheel;
     - a line lasts its `InterpData`: about 15 characters a second, at least 2.5 s.
 - **`stage`:** `copy` binds the speakers, stage and marks of `start_like`'s start, and
   `owner` only the NPC. In Tali's engineering, `copy` walks Shepard to R2's mark by the

@@ -115,7 +115,7 @@ void describe("a conversation's ids", () => {
     ]);
     assert.throws(
       () => loadChangeSet(file, content),
-      /its 10 string ids from 61250012 don't fit 61250010-61250014, 61250095-61250099: 8 left/,
+      /its 9 string ids from 61250012 don't fit 61250010-61250014, 61250095-61250099: 8 left/,
     );
   });
 

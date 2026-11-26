@@ -56,6 +56,7 @@ import type {
   AllocationKind,
   Choice,
   ConversationLine,
+  ConversationStep,
   ConversationReply,
   ConversationScene,
   ConversationSpeaker,
@@ -849,7 +850,7 @@ function conversationOf(raw: unknown, where: string, errors: string[]): Conversa
   return { with: owner, speakers, lines, replies };
 }
 
-const REPLY_KEYS = ['wheel', 'paraphrase', 'line', 'answer', 'then', 'investigate', 'back'];
+const REPLY_KEYS = ['wheel', 'paraphrase', 'line', 'answer', 'then', 'investigate', 'back', 'if'];
 
 /**
  * One reply: `{wheel, paraphrase, line}` for a choice, or `{investigate: true, back: true,
@@ -890,11 +891,15 @@ function replyOf(
     if (WHEEL_CATEGORIES.includes(w as WheelCategory)) wheel = w as WheelCategory;
     else errors.push(`${rw}: wheel must be ${WHEEL_CATEGORIES.join('|')}`);
   }
-  let then: ConversationLine[] = [];
+  if (!investigate && Object.hasOwn(r, 'if')) {
+    errors.push(`${rw}: a choice's reply is checked by the choice's requires, so it takes no if:`);
+  }
+  let then: ConversationStep[] = [];
   if (Object.hasOwn(r, 'answer') && Object.hasOwn(r, 'then')) {
     errors.push(`${rw}: answer: is short for then: [{${owner}: ...}], so give one of them`);
   } else if (Object.hasOwn(r, 'answer')) {
-    then = [{ speaker: 'owner', text: lineText(r['answer'], `${rw}: answer`, errors), to: null }];
+    const text = lineText(r['answer'], `${rw}: answer`, errors);
+    then = [{ speaker: 'owner', text, to: null, if: null }];
   } else if (Object.hasOwn(r, 'then')) {
     if (!Array.isArray(r['then']) || r['then'].length === 0) {
       errors.push(`${rw}: then: must be a list of lines`);
@@ -906,6 +911,7 @@ function replyOf(
     key,
     investigate,
     wheel,
+    if        : investigate ? checkNode(r, `${rw}: if`, errors) : null,
     paraphrase: lineText(get(r, 'paraphrase'), `${rw}: paraphrase`, errors),
     line      : lineText(get(r, 'line'), `${rw}: line`, errors),
     then,
@@ -921,36 +927,80 @@ function linesOf(
   names: ReadonlyMap<string, string>,
   where: string,
   errors: string[],
-): ConversationLine[] {
+): ConversationStep[] {
   if (!Array.isArray(raw)) return [];
-  const known = [...names.keys()].join(', ');
-  const lines: ConversationLine[] = [];
+  const steps: ConversationStep[] = [];
   raw.forEach((l: unknown, i) => {
     const at = `${where}: line ${i + 1}`;
-    const keys = isMap(l) ? Object.keys(l).filter((k) => k !== 'to') : [];
-    if (!isMap(l) || keys.length !== 1 || !names.has(keys[0]!)) {
-      errors.push(
-        `${at} must be {<speaker>: ...} with an optional to:, the speakers being ${known}`,
-      );
+    if (!isMap(l) || !Object.hasOwn(l, 'one_of')) {
+      const line = lineOf(l, names, at, errors);
+      if (line !== null) steps.push(line);
       return;
     }
-    const speaker = names.get(keys[0]!)!;
-    let to: string | null = null;
-    if (Object.hasOwn(l, 'to')) {
-      const t = l['to'];
-      if (speaker === 'shepard') {
-        errors.push(`${at}: Shepard's lines are spoken to the owner, so they take no to:`);
-      } else if (typeof t !== 'string' || !names.has(t)) {
-        errors.push(`${at}: to: must be one of ${known}`);
-      } else if (names.get(t) === speaker) {
-        errors.push(`${at}: a line can't be spoken to its own speaker`);
-      } else if (t !== 'shepard') {
-        to = names.get(t)!;
-      }
+    const vs = l['one_of'];
+    if (Object.keys(l).length !== 1 || !Array.isArray(vs) || vs.length < 2) {
+      errors.push(`${at}: one_of: is a list of two or more lines, and the step's only key`);
+      return;
     }
-    lines.push({ speaker, text: lineText(l[keys[0]!], at, errors), to });
+    const oneOf: ConversationLine[] = [];
+    vs.forEach((v: unknown, j) => {
+      const line = lineOf(v, names, `${at}: variant ${j + 1}`, errors);
+      if (line !== null) oneOf.push(line);
+    });
+    if (new Set(oneOf.map((v) => v.speaker === 'shepard')).size > 1) {
+      errors.push(`${at}: one_of: variants are all Shepard's, or all spoken by others`);
+    }
+    const always = oneOf.findIndex((v) => v.if === null);
+    if (always !== -1 && always < oneOf.length - 1) {
+      errors.push(
+        `${at}: variant ${always + 2} follows one with no if:, which always plays, so it never would`,
+      );
+    }
+    steps.push({ oneOf });
   });
-  return lines;
+  return steps;
+}
+
+/** One line: `{<speaker>: text}`, with an optional `to:` and `if:`. */
+function lineOf(
+  l: unknown,
+  names: ReadonlyMap<string, string>,
+  at: string,
+  errors: string[],
+): ConversationLine | null {
+  const known = [...names.keys()].join(', ');
+  const keys = isMap(l) ? Object.keys(l).filter((k) => k !== 'to' && k !== 'if') : [];
+  if (!isMap(l) || keys.length !== 1 || !names.has(keys[0]!)) {
+    errors.push(
+      `${at} must be {<speaker>: ...} with an optional to: and if:, the speakers being ${known}`,
+    );
+    return null;
+  }
+  const speaker = names.get(keys[0]!)!;
+  let to: string | null = null;
+  if (Object.hasOwn(l, 'to')) {
+    const t = l['to'];
+    if (speaker === 'shepard') {
+      errors.push(`${at}: Shepard's lines are spoken to the owner, so they take no to:`);
+    } else if (typeof t !== 'string' || !names.has(t)) {
+      errors.push(`${at}: to: must be one of ${known}`);
+    } else if (names.get(t) === speaker) {
+      errors.push(`${at}: a line can't be spoken to its own speaker`);
+    } else if (t !== 'shepard') {
+      to = names.get(t)!;
+    }
+  }
+  return {
+    speaker,
+    text: lineText(l[keys[0]!], at, errors),
+    to,
+    if: checkNode(l, `${at}: if`, errors),
+  };
+}
+
+/** A mapping's `if:` expression, or null without one. */
+function checkNode(m: YMap, where: string, errors: string[]): Node | null {
+  return Object.hasOwn(m, 'if') ? requiresNode(m['if'], where, errors) : null;
 }
 
 const SPEAKER_NAME = /^[a-z][a-z0-9_]*$/;

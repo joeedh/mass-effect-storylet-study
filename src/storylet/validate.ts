@@ -5,10 +5,11 @@ import { checkMarked } from './compile/marks.ts';
 import { Engine, coverage } from './engine.ts';
 import { ExprError, FUNCTIONS, calls, idArg, names, parse, show } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
-import { IN_PARTY_PATH, ownEffects } from './model.ts';
-import type { Content, Storylet } from './model.ts';
+import { IN_PARTY_PATH, ownEffects, variantsOf } from './model.ts';
+import type { Content, ConversationStep, Storylet } from './model.ts';
 import * as py from './pycompat.ts';
 import { modRangeErrors, registerModIds } from './modids.ts';
+import { sceneCheck } from './scenecheck.ts';
 
 export class Report {
   readonly errors: string[];
@@ -289,6 +290,14 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     if (st.outcomes.length) {
       r.errors.push(`${at}: a conversation's storylet has choices, not outcomes`);
     }
+    // The game starts the conversation whenever its conditional holds, and the engine fires
+    // the storylet only while a choice is available; they agree when one always is.
+    if (st.choices.length && st.choices.every((c) => !isAlways(c.requires))) {
+      r.errors.push(
+        `${at}: the game plays a conversation whenever its conditional holds, so one of its choices must have no requires`,
+      );
+    }
+    r.errors.push(...checkErrors(content, st, at));
   }
 
   // catalog binding
@@ -462,6 +471,41 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
 }
 
 /** The conjuncts of an expression, through the named conditions it requires. */
+const isAlways = (n: Node): boolean => n.op === 'lit' && n.value === true;
+
+/**
+ * A conversation's checks, each of which the game makes on a node, so each must lower to one
+ * bool or one conditional (`scenecheck.ts`): every line's `if:`, every investigate reply's,
+ * and every choice's `requires`, which its reply checks.
+ */
+function checkErrors(content: Content, st: Storylet, at: string): string[] {
+  if (st.scene === null || !('conversation' in st.scene)) return [];
+  const scene = st.scene.conversation;
+  const out: string[] = [];
+  const check = (n: Node | null, what: string): void => {
+    if (n === null) return;
+    const c = sceneCheck(content, st.game, n);
+    if (typeof c === 'string') out.push(`${at}: ${what} ${c}`);
+  };
+  const steps = (ss: readonly ConversationStep[], where: string): void => {
+    ss.forEach((s, i) => {
+      for (const [j, l] of variantsOf(s).entries()) {
+        const variant = 'oneOf' in s ? ` variant ${j + 1}` : '';
+        check(l.if, `${where}line ${i + 1}${variant}'s if:`);
+      }
+    });
+  };
+  steps(scene.lines, '');
+  for (const rp of scene.replies) {
+    steps(rp.then, `reply ${rp.key}: then: `);
+    check(rp.if, `reply ${rp.key}'s if:`);
+  }
+  for (const c of st.choices) {
+    if (!isAlways(c.requires)) check(c.requires, `choice ${c.id}'s requires, its reply's check:`);
+  }
+  return out;
+}
+
 function conjunctsOf(n: Node, content: Content, seen = new Set<string>()): Node[] {
   if (n.op === '&&') {
     return [...conjunctsOf(n.left, content, seen), ...conjunctsOf(n.right, content, seen)];
