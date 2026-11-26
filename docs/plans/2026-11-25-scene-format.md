@@ -1,0 +1,351 @@
+# The scene format: conversations with several speakers and branches
+
+Status: planned and reviewed; the review's findings are folded in. Awaiting the user's go
+ahead. This is step 5 of `2026-11-24-storylet-system-review.md` (its Soon 9 and review
+item 12), and stage 3 of the order of work in `2026-11-10-in-game-storylets.md`.
+
+## Goal
+
+- A storylet's conversation scene can express what large narrative changes need, starting
+  with the indoctrination scenes at the start of ME2:
+    - several speakers, including Shepard speaking outside a choice and a speaker who
+      isn't in the host level (a voice in Shepard's head);
+    - lines in any speaker order, conditional lines and exclusive variants;
+    - wheel replies that lead on to more lines, investigate replies that return to the
+      wheel, and a second decision later in the same conversation;
+    - male and female text for a line.
+- The scene lowers to a node-level conversation graph, which is the editor's writer's
+  input. Every id the writer needs is in it, allocated here; the writer allocates nothing.
+- The MVP stays custom unvoiced conversations. Cameras, gestures, animations, VO and
+  cinematic stage marks are out.
+
+## What exists today
+
+- `ConversationScene` (`model.ts:140`): `with:` (the owner), `lines:` alternating owner
+  and Shepard, the owner's first and last, then `replies:` keyed by the storylet's choice
+  ids, each `{wheel, paraphrase, line, answer}`. Each answer ends the conversation. Lines
+  are one-key maps (`loader.ts:810`); two replies can't share a wheel slot
+  (`loader.ts:850-852`).
+- The validator (`validate.ts:257-275`): ME3 only, `trigger: player`, not repeatable,
+  choices and no outcomes, replies exactly the choices.
+- `compile/conversations.ts` lowers the scene to entries and replies in `buildSpec`
+  (`:440`), and writes `conversation-spec.json` for me-gamedata-export's
+  `add-conversation`.
+    - String ids follow from `strings:` in scene order. Node ids follow from `node_ids:`,
+      entries at +1 and replies at +101.
+    - One string id with no text is the paraphrase of every no-wheel Shepard line. Each
+      scene today has exactly one such line.
+    - A change set has one conversation (`:287`).
+    - Diagnostics put one bool on each node that sets none, counted for alternating lines
+      (`:381-384`).
+- The ids are tight. `talitalks` and `legion-ceasefire` each use all 10 TLK ids they were
+  given, and each has one conditional id. The whole me3 TLK range is 100 ids. There are no
+  me2 `mod_ids` yet; the ME2 route (stage 4) adds them.
+- `tlk-strings.xml` holds the Male section only (`compiling.md:490`). The interim builders
+  get no new features (`2026-11-24-graph-compile.md`, "The editor writes mods"). The
+  editor's milestone 1 rebuilds today's spec exactly, and leaves TLK writing and the new
+  needs for later
+  (`me-storylet-level-editor/docs/plans/2026-11-25-conversation-round-trip.md`).
+- The editor's speaker research (`me-storylet-level-editor/docs/conversation-speakers.md`)
+  measured how vanilla LE2 and LE3 bind speakers. The facts this plan relies on:
+    - speaker indices: -2 the player, -1 the owner, 0 and up a list of actor tags;
+    - no entry is the player's. A Shepard line outside a choice is a standard reply that
+      is its entry's only reply, whose paraphrase id has no string;
+    - two Shepard lines in a row, or Shepard first, pass through a silent entry;
+    - variants are conditional sibling replies with no paraphrase;
+    - a speaker with no visible actor is usually an invisible point of interest carrying
+      the speaker's tag;
+    - most speaker tags are the party (`hench_*`), spawned at run time; LE3's named
+      characters mostly come from archetypes.
+- Silent entries and auto-continue replies never fire their nodes (`debugging.md:479`,
+  `:519`), so they can't set a bool or run a transition.
+- The game's checks are per node: each entry and reply has one (`gamedata.md:258-262`). A
+  bool check has a polarity, so `b` and `!b` are both bool checks.
+- The engine ignores scenes. Each choice's effects are what its reply's node writes; the
+  storylet's own effects are what the start writes (the played bool). A storylet with
+  choices is available only while one of them is (`engine.ts:295`). An `auto` storylet can
+  have choices; 43 do.
+- Shepard's gender is `story.shepard.female`, a story variable with no plot ref, so no
+  scene condition can compile against it.
+
+## Decisions
+
+- **Two levels, lowered here.**
+    - **The authored scene** stays line-level YAML in the storylet. It names speakers and
+      lines, never entries or replies.
+    - **The conversation graph** is node-level: entries and replies with speaker and
+      listener indices, string ids, each node's check, the bool it sets and the transition
+      it runs, and the links. It also carries what the writer needs to splice it in: the
+      package, `res_ref`, the host level and target, the start conditional, the played
+      bool, `stage`, and the diagnostics. It is a typed TypeScript model with a versioned
+      JSON form.
+    - This repository lowers the scene to the graph, so it can allocate every id. The
+      editor's research proposed that the writer add the silent entries and no-wheel
+      replies itself. That moves here, and the editor session is told so.
+- **The graph is the writer's contract, not yet the game layer's.** Vanilla nodes need
+  things authored scenes never use (transition parameters, conditional arguments,
+  dialogue-end replies, export ids, several copies). The graph compile plan's step 3
+  adopts this model or extends it, once it has prototyped vanilla units.
+- **One decision per storylet, with follow-ons.** A storylet is one agency point. A second
+  decision in the same conversation is a follow-on storylet:
+    - it says `continues: <storylet>/<choice>`, has no `requires`, `trigger` or `priority`
+      of its own, and no played bool;
+    - the engine treats it as an auto storylet available exactly when its parent's choice
+      was the last step, ahead of every priority. So it fires straight after its parent,
+      and its choices are evaluated on the state after the parent choice's effects, as the
+      game evaluates the second wheel;
+    - this is an engine change. No shipped content uses it, so the digest doesn't change;
+    - the compiler stitches the parts into one conversation, after the parent reply's
+      lines.
+- **The engine and the game must agree on when a conversation plays.** The game starts it
+  whenever its conditional holds. The engine skips a storylet whose choices all fail. So
+  every conversation storylet, follow-ons included, needs at least one choice with no
+  `requires`. The validator enforces it.
+- **Investigate replies are explicit.** A reply marked `investigate: true` has no effects,
+  must say `back: true` (it returns to the same wheel), and isn't one of the storylet's
+  choices. Every other key must be one of the storylet's choices, and every choice must
+  have a reply, as now. So every path takes exactly one choice. Whether investigate
+  replies use their own wheel slots is measured from the export in step 4.
+- **Conditions are on nodes.**
+    - A choice's `requires` becomes its reply node's check. A node reached from several
+      places has one check.
+    - A line may have `if:`. A false check skips the line. `one_of:` lists variants. A
+      variant set must end with an unconditional one, or have checks the validator can
+      show are exclusive.
+    - The validator rejects a skip that would leave an entry with no reply, strand the
+      wheel, or end the conversation early.
+    - Checks read bound variables only (not `story.*`), and the engine doesn't evaluate
+      them. Lines carry no effects, so this can't change what the simulation sees.
+    - A check on one bool, either polarity, lowers to a bool check. Anything else compiles
+      to a mod-owned conditional from the overlay's ledger range. Bool checks are
+      preferred, since each overlay has few conditional ids.
+- **Bools only on nodes that play.** A choice's bool, a transition, or a diagnostic can't
+  go on a silent entry or an auto-continue reply. Diagnostics are part of the graph, one
+  per playing node that sets nothing.
+- **Speakers.**
+    - `with:` stays the owner (-1). `shepard` is the player (-2).
+    - `speakers:` declares the rest, in order; the order is the speaker list's. Each has a
+      binding:
+        - `party: <henchman>`: a squad member, spawned at run time. The storylet's
+          `requires` must contain that member's in-party variable as a conjunct, since a
+          speaker who resolves to nothing may end the conversation;
+        - `existing: <tag>`: another actor in the host's levels, archetype-spawned
+          characters included. It is checked against the export when one is present, and
+          for syntax otherwise;
+        - `voice`: an invisible point of interest the writer adds, with the tag
+          `mod_<overlay>_<speaker>`. Adding an actor to a level is the editor's work, and
+          an agreed dependency: until its writer does it, `compile` refuses `voice`;
+        - `pawn` (a hologram, a streamed-in character) is refused: it needs level editing
+          beyond the MVP.
+    - `stage: copy` copies the host start's stage and marks; our speaker list is ours.
+      Step 2 checks that a copied stage doesn't bind indices we use.
+    - Each line is spoken to Shepard unless it says `to: <speaker>`.
+    - `if`, `to`, `one_of`, `then`, `back` and `investigate` are reserved, so no speaker
+      can use those names.
+- **Text.**
+    - Any line may be `{male: ..., female: ...}`. Both go under one string id, in the
+      TLK's male and female sections. Writing the female section is the editor's work (an
+      agreed dependency). Until then, `compile` refuses gendered text. The alternative, a
+      gender check on the node, needs each game's way of reading the player's gender,
+      which the content doesn't bind.
+    - A gendered line lasts as long as its longer text needs.
+    - One language in this version: every language's TLK gets the English text, as
+      `add-strings` does now.
+    - Seconds per line are derived from the text, as now. Unvoiced lines stay unskippable.
+- **Ids.**
+    - String ids and node ids are taken in order from the overlay's `tlk` and `node_ids`
+      allocations. An allocation is a list of ranges, used in the order listed, so adding
+      a range later extends it.
+    - A graph that fits the version 1 spec keeps today's layout (entries +1, replies +101
+      from the start of the first range), so today's scenes compile byte-identical. Other
+      graphs number entries and replies straight through.
+    - `strings:` and `node_ids:` in a change set become optional; they default to the
+      allocation's first id, which is what both conversations use today.
+    - The ids aren't in saves, so they may move between versions of a mod. Plot ids stay
+      explicit in the content, because they are in saves.
+    - Ranges are sized before the indoctrination scenes are written. A scene's needs (one
+      string per text, one node per entry and reply, one conditional per non-bool check)
+      are reported by `compile`.
+- **What `compile` writes.**
+    - `conversation-graph.json`: the graph, schema version 2. A change set may have
+      several conversations; the file groups them by host level, so each level is built
+      once. This lifts the one-conversation rule.
+    - `conversation-spec.json` (version 1), as now, only when the graph fits it: the owner
+      and Shepard alternating, no checks, no gendered text, no voice, no follow-ons. Then
+      the interim builder still works. Otherwise `compile` says the graph needs the
+      editor's writer.
+    - Host targets are unambiguous in every copy of a level: a sequence path, plus the
+      checked conditional's id or the host conversation's start, never `ObjectName_N`.
+      Today's `host:` already has that form.
+- **Games.** The format is game-neutral. The validator accepts ME2 and ME3 conversation
+  scenes. `compile` refuses LE2 until the ME2 route proves an LE2 conversation. LE1 is
+  out.
+
+## The format
+
+```yaml
+- id: me2.indoc.voice
+  trigger: player
+  requires: "me2.indoc.time_for_voice && me2.squad.jacob.in_party"
+  effects: ["me2.indoc.voice_played = true"]
+  choices:
+      - { id: resist, effects: ["me2.indoc.resisted = true"] }
+      - { id: listen, effects: ["me2.indoc.listened = true"] }
+  scene:
+      conversation:
+          with: jacob
+          speakers:
+              voice: voice
+          lines:
+              - voice: You hear it too.
+              - shepard: Who's there?
+              - shepard: { male: ..., female: ... }
+              - one_of:
+                    - {
+                          jacob: Commander? Everything all right?,
+                          if: "me2.squad.jacob.loyal",
+                      }
+                    - { jacob: Commander? }
+          replies:
+              resist:
+                  { wheel: hostile, paraphrase: ..., line: ..., then: [{ voice: ... }] }
+              listen: { wheel: friendly, paraphrase: ..., line: ... }
+              ask:
+                  {
+                      investigate: true,
+                      back: true,
+                      paraphrase: ...,
+                      line: ...,
+                      then: [{ jacob: ... }],
+                  }
+
+- id: me2.indoc.voice_answers
+  choices: [...] # at least one without requires
+  scene:
+      conversation:
+          continues: me2.indoc.voice/listen
+          lines: [...]
+          replies: { ... }
+```
+
+- `answer:` stays, as shorthand for `then:` with one line by the owner, so today's scenes
+  load unchanged.
+- `then:` lines play after the reply's line. Without `back:`, the conversation ends after
+  them, unless a follow-on continues from that choice.
+
+## Steps
+
+1. **The graph model, with no behaviour change.**
+    - Add the typed model, its JSON form, and the splice fields.
+    - Lower today's scenes into it, and build the version 1 spec from the graph.
+    - Check: `talitalks` and `legion-ceasefire` compile byte-identical mod sources, and
+      every graph round-trips through its JSON form.
+2. **Ids across ranges.** Take ids in order across an allocation's ranges; keep the
+   version 1 layout for graphs that fit it; make `strings:` and `node_ids:` optional;
+   report each scene's id needs. Check every id against the ledger, as `allocationErrors`
+   does now.
+3. **Speakers and line order.** `speakers:` with `party`, `existing` and `voice`; lines in
+   any order. Lowering adds silent entries between Shepard lines and auto-continue replies
+   between two entries; `to:` sets the listener. Lift the validator's ME3-only rule to ME2
+   and ME3. Check how a copied stage binds indices.
+4. **Replies that lead on.** `then:`, explicit investigate replies with `back:`, and the
+   rule that every path takes exactly one choice. Measure from the LE3 export which
+   category vanilla's investigate replies use, and whether they share the five slots.
+5. **Conditions and variants.** `if:`, `one_of:`, a choice's `requires` on its reply node,
+   bool checks and conditionals, and the validator's rules: a final unconditional variant,
+   no stranded wheel, and at least one choice with no `requires`. Diagnostics move into
+   the graph, on playing nodes only.
+6. **Follow-ons.** `continues:` in the loader, validator and engine. Every caller that
+   picks the next step (`run`, the explorer, coverage) goes through the one rule. The
+   compiler stitches the parts. The digest must not change.
+7. **Gendered text.** `{male, female}` in the format and the graph; `compile` refuses it
+   until the editor writes the female TLK section.
+8. **Output.** `conversation-graph.json` grouped by host level, several conversations per
+   change set, and the version 1 spec only when the graph fits. Send the graph's schema to
+   the editor session, with the two dependencies (`voice` and the female section), as
+   input to its writer after milestone 1.
+9. **Docs.** `schema-evolution.md` (the format, and why), `compiling.md`, and a line in
+   the graph compile plan's step 3 that this model is the starting point for its format.
+
+Each step adds tests. Except where step 6 says otherwise, the engine is untouched, and the
+digest must not change at any step.
+
+## Risks / open questions
+
+- **Nothing new is proven in game until the editor's writer builds it.** Each of these
+  needs an in-game test once it can:
+    - an auto-continue reply between two of our entries;
+    - several no-wheel Shepard lines sharing one paraphrase id;
+    - a voice speaker on a point of interest we add, and the name its subtitle shows;
+    - a bool check and a mod conditional on our nodes;
+    - a skipped conditional line, and a Shepard variant with a final unconditional reply;
+    - male and female text in a mod's TLK;
+    - a follow-on stitched after a reply's lines. The ME2 route's LE2 voice-speaker test
+      covers the voice speaker for LE2.
+- **Two dependencies on the editor** (`voice`, the female TLK section). The indoctrination
+  scenes need both. If the writer can't provide them, the fallbacks are a vanilla voice
+  tag through `existing:`, or the owner bound to the player as some vanilla briefings do,
+  and no gendered lines.
+- **A speaker that resolves to nothing** may stop the conversation. `existing:` tags are
+  checked only when an export is present.
+- **Order rules not yet measured.** Which of several passing no-paraphrase replies plays,
+  and the unexplained start entries in the graph compile plan's step 3. The validator's
+  "final variant unconditional" rule avoids depending on either.
+- **Id budget.** The me3 TLK range is 100 ids and both conversations used all of theirs.
+  Long conversations need larger allocations, sized before they are written.
+- **Localisation** is deferred. A mod written now ships English text in every language.
+
+## Review
+
+A subagent with fresh context reviewed the plan against the code, the docs and the
+editor's speaker research (2026-11-25). Its findings, and how each was resolved:
+
+1. **The engine and the game disagree when no choice is available** (high). The game
+   starts the conversation whenever its conditional holds; the engine skips a storylet
+   whose choices all fail (`engine.ts:295`), and investigate-only wheels would loop.
+   Resolved: every conversation storylet needs a choice with no `requires`.
+2. **Follow-ons leaked through bools and a global priority** (high). The example's
+   priority 1000 tied `me2.import.me1_save`. Nothing in the game would set a follow-on's
+   played bool. Overlays' autos are never validated together, and the simulation check
+   only covered runs that reached the parent. Resolved: `continues` is native in the
+   engine. A follow-on is available exactly after its parent choice, ahead of every
+   priority, with no `requires`, priority or played bool of its own.
+3. **Gendered text and `voice` had no owner** (high). `add-strings` writes only the Male
+   section, the interim builders are frozen, and adding a point of interest is level
+   editing. Resolved: both are agreed dependencies on the editor, and `compile` refuses
+   them until then. The review's suggested gender check isn't available: gender is a
+   `story.*` variable. Fallbacks are recorded in the risks.
+4. **The ledger is too small, and the id rule ignored multiple ranges** (medium).
+   Resolved: ids flow across an allocation's ranges in order. The version 1 layout is kept
+   only for graphs that fit it. Ids are step 2, before the scene features. Ranges are
+   sized before the indoctrination scenes.
+5. **Conditions belong on nodes, not links** (medium). Resolved: a choice's `requires` is
+   its reply node's check. A bool check of either polarity needs no conditional.
+6. **`if:` skips and Shepard variants relied on unmeasured rules** (medium). Resolved: a
+   variant set ends with an unconditional variant (or provably exclusive checks); the
+   validator rejects stranding skips; both cases are on the in-game list.
+7. **Bools and diagnostics need nodes that play** (medium). Resolved: they never go on
+   silent entries or auto-continue replies, and diagnostics are part of the graph.
+8. **Implicit investigate replies hid errors** (medium). Resolved: `investigate: true` is
+   explicit and needs `back: true`. Every other key must still match a choice. Wheel slots
+   for investigate replies are measured in step 4.
+9. **`existing:` would reject the most common speakers** (medium). Resolved: a `party:`
+   binding, with the in-party variable required in the storylet's `requires`.
+   Archetype-spawned characters count as existing.
+10. **One graph for both layers was premature** (medium). Resolved: the graph is the
+    writer's contract, with the splice fields the system review lists. The graph compile
+    plan's step 3 adopts or extends it.
+11. **Smaller corrections** (low). Resolved:
+    - 43 auto storylets with choices, not 35;
+    - `tali-writes` is an email with explicit ids and no `strings:`;
+    - the one-conversation rule is lifted in step 8;
+    - line keys are reserved;
+    - the ME3-only rule changes in step 3;
+    - `stage: copy` is checked in step 3;
+    - a gendered line lasts as long as its longer text needs;
+    - a shared no-wheel paraphrase id is on the in-game list.
+
+## Status
+
+- 2026-11-25: written and reviewed; the findings are folded in. Awaiting the user's go
+  ahead.
