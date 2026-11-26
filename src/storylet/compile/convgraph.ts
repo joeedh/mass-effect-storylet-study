@@ -17,6 +17,10 @@
  *   that play may have them: a silent entry or an auto-continue reply never fires its node.
  * - `text` is a string id, or null for a silent entry. A reply's `paraphrase` is its wheel
  *   text; one with no string shows no wheel and plays the line.
+ * - `strings` holds the text of every string id a node uses, male and female (null when
+ *   the text isn't gendered). `silent` is the id no TLK holds: the text a silent entry is
+ *   written with, and every no-wheel paraphrase. It is null when no node is silent.
+ * - A silent entry is skippable, as vanilla's are, and the writer gives it no ConvNode.
  */
 import { CompileError } from './tree.ts';
 
@@ -72,6 +76,13 @@ export interface GraphReply {
   readonly entries: readonly number[];
 }
 
+/** A string a node uses: one id, its male (or only) text, and its female text or null. */
+export interface GraphString {
+  readonly id: number;
+  readonly text: string;
+  readonly female: string | null;
+}
+
 /** Where the conversation starts, in the host level (paths under BioGame). */
 export interface GraphHost {
   readonly level: string;
@@ -104,6 +115,9 @@ export interface ConversationGraph {
     readonly preloadDone: number;
   } | null;
   readonly speakers: readonly GraphSpeaker[];
+  /** The string id no TLK holds, for silent entries and no-wheel paraphrases; or null. */
+  readonly silent: number | null;
+  readonly strings: readonly GraphString[];
   /** Indices into `entries`. */
   readonly starts: readonly number[];
   readonly entries: readonly GraphEntry[];
@@ -360,6 +374,8 @@ const GRAPH_KEYS = [
   'played',
   'diagnostics',
   'speakers',
+  'silent',
+  'strings',
   'starts',
   'entries',
   'replies',
@@ -481,7 +497,17 @@ function readGraph(r: Reader, v: unknown, at: string): ConversationGraph {
     played     : r.int(o['played'], `${at}.played`),
     diagnostics,
     speakers,
-    starts: r.list(o['starts'], `${at}.starts`).map((x, j) => r.int(x, `${at}.starts[${j}]`)),
+    silent : r.nullable(o['silent'], (x) => r.int(x, `${at}.silent`)),
+    strings: r.list(o['strings'], `${at}.strings`).map((x, j) => {
+      const w = `${at}.strings[${j}]`;
+      const so = r.obj(x, w, ['id', 'text', 'female']);
+      return {
+        id    : r.int(so['id'], `${w}.id`),
+        text  : r.str(so['text'], `${w}.text`),
+        female: r.nullable(so['female'], (f) => r.str(f, `${w}.female`)),
+      };
+    }),
+    starts : r.list(o['starts'], `${at}.starts`).map((x, j) => r.int(x, `${at}.starts[${j}]`)),
     entries,
     replies,
   };
@@ -522,6 +548,17 @@ export function graphProblems(g: ConversationGraph): string[] {
     if (ids.has(n.id)) out.push(`node id ${n.id} is used twice`);
     ids.add(n.id);
   }
+  const strings = new Set<number>();
+  for (const x of g.strings) {
+    if (strings.has(x.id)) out.push(`string ${x.id} is listed twice`);
+    strings.add(x.id);
+  }
+  if (g.silent !== null && strings.has(g.silent)) {
+    out.push(`silent ${g.silent} is a string, but no TLK may hold it`);
+  }
+  const hasText = (id: number | null, what: string): void => {
+    if (id !== null && !strings.has(id)) out.push(`${what}: string ${id} isn't in strings`);
+  };
   if (g.starts.length === 0) out.push('no starting entry');
   for (const i of g.starts) {
     if (i < 0 || i >= g.entries.length) out.push(`starts: no entry ${i}`);
@@ -537,10 +574,16 @@ export function graphProblems(g: ConversationGraph): string[] {
         `entry ${e.id} is silent, so it never fires its node: it can't set a bool or run a transition`,
       );
     }
+    if (e.text === null && g.silent === null) {
+      out.push(`entry ${e.id} is silent, with no silent id`);
+    }
+    if (e.text === null && !e.skippable) out.push(`entry ${e.id} is silent, so it is skippable`);
+    hasText(e.text, `entry ${e.id}`);
     for (const l of e.replies) {
       if (l.reply < 0 || l.reply >= g.replies.length) {
         out.push(`entry ${e.id}: no reply ${l.reply}`);
       }
+      if (l.paraphrase !== g.silent) hasText(l.paraphrase, `entry ${e.id}'s paraphrase`);
     }
   }
   for (const r of g.replies) {
@@ -552,6 +595,7 @@ export function graphProblems(g: ConversationGraph): string[] {
         `reply ${r.id} is a pass-through, so it never fires its node: it can't set a bool or run a transition`,
       );
     }
+    hasText(r.text, `reply ${r.id}`);
     for (const i of r.entries) {
       if (i < 0 || i >= g.entries.length) out.push(`reply ${r.id}: no entry ${i}`);
     }

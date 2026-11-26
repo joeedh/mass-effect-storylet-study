@@ -44,7 +44,7 @@ import { expand } from '../loader.ts';
 import { hasContentBlock, overlayDocs, overlayMainFile, overlayName } from '../overlay.ts';
 import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
-import { specMisfit } from './convgraph.ts';
+import { graphFile, specMisfit } from './convgraph.ts';
 import type { GraphCheck } from './convgraph.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
@@ -194,6 +194,43 @@ export function loadChangeSetParts(file: string, content: Content): ChangeSet[] 
   ];
   if (new Set(tlkIds).size !== tlkIds.length) {
     throw new CompileError(`${where}: the emails and conversations use a TLK id twice`);
+  }
+  const once = (what: string, values: readonly (number | string)[]): void => {
+    const seen = new Set<number | string>();
+    for (const v of values) {
+      if (seen.has(v)) throw new CompileError(`${where}: two conversations share ${what} ${v}`);
+      seen.add(v);
+    }
+  };
+  if (conversations.length > 1) {
+    once(
+      'the package',
+      conversations.map((c) => c.graph.package),
+    );
+    once(
+      'the res ref',
+      conversations.map((c) => c.graph.resRefId),
+    );
+    once(
+      'the node id',
+      conversations.flatMap((c) => [...c.graph.entries, ...c.graph.replies].map((n) => n.id)),
+    );
+    once(
+      'the bool',
+      conversations.flatMap((c) => {
+        const g = c.graph;
+        const d = g.diagnostics;
+        return [
+          g.played,
+          ...(d === null ? [] : [d.out, d.failed, d.preloadDone]),
+          ...[...g.entries, ...g.replies].flatMap((n) => (n.sets === null ? [] : [n.sets])),
+        ];
+      }),
+    );
+    once(
+      'the transition',
+      conversations.flatMap((c) => c.transitions.map((t) => t.id)),
+    );
   }
   if (conditions.length === 0 && transitions.length === 0) {
     if (hasContentBlock(file)) return [];
@@ -797,65 +834,62 @@ export function writeModSources(
         'private terminal, if its int is 0 and its conditional holds; it sets the int to 1.',
       );
     }
-    for (const c of changes.conversations) {
+    const convs = changes.conversations;
+    for (const c of convs) {
       const gendered = c.strings.find((x) => x.female !== null);
       if (gendered !== undefined) {
         throw new CompileError(
           `${c.storylet}: string ${gendered.id} has male and female text, which needs the TLK's female section; the editor's TLK writer will write it, and until it can, give one text`,
         );
       }
-      const sp = c.spec;
-      if (sp === null) {
-        throw new CompileError(
-          `${c.storylet}: the conversation needs the editor's writer, which conversation-graph.json will feed: ${specMisfit(c.graph)}`,
-        );
-      }
-      write('conversation-spec.json', JSON.stringify(sp, null, 2) + '\n');
-      const sets = sp.replies.flatMap((r) => (r.sets === null ? [] : [r.sets]));
-      const from =
-        sp.beforeStart === true
-          ? `in front of the start of ${sp.startLike}`
-          : `from ${sp.after}'s ${sp.afterOutput} output`;
-      if (c.transitions.length > 0) {
-        const input = c.transitions.map((t) => ({ id: t.id, elements: t.elements }));
+    }
+    if (convs.length > 0) {
+      // The graph is the level editor's input; the version 1 spec, when one conversation fits
+      // it, is add-conversation's.
+      const only = convs.length === 1 ? convs[0]!.spec : null;
+      write(
+        'conversation-graph.json',
+        JSON.stringify(graphFile(convs.map((c) => c.graph)), null, 2) + '\n',
+      );
+      if (only !== null) write('conversation-spec.json', JSON.stringify(only, null, 2) + '\n');
+      const newTransitions = convs.flatMap((c) => c.transitions);
+      if (newTransitions.length > 0) {
+        const input = newTransitions.map((t) => ({ id: t.id, elements: t.elements }));
         write('new-transitions-input.json', JSON.stringify(input, null, 2) + '\n');
       }
+      for (const c of convs) lines.push('', ...conversationLines(c));
+      const levels = [...new Set(convs.map((c) => c.graph.host.level))];
       lines.push(
         '',
-        `Conversation (${c.storylet}):`,
-        `  ${sp.package}.${sp.name}: ${sp.entries.length} entries, ${sp.replies.length} replies, strings ${c.strings[0]!.id}-${c.strings.at(-1)!.id}`,
-        ...(c.silent === null
-          ? []
-          : [`  ${c.silent}: the paraphrase of Shepard's opening lines; keep it out of every TLK`]),
-        `  started in ${sp.level}, sequence ${sp.sequence}, ${from} when ${sp.conditional} (${c.condition}) holds`,
-        `  sets ${sp.played} before it starts; its replies set ${sets.join(', ')}`,
-        ...c.transitions.map(
-          (t) =>
-            `  choice ${t.choice}'s reply runs the new transition ${t.id} (${t.elements.length} element${t.elements.length === 1 ? '' : 's'})`,
-        ),
-        ...(sp.diagnostics === null
-          ? []
-          : [
-              `  diagnostics: Out sets ${sp.diagnostics.out}, Failed ${sp.diagnostics.failed}, PreLoad Done ${sp.diagnostics.preloadDone}`,
-            ]),
-        '',
         `Create the starter-kit mod with an Internal Name TLK ID above ${top} and below 134217724.`,
-        ...(c.transitions.length === 0
+        ...(newTransitions.length === 0
           ? []
           : [
               'Give it the "Add PlotManager data" add-in: a startup package with the mod\'s own',
               'transition map. The add-in writes an empty Conditionals .cnd, so copy ours in after it.',
             ]),
-        'Then add the strings to its TLKs, and build the level file into its CookedPCConsole:',
+        `Then add the strings to its TLKs, and build the level file${levels.length === 1 ? '' : 's'} into its CookedPCConsole:`,
         `  GameDataExport add-strings <mod folder>\\${folder}\\CookedPCConsole tlk-strings.xml`,
-        `  melevel add-conversation conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole --game <ME3 game dir>`,
-        ...(c.transitions.length === 0
+        ...(only !== null
+          ? [
+              `  melevel add-conversation conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole --game <ME3 game dir>`,
+            ]
+          : [
+              `  melevel build-conversations conversation-graph.json <mod folder>\\${folder}\\CookedPCConsole`,
+              "(the level editor's reader for conversation-graph.json, which it is writing now;",
+              convs.length === 1
+                ? `the conversation doesn't fit the version 1 spec: ${specMisfit(convs[0]!.graph)})`
+                : 'a change set with several conversations has no version 1 spec)',
+            ]),
+        ...(newTransitions.length === 0
           ? []
           : [
               'and write the new transitions into its startup package:',
               `  GameDataExport write-transitions le3 <ME3 game dir> new-transitions-input.json <mod folder>\\${folder}\\CookedPCConsole\\Startup_${folder.slice(4)}_INT.pcc`,
             ]),
-        "The level file replaces the host's, so install only one mod that overrides it.",
+        levels.length === 1
+          ? "The level file replaces the host's, so install only one mod that overrides it."
+          : "Each level file replaces the host's, so install only one mod that overrides it.",
       );
     }
   } else {
@@ -871,6 +905,36 @@ export function writeModSources(
   }
   write('README.txt', lines.join('\n') + '\n');
   return written;
+}
+
+/** A conversation's lines in the README: what it is, where it starts, what it sets. */
+function conversationLines(c: ConversationChange): string[] {
+  const g = c.graph;
+  const h = g.host;
+  const sets = g.replies.flatMap((r) => (r.sets === null ? [] : [r.sets]));
+  const from = h.beforeStart
+    ? `in front of the start of ${h.startLike}`
+    : `from ${h.after}'s ${h.afterOutput} output`;
+  return [
+    `Conversation (${c.storylet}${c.followOns.length ? `, with ${c.followOns.join(', ')}` : ''}):`,
+    `  ${g.package}.${g.name}: ${g.entries.length} entries, ${g.replies.length} replies, strings ${c.strings[0]!.id}-${c.strings.at(-1)!.id}`,
+    ...(c.silent === null
+      ? []
+      : [
+          `  ${c.silent}: the text of silent entries and of lines that show no wheel; keep it out of every TLK`,
+        ]),
+    `  started in ${h.level}, sequence ${h.sequence}, ${from} when ${g.conditional} (${c.condition}) holds`,
+    `  sets ${g.played} before it starts; its replies set ${sets.join(', ')}`,
+    ...c.transitions.map(
+      (t) =>
+        `  choice ${t.choice}'s reply runs the new transition ${t.id} (${t.elements.length} element${t.elements.length === 1 ? '' : 's'})`,
+    ),
+    ...(g.diagnostics === null
+      ? []
+      : [
+          `  diagnostics: Out sets ${g.diagnostics.out}, Failed ${g.diagnostics.failed}, PreLoad Done ${g.diagnostics.preloadDone}`,
+        ]),
+  ];
 }
 
 /** Text for an XML element or attribute. */

@@ -17,6 +17,7 @@ import {
 } from '../src/storylet/compile/changes.ts';
 import type { PlotIds } from '../src/storylet/compile/changes.ts';
 import { lineSeconds } from '../src/storylet/compile/conversations.ts';
+import { graphFile, readGraphFile } from '../src/storylet/compile/convgraph.ts';
 import { CompileError } from '../src/storylet/compile/tree.ts';
 import { loadContent } from '../src/storylet/loader.ts';
 import { ROOT, contentFrom, dedent } from './helpers.ts';
@@ -485,6 +486,7 @@ describe('conversations', () => {
     assert.deepEqual(writeModSources(c, compiled, dir), [
       'compile-input.json',
       'tlk-strings.xml',
+      'conversation-graph.json',
       'conversation-spec.json',
       'README.txt',
     ]);
@@ -492,13 +494,18 @@ describe('conversations', () => {
       fs.readFileSync(path.join(dir, 'tlk-strings.xml'), 'utf8'),
       /<String id="510">One &amp; two\.<\/String>/,
     );
+    // The graph file reads back to the change set's graph, grouped by its level.
+    assert.deepEqual(
+      readGraphFile(JSON.parse(fs.readFileSync(path.join(dir, 'conversation-graph.json'), 'utf8'))),
+      graphFile([conv!.graph]),
+    );
     assert.deepEqual(
       JSON.parse(fs.readFileSync(path.join(dir, 'conversation-spec.json'), 'utf8')),
       sp,
     );
     assert.match(
       fs.readFileSync(path.join(dir, 'README.txt'), 'utf8'),
-      /519: the paraphrase of Shepard's opening lines[^]*Internal Name TLK ID above 519/,
+      /519: the text of silent entries and of lines that show no wheel[^]*Internal Name TLK ID above 519/,
     );
   });
 

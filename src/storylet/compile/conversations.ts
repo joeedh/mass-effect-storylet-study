@@ -113,7 +113,7 @@ export interface ConversationChange {
   readonly checked: readonly string[];
   /** Each string: its text, and its female text for a gendered one (else null). */
   readonly strings: readonly SceneString[];
-  /** The paraphrase of Shepard's opening lines: an id no TLK may hold. */
+  /** The text of silent entries and of lines that show no wheel: an id no TLK may hold. */
   readonly silent: number | null;
   readonly transitions: readonly NewTransition[];
   /** The conversation's nodes, with every id: the editor's writer's input. */
@@ -294,17 +294,15 @@ export function loadConversations(
     throw new CompileError(`${where}: conversations must be a mapping of storylet ids`);
   }
   const entries = Object.entries(raw);
-  if (entries.length > 1) {
-    throw new CompileError(
-      `${where}: one conversation per change set (each rebuilds its level from a clean copy)`,
-    );
-  }
   const ranges = content.modRanges.get('me3');
   const tlk = ranges?.tlk ?? null;
   if (ranges === undefined || tlk === null) {
     throw new CompileError(`${where}: conversations need a tlk range in me3's mod_ids`);
   }
-  return entries.map(([sid, spec]) => {
+  // A conversation's ids follow the previous one's, unless the change set gives its own.
+  let after: { strings: IdAfter; nodes: IdAfter } | null = null;
+  const out: ConversationChange[] = [];
+  for (const [sid, spec] of entries) {
     const at = `${where}: ${sid}`;
     const st = content.storylets.get(sid);
     if (st === undefined) throw new CompileError(`${at}: unknown storylet`);
@@ -408,7 +406,16 @@ export function loadConversations(
     // Without an allocation (a change set the ledger doesn't know yet), ids run from the
     // given first id through the game's string range, or without limit for nodes; the
     // ledger check then refuses them.
-    const stringRun = idRun(content, overlay, 'tlk', spec, 'strings', () => [tlk], at);
+    const stringRun = idRun(
+      content,
+      overlay,
+      'tlk',
+      spec,
+      'strings',
+      () => [tlk],
+      after?.strings ?? null,
+      at,
+    );
     const nodeRun = idRun(
       content,
       overlay,
@@ -416,6 +423,7 @@ export function loadConversations(
       spec,
       'node_ids',
       (from) => [[from, Number.MAX_SAFE_INTEGER]],
+      after?.nodes ?? null,
       at,
     );
     const texts = sceneTexts(root);
@@ -454,15 +462,18 @@ export function loadConversations(
       ]),
     );
     const choices = { sets, transitions: transitionIds, checks: choiceChecks };
-    const lowered = lowerScene(root, strings, silentId, choices, checkOf, {
-      host,
-      speakers: scene.speakers.map((sp) => speakerOf(content, sp)),
-      pkg,
-      resRefId   : intOf(spec, 'res_ref', at),
-      conditional: Number(cond.ref.split('.')[2]),
-      played,
-      diagnostics,
-    });
+    const lowered: ConversationGraph = {
+      ...lowerScene(root, strings, silentId, choices, checkOf, {
+        host,
+        speakers: scene.speakers.map((sp) => speakerOf(content, sp)),
+        pkg,
+        resRefId   : intOf(spec, 'res_ref', at),
+        conditional: Number(cond.ref.split('.')[2]),
+        played,
+        diagnostics,
+      }),
+      silent: silent.id,
+    };
     const timed = nodeSets === null ? null : withNodeDiagnostics(lowered, nodeSets);
     if (diagnostics !== null) {
       const ids = [diagnostics.out, diagnostics.failed, diagnostics.preloadDone];
@@ -481,7 +492,12 @@ export function loadConversations(
       }
     }
     const graph = numberNodes(timed?.graph ?? lowered, nodeRun, at);
-    return {
+    const nodeIds = [...graph.entries, ...graph.replies].map((n) => n.id);
+    after = {
+      strings: { last: silent.id ?? strings.at(-1)!.id, ranges: stringRun.ranges },
+      nodes  : { last: Math.max(...nodeIds), ranges: nodeRun.ranges },
+    };
+    out.push({
       storylet : sid,
       followOns: parts.slice(1).map((part) => part.storylet.id),
       condition: cond.name,
@@ -491,8 +507,23 @@ export function loadConversations(
       transitions,
       graph,
       spec: specMisfit(graph) === null ? specOf(graph) : null,
-    };
-  });
+    });
+  }
+  return out;
+}
+
+/** The last id a conversation took, and the ranges it took it from. */
+interface IdAfter {
+  readonly last: number;
+  readonly ranges: readonly IdRange[];
+}
+
+/** The id after `last` in `ranges`, in the order they are listed; null if none is left. */
+function idAfter(a: IdAfter): number | null {
+  const i = a.ranges.findIndex(([lo, hi]) => a.last >= lo && a.last <= hi);
+  if (i === -1) return null;
+  if (a.last < a.ranges[i]![1]) return a.last + 1;
+  return a.ranges[i + 1]?.[0] ?? null;
 }
 
 /** Where a conversation's ids of one kind come from: a first id, and the ranges it runs on. */
@@ -505,8 +536,9 @@ const rangesText = (ranges: readonly IdRange[]): string =>
   ranges.map(([a, b]) => (b === Number.MAX_SAFE_INTEGER ? `${a}-` : `${a}-${b}`)).join(', ');
 
 /**
- * The run for `kind`: the overlay's allocation, from `spec[key]` or its first id. With no
- * allocation, `spec[key]` is needed, and the ids run on `fallback`'s ranges.
+ * The run for `kind`: the overlay's allocation, from `spec[key]`, or the id after the previous
+ * conversation's (`after`), or the allocation's first id. With no allocation, the first
+ * conversation needs `spec[key]`, and the ids run on `fallback`'s ranges.
  */
 function idRun(
   content: Content,
@@ -515,12 +547,22 @@ function idRun(
   spec: YMap,
   key: string,
   fallback: (from: number) => IdRange[],
+  after: IdAfter | null,
   at: string,
 ): IdRun {
   const ranges = allocatedRanges(content, overlay, 'me3', kind);
   if (spec[key] !== undefined) {
     const from = intOf(spec, key, at);
     return { from, ranges: ranges.length > 0 ? ranges : fallback(from) };
+  }
+  if (after !== null) {
+    const from = idAfter(after);
+    if (from === null) {
+      throw new CompileError(
+        `${at}: the conversations before it took every ${kind} id up to ${after.last}; give ${key}`,
+      );
+    }
+    return { from, ranges: after.ranges };
   }
   if (ranges.length === 0) {
     throw new CompileError(`${at}: needs ${key}: the ledger gives ${overlay} no me3 ${kind} ids`);
@@ -713,7 +755,7 @@ function lowerScene(
     played: number;
     diagnostics: ConversationSpec['diagnostics'];
   },
-): ConversationGraph {
+): Omit<ConversationGraph, 'silent'> {
   let at = 0;
   const nextString = (): SceneString => strings[at++]!;
   // A follow-on has its root's owner and speakers (the validator checks).
@@ -730,13 +772,15 @@ function lowerScene(
     text: SceneString | null,
     check: GraphCheck | null,
   ): number => {
+    if (text === null) silent();
     entries.push({
       id: entries.length,
       speaker,
       listener,
       text     : text?.id ?? null,
       seconds  : text === null ? 0 : secondsOf(text),
-      skippable: false,
+      // A silent entry is skippable, as vanilla's are, and is written with the silent id.
+      skippable: text === null,
       check,
       sets      : null,
       transition: null,
@@ -871,6 +915,7 @@ function lowerScene(
     played     : o.played,
     diagnostics: o.diagnostics,
     speakers   : o.speakers,
+    strings    : strings.map((x) => ({ id: x.id, text: x.text, female: x.female })),
     starts,
     entries,
     replies,

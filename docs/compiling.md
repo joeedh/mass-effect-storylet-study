@@ -570,7 +570,8 @@ conversations:
       conditional. A mod-owned conditional a node checks compiles with the change set.
       Variants are sibling nodes, which the game tries in order. When a step may play
       nothing, what follows joins the list after it (or, after Shepard lines, an
-      auto-continue sibling passes on), so a skip never strands the wheel;
+      auto-continue sibling passes on), so a skip never strands the wheel. Such a silent
+      entry is skippable, as vanilla's are, and is written with the silent id;
     - a follow-on (`continues:`) of a choice plays after that choice's lines, with its own
       wheel, in the same conversation. Name only the root conversation in
       `conversations:`. In `transitions:`, a follow-on's choices are
@@ -586,8 +587,13 @@ conversations:
   the ledger (`allocations:` in `content/campaign.yaml`).
     - They are taken in order across the allocation's ranges, as the ledger lists them, so
       adding a range later extends it.
-    - The strings are the scene's text in order, then the paraphrase id, which has no
+    - The strings are the scene's text in order, then the silent id, taken only when a
+      node is silent: a silent entry, or Shepard's line that shows no wheel. It has no
       string and must stay out of every TLK.
+    - A change set may name several conversations. Each one's ids run on from the one
+      before it (after its silent id, and after its highest node id), unless it gives its
+      own `strings:` and `node_ids:`. No two may share a package, a res ref, a node id, a
+      bool they set or a transition.
     - A graph that fits `conversation-spec.json` keeps that spec's layout: entries from
       the first node id +1, replies from +101. Any other graph numbers its entries, then
       its replies, straight through.
@@ -597,8 +603,21 @@ conversations:
       ledger gives the overlay, so ranges can be sized before a scene is written.
     - No id may be used twice in the change set.
 
-`compile` writes `tlk-strings.xml` and `conversation-spec.json`, and with transitions
-`new-transitions-input.json`. To build the mod:
+`compile` writes `tlk-strings.xml`, `conversation-graph.json`, and, with transitions,
+`new-transitions-input.json`. When the change set has one conversation and its graph fits
+the version 1 spec, it also writes `conversation-spec.json`.
+
+- `conversation-graph.json` (version 2) holds every conversation, grouped by host level.
+  Each carries its `strings` (`{id, text, female}`, female null unless gendered) and its
+  `silent` id (null when no node is silent). `convgraph.ts` defines it, and
+  `readGraphFile` reads it back and checks it.
+- The level editor's
+  `melevel build-conversations conversation-graph.json <CookedPCConsole>` will build each
+  level once, with all of its conversations. It is being written; until then a graph that
+  doesn't fit the version 1 spec, or a change set with several conversations, has no
+  command to build it, and the README says so.
+
+To build the mod:
 
 - Create a starter-kit LE3 mod with an Internal Name TLK ID above every id (the README
   gives the bound), and put the `.cnd` in its `CookedPCConsole`.

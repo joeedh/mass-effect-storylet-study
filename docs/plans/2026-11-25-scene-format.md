@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 to 7 are done; step 8 is next. This is step 5 of
+Status: in progress. Steps 1 to 8 are done; step 9 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -574,3 +574,31 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
       time, after lowering, so the graph is built and tested.
     - All ten change sets compile byte-identical mod sources. 420 tests pass (4 new in
       `tests/conversation-gender.test.ts`).
+- 2026-11-26: the editor changed course before step 8: `melevel build-conversations` will
+  read `conversation-graph.json` (version 2) directly, rather than new version 1 spec
+  fields. Agreed with it:
+    - each conversation carries `silent`, allocated whenever any node is silent (before,
+      only a no-wheel paraphrase took it, so a silent entry carrying the wheel had none);
+    - silent entries are `skippable: true`, as all 134 ConvNode-less entries in the two
+      template packages are;
+    - each conversation carries `strings: [{id, text, female}]`, and only its own: a
+      conversation's strings never come from another's run;
+    - the editor's reader refuses, for now: games other than le3, speakers, reply types
+      other than STANDARD and AUTOCONTINUE, empty or unsorted starts, a checked last
+      start, and negative check ids. The lowering produces none of these: the last start
+      is unchecked, because a step that may play nothing leaves the list open for what
+      follows.
+- 2026-11-26: **step 8 is done.**
+    - `compile` always writes `conversation-graph.json`, and `conversation-spec.json` only
+      for one conversation that fits it. The README names `melevel add-conversation` for
+      the spec, or `melevel build-conversations` for the graph, saying why.
+    - A change set may name several conversations. Their ids run on from the one before
+      unless given; they may share no package, res ref, node id, bool or transition.
+    - `graphProblems` checks the strings: every text and wheel paraphrase listed, none
+      twice, the silent id never listed, and every silent entry skippable with a silent
+      id.
+    - Recompiling the ten change sets adds `conversation-graph.json` to the two
+      conversation mods, and changes their README's silent-id line; nothing else changes.
+      426 tests pass (6 new in `tests/conversation-graph-file.test.ts`).
+    - The schema went to the editor through the notes above, rather than as a separate
+      message.
