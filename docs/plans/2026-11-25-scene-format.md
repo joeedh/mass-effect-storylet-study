@@ -279,7 +279,9 @@ digest must not change at any step.
 - **Nothing new is proven in game until the editor's writer builds it.** Each of these
   needs an in-game test once it can:
     - an auto-continue reply between two of our entries;
-    - silent entries carrying a Shepard line, and carrying the wheel;
+    - silent entries carrying a Shepard line, and carrying the wheel, written as vanilla's
+      are: no ConvNode or InterpData, and the `silent` id as their text (the editor plays
+      one before relying on it);
     - a `party:` speaker's line, and `stage: copy` with speakers of our own;
     - several no-wheel Shepard lines sharing one paraphrase id;
     - a voice speaker on a point of interest we add, and the name its subtitle shows;
