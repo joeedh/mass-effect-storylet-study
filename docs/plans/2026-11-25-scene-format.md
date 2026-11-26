@@ -1,8 +1,8 @@
 # The scene format: conversations with several speakers and branches
 
-Status: planned and reviewed; the review's findings are folded in. Awaiting the user's go
-ahead. This is step 5 of `2026-11-24-storylet-system-review.md` (its Soon 9 and review
-item 12), and stage 3 of the order of work in `2026-11-10-in-game-storylets.md`.
+Status: in progress. Step 1 is done; step 2 is next. This is step 5 of
+`2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
+order of work in `2026-11-10-in-game-storylets.md`.
 
 ## Goal
 
@@ -358,3 +358,15 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
 
 - 2026-11-25: written and reviewed; the findings are folded in. Awaiting the user's go
   ahead.
+- 2026-11-25: the user approved the plan, and that the editor takes on voice speakers and
+  gendered text (passed to the editor session). Until its writer supports them, `compile`
+  refuses both.
+- 2026-11-25: **step 1 is done.**
+    - `compile/convgraph.ts` holds the graph model, its JSON form (`graphFile`,
+      `readGraphFile`), the structure checks (`graphProblems`), and the version 1 spec
+      derived from a graph that fits it (`specMisfit`, `specOf`).
+    - `lowerScene` replaces `buildSpec`: today's scenes lower to the graph, and the spec
+      comes from the graph. Each conversation change carries both.
+    - All ten change sets compile byte-identical mod sources. Both conversations
+      round-trip through the JSON form (`tests/convgraph.test.ts`, 6 tests).
+    - `conversation-graph.json` isn't written yet (step 8).

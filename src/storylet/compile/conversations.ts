@@ -49,6 +49,8 @@
 import type { TransitionElement } from '../../meplot/gamedata.ts';
 import type { Content, ConversationScene } from '../model.ts';
 import { isModRef } from '../modids.ts';
+import { OWNER, PLAYER, specOf } from './convgraph.ts';
+import type { ConversationGraph, ConversationSpec, GraphEntry, GraphReply } from './convgraph.ts';
 import { elementFor, parseTransitionEffect } from './transitions.ts';
 import { CompileError } from './tree.ts';
 
@@ -68,52 +70,6 @@ export interface ConversationHost {
   readonly stage: 'copy' | 'owner';
 }
 
-/** The spec `GameDataExport add-conversation` reads (see me-gamedata-export's README). */
-export interface ConversationSpec {
-  readonly level: string;
-  readonly template: string;
-  readonly templateConversation: string;
-  readonly package: string;
-  readonly name: string;
-  readonly resRefId: number;
-  readonly sequence: string;
-  readonly after: number | null;
-  readonly afterOutput: string | null;
-  /** Present, and true, when the start goes in front of `startLike`'s. */
-  readonly beforeStart?: true;
-  readonly startLike: string;
-  readonly stage: 'copy' | 'owner';
-  readonly conditional: number;
-  readonly played: number;
-  readonly diagnostics: {
-    readonly out: number;
-    readonly failed: number;
-    readonly preloadDone: number;
-  } | null;
-  readonly entries: readonly {
-    readonly id: number;
-    readonly text: number;
-    readonly seconds: number;
-    readonly sets: number | null;
-    readonly skippable: false;
-    readonly replies: readonly {
-      readonly reply: number;
-      readonly paraphrase: number;
-      readonly category: string;
-    }[];
-  }[];
-  readonly replies: readonly {
-    readonly id: number;
-    readonly text: number;
-    readonly type: 'REPLY_STANDARD';
-    readonly entries: readonly number[];
-    readonly seconds: number;
-    readonly sets: number | null;
-    /** A transition the reply's node runs; absent if none. */
-    readonly transition?: number;
-  }[];
-}
-
 /** A new transition a choice's effects compile into, for `write-transitions`. */
 export interface NewTransition {
   readonly id: number;
@@ -129,8 +85,13 @@ export interface ConversationChange {
   /** The paraphrase of Shepard's opening lines: an id no TLK may hold. */
   readonly silent: number | null;
   readonly transitions: readonly NewTransition[];
+  /** The conversation's nodes, with every id: the editor's writer's input. */
+  readonly graph: ConversationGraph;
+  /** The version 1 spec, derived from the graph, for the interim `add-conversation`. */
   readonly spec: ConversationSpec;
 }
+
+export type { ConversationSpec } from './convgraph.ts';
 
 const CATEGORY = {
   neutral : 'REPLY_CATEGORY_DEFAULT',
@@ -409,22 +370,24 @@ export function loadConversations(
     }
     const strings = texts.map((text, i) => ({ id: first + i, text }));
     const host = hostOf(spec['host'], at);
+    const graph = lowerScene(scene, strings, silent, sets, transitionIds, {
+      host,
+      pkg,
+      resRefId   : intOf(spec, 'res_ref', at),
+      nodeIds    : intOf(spec, 'node_ids', at),
+      conditional: Number(cond.ref.split('.')[2]),
+      played,
+      diagnostics,
+      nodeSets,
+    });
     return {
       storylet : sid,
       condition: cond.name,
       strings,
       silent,
       transitions,
-      spec: buildSpec(scene, strings, silent, sets, transitionIds, {
-        host,
-        pkg,
-        resRefId   : intOf(spec, 'res_ref', at),
-        nodeIds    : intOf(spec, 'node_ids', at),
-        conditional: Number(cond.ref.split('.')[2]),
-        played,
-        diagnostics,
-        nodeSets,
-      }),
+      graph,
+      spec: specOf(graph),
     };
   });
 }
@@ -437,7 +400,8 @@ function sceneTexts(scene: ConversationScene): string[] {
   ];
 }
 
-function buildSpec(
+/** Lower a scene to the game's nodes: the owner's lines are entries, Shepard's replies. */
+function lowerScene(
   scene: ConversationScene,
   strings: readonly { id: number; text: string }[],
   silent: number | null,
@@ -453,7 +417,7 @@ function buildSpec(
     diagnostics: ConversationSpec['diagnostics'];
     nodeSets: number | null;
   },
-): ConversationSpec {
+): ConversationGraph {
   const str = (i: number): { id: number; text: string } => strings[i]!;
   // Owner lines are entries 0..k-1, Shepard's between them replies 0..k-2; then one answer
   // entry and one wheel reply per choice.
@@ -465,12 +429,16 @@ function buildSpec(
   const entryId = (i: number): number => o.nodeIds + 1 + i;
   const replyId = (i: number): number => o.nodeIds + 101 + i;
 
-  const entries: ConversationSpec['entries'][number][] = owner.map((l, i) => ({
-    id       : entryId(i),
-    text     : l.s.id,
-    seconds  : lineSeconds(l.s.text),
-    sets     : null,
-    skippable: false,
+  const entries: GraphEntry[] = owner.map((l, i) => ({
+    id        : entryId(i),
+    speaker   : OWNER,
+    listener  : PLAYER,
+    text      : l.s.id,
+    seconds   : lineSeconds(l.s.text),
+    skippable : false,
+    check     : null,
+    sets      : null,
+    transition: null,
     replies:
       i < k - 1
         ? // A paraphrase with no text: no wheel, and the line plays, as in vanilla.
@@ -481,34 +449,41 @@ function buildSpec(
             category  : CATEGORY[r.wheel],
           })),
   }));
-  const replies: ConversationSpec['replies'][number][] = shepard.map((l, i) => ({
-    id     : replyId(i),
-    text   : l.s.id,
-    type   : 'REPLY_STANDARD',
-    entries: [i + 1],
-    seconds: lineSeconds(l.s.text),
-    sets   : null,
+  const replies: GraphReply[] = shepard.map((l, i) => ({
+    id        : replyId(i),
+    type      : 'REPLY_STANDARD',
+    text      : l.s.id,
+    seconds   : lineSeconds(l.s.text),
+    check     : null,
+    sets      : null,
+    transition: null,
+    entries   : [i + 1],
   }));
   scene.replies.forEach((r, j) => {
     const line = str(n + 3 * j + 1);
     const answer = str(n + 3 * j + 2);
     const transition = transitions.get(r.choice);
     replies.push({
-      id     : replyId(k - 1 + j),
-      text   : line.id,
-      type   : 'REPLY_STANDARD',
-      entries: [k + j],
-      seconds: lineSeconds(line.text),
-      sets   : sets.get(r.choice) ?? null,
-      ...(transition === undefined ? {} : { transition }),
+      id        : replyId(k - 1 + j),
+      type      : 'REPLY_STANDARD',
+      text      : line.id,
+      seconds   : lineSeconds(line.text),
+      check     : null,
+      sets      : sets.get(r.choice) ?? null,
+      transition: transition ?? null,
+      entries   : [k + j],
     });
     entries.push({
-      id       : entryId(k + j),
-      text     : answer.id,
-      seconds  : lineSeconds(answer.text),
-      sets     : null,
-      skippable: false,
-      replies  : [],
+      id        : entryId(k + j),
+      speaker   : OWNER,
+      listener  : PLAYER,
+      text      : answer.id,
+      seconds   : lineSeconds(answer.text),
+      skippable : false,
+      check     : null,
+      sets      : null,
+      transition: null,
+      replies   : [],
     });
   });
 
@@ -519,26 +494,30 @@ function buildSpec(
     // A reply that runs a transition sets no bool of its own: a diagnostic one tells
     // "played, but the transition didn't run" from "never played".
     replies.forEach((r, i) => {
-      if (r.transition !== undefined) replies[i] = { ...r, sets: next++ };
+      if (r.transition !== null) replies[i] = { ...r, sets: next++ };
     });
   }
 
   return {
-    level               : o.host.level,
-    template            : o.host.template,
-    templateConversation: o.host.conversation,
-    package             : o.pkg,
-    name                : `${o.pkg.slice(0, -2)}_dlg`,
-    resRefId            : o.resRefId,
-    sequence            : o.host.sequence,
-    after               : o.host.after,
-    afterOutput         : o.host.output,
-    ...(o.host.beforeStart ? { beforeStart: true as const } : {}),
-    startLike  : o.host.startLike,
-    stage      : o.host.stage,
+    game       : 'le3',
+    package    : o.pkg,
+    name       : `${o.pkg.slice(0, -2)}_dlg`,
+    resRefId   : o.resRefId,
+    host: {
+      level       : o.host.level,
+      template    : o.host.template,
+      conversation: o.host.conversation,
+      sequence    : o.host.sequence,
+      after       : o.host.after,
+      afterOutput : o.host.output,
+      beforeStart : o.host.beforeStart,
+      startLike   : o.host.startLike,
+      stage       : o.host.stage,
+    },
     conditional: o.conditional,
     played     : o.played,
     diagnostics: o.diagnostics,
+    speakers   : [],
     entries,
     replies,
   };
