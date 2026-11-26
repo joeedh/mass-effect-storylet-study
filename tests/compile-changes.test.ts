@@ -437,7 +437,7 @@ describe('conversations', () => {
         '518 Pity.',
       ],
     );
-    const sp = conv!.spec;
+    const sp = conv!.spec!;
     assert.equal(sp.name, 'tt_dlg');
     assert.equal(sp.conditional, 7001);
     assert.equal(sp.played, 30003);
@@ -507,7 +507,7 @@ describe('conversations', () => {
       talk('me3.t.talk', '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006}\n'),
       TALK,
     );
-    assert.deepEqual(ok.conversations[0]!.spec.diagnostics, {
+    assert.deepEqual(ok.conversations[0]!.spec!.diagnostics, {
       out        : 30004,
       failed     : 30005,
       preloadDone: 30006,
@@ -524,7 +524,7 @@ describe('conversations', () => {
 
   test('gives every line without a bool its own, with nodes', () => {
     const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
-    const sp = loadChangeSet(talk('me3.t.talk', d), TALK).conversations[0]!.spec;
+    const sp = loadChangeSet(talk('me3.t.talk', d), TALK).conversations[0]!.spec!;
     // The four entries, then Shepard's opening line; the wheel replies keep theirs.
     assert.deepEqual(
       sp.entries.map((e) => e.sets),
@@ -555,7 +555,7 @@ describe('conversations', () => {
     ]);
     // The reply that runs the transition sets no bool through Kismet.
     assert.deepEqual(
-      conv!.spec.replies.map((r) => [r.sets, r.transition]),
+      conv!.spec!.replies.map((r) => [r.sets, r.transition]),
       [
         [null, 7000],
         [30002, undefined],
@@ -565,7 +565,7 @@ describe('conversations', () => {
     const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
     const diag = loadChangeSet(talk('me3.t.urge', '    transitions: {urge: 7000}\n' + d), TALK);
     assert.deepEqual(
-      diag.conversations[0]!.spec.replies.map((r) => r.sets),
+      diag.conversations[0]!.spec!.replies.map((r) => r.sets),
       [30023, 30002],
     );
 
@@ -618,11 +618,11 @@ describe('conversations', () => {
   test('splices the start in before the host start with before_start', () => {
     const before = (y: string): string =>
       y.replace("after: {conditional: 847, output: 'False'}", 'before_start: true');
-    const sp = loadChangeSet(talk('me3.t.talk', '', before), TALK).conversations[0]!.spec;
+    const sp = loadChangeSet(talk('me3.t.talk', '', before), TALK).conversations[0]!.spec!;
     assert.equal(sp.beforeStart, true);
     assert.equal(sp.after, null);
     assert.equal(sp.afterOutput, null);
-    assert.equal(loadChangeSet(talk(), TALK).conversations[0]!.spec.beforeStart, undefined);
+    assert.equal(loadChangeSet(talk(), TALK).conversations[0]!.spec!.beforeStart, undefined);
     assert.throws(
       () =>
         loadChangeSet(

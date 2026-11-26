@@ -1,6 +1,6 @@
 # The scene format: conversations with several speakers and branches
 
-Status: in progress. Steps 1 and 2 are done; step 3 is next. This is step 5 of
+Status: in progress. Steps 1 to 3 are done; step 4 is next. This is step 5 of
 `2026-11-24-storylet-system-review.md` (its Soon 9 and review item 12), and stage 3 of the
 order of work in `2026-11-10-in-game-storylets.md`.
 
@@ -275,6 +275,8 @@ digest must not change at any step.
 - **Nothing new is proven in game until the editor's writer builds it.** Each of these
   needs an in-game test once it can:
     - an auto-continue reply between two of our entries;
+    - silent entries carrying a Shepard line, and carrying the wheel;
+    - a `party:` speaker's line, and `stage: copy` with speakers of our own;
     - several no-wheel Shepard lines sharing one paraphrase id;
     - a voice speaker on a point of interest we add, and the name its subtitle shows;
     - a bool check and a mod conditional on our nodes;
@@ -381,3 +383,33 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
       talitalks and legion-ceasefire each need 10 strings, 7 nodes and 1 conditional.
     - All ten change sets compile byte-identical mod sources. 374 tests pass (11 new in
       `tests/conversation-ids.test.ts`, 1 in `compile-changes`).
+- 2026-11-26: **step 3 is done.**
+    - `speakers:` loads `party`, `existing` and `voice` bindings; lines come in any order,
+      and a spoken line may say `to:`. Lowering adds a silent entry before a Shepard line
+      that has no entry to hang on (and before a wheel that follows Shepard), and an
+      auto-continue reply between two spoken lines.
+    - The validator accepts ME2 and ME3 scenes; `compile` refuses LE2, and refuses `voice`
+      until the editor's writer adds the actor.
+    - A graph that doesn't fit the version 1 spec now has no spec (`spec: null`), and
+      writing the mod refuses it, naming the misfit, until step 8 writes the graph.
+    - Diagnostics go only on nodes that play (part of step 5, done here because the new
+      nodes needed it).
+    - Changes to the plan, decided while doing it:
+        - `party:` names the member's in-party variable, not the member. The variable must
+          be bound to `Utility.Henchmen.In_Party.<name>` in the storylet's game, and the
+          tag is `hench_<name>`. That gives the tag without a table kept by hand, and the
+          validator can check the variable is one of the storylet's requires. The ME3 tags
+          match LegendaryExplorer's; the ME2 ones (`hench_vixen`, `hench_leading` and so
+          on) follow the same plot names, and are confirmed with the ME2 route.
+        - `to:` is for spoken lines only. Shepard's lines are replies, and the graph gives
+          replies no listener; the interim builder keeps its template's.
+        - `existing:` tags are checked for syntax only. The export doesn't record actor
+          tags, and the exporter takes no new features; the editor's writer reads the
+          level and can check them.
+    - The copied stage, checked: the editor's speaker research found that a start binds
+      only the owner (-1), and its puppet and stage-node links; speakers 0 and up are
+      never linked on the start, but found by tag. So `stage: copy` can't bind any index
+      in our speaker list. Whether a copied puppet link moves one of our speakers to a
+      mark goes on the in-game list.
+    - All ten change sets compile byte-identical mod sources. 383 tests pass (5 new in
+      `tests/conversation-order.test.ts`, 4 in `modids.test.ts`).

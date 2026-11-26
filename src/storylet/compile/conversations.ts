@@ -53,10 +53,18 @@
  *   the conversation. A line lasts its InterpData, which is set from its length.
  */
 import type { TransitionElement } from '../../meplot/gamedata.ts';
-import type { Content, ConversationScene, IdRange } from '../model.ts';
+import { IN_PARTY_PATH } from '../model.ts';
+import type { Content, ConversationScene, ConversationSpeaker, IdRange } from '../model.ts';
 import { allocatedRanges, isModRef, takeIds } from '../modids.ts';
 import { OWNER, PLAYER, specMisfit, specOf } from './convgraph.ts';
-import type { ConversationGraph, ConversationSpec, GraphEntry, GraphReply } from './convgraph.ts';
+import type {
+  ConversationGraph,
+  ConversationSpec,
+  GraphEntry,
+  GraphLink,
+  GraphReply,
+  GraphSpeaker,
+} from './convgraph.ts';
 import { elementFor, parseTransitionEffect } from './transitions.ts';
 import { CompileError } from './tree.ts';
 
@@ -93,8 +101,11 @@ export interface ConversationChange {
   readonly transitions: readonly NewTransition[];
   /** The conversation's nodes, with every id: the editor's writer's input. */
   readonly graph: ConversationGraph;
-  /** The version 1 spec, derived from the graph, for the interim `add-conversation`. */
-  readonly spec: ConversationSpec;
+  /**
+   * The version 1 spec, derived from the graph, for the interim `add-conversation`; null for
+   * a graph that needs the editor's writer (`specMisfit` says why).
+   */
+  readonly spec: ConversationSpec | null;
 }
 
 export type { ConversationSpec } from './convgraph.ts';
@@ -269,6 +280,11 @@ export function loadConversations(
     if (st.scene === null || !('conversation' in st.scene)) {
       throw new CompileError(`${at}: the storylet has no conversation scene`);
     }
+    if (st.game !== 'me3') {
+      throw new CompileError(
+        `${at}: only LE3 conversations compile; LE2 waits for the ME2 route to prove one in game`,
+      );
+    }
     if (!isMap(spec)) {
       throw new CompileError(
         `${at}: must be a mapping {package, res_ref, host}, with node_ids and strings optional`,
@@ -346,9 +362,9 @@ export function loadConversations(
       );
       if (d['nodes'] !== undefined) {
         nodeSets = intOf(d, 'nodes', `${at}: diagnostics`);
-        // Every entry and Shepard's opening lines: the owner's lines, the answers, Shepard's.
-        const owners = scene.lines.filter((l) => l.speaker === 'owner').length;
-        const count = owners + scene.replies.length + (owners - 1) + transitions.length;
+        // Every node that plays and sets nothing: the spoken lines, the answers, Shepard's
+        // lines, then each reply that runs a transition.
+        const count = scene.lines.length + scene.replies.length + transitions.length;
         ids.push(...Array.from({ length: count }, (_, i) => nodeSets! + i));
       }
       const bound = new Set([...content.vars.values()].map((v) => v.ref));
@@ -380,13 +396,20 @@ export function loadConversations(
       at,
     );
     const texts = sceneTexts(scene);
-    const hasSilent = scene.lines.some((l) => l.speaker === 'shepard');
+    const hasSilent = needsSilent(scene);
     const ids = takeRun(stringRun, texts.length + (hasSilent ? 1 : 0), 'string ids', at);
     const silent = hasSilent ? ids[texts.length]! : null;
     const strings = texts.map((text, i) => ({ id: ids[i]!, text }));
     const host = hostOf(spec['host'], at);
+    const voice = scene.speakers.find((sp) => sp.binding === 'voice');
+    if (voice !== undefined) {
+      throw new CompileError(
+        `${at}: speaker ${voice.name} is a voice, whose actor the editor's writer will add; until it can, use existing: with a tag in the host's levels`,
+      );
+    }
     const lowered = lowerScene(scene, strings, silent, sets, transitionIds, {
       host,
+      speakers: scene.speakers.map((sp) => speakerOf(content, sp)),
       pkg,
       resRefId   : intOf(spec, 'res_ref', at),
       conditional: Number(cond.ref.split('.')[2]),
@@ -402,7 +425,7 @@ export function loadConversations(
       silent,
       transitions,
       graph,
-      spec: specOf(graph),
+      spec: specMisfit(graph) === null ? specOf(graph) : null,
     };
   });
 }
@@ -489,7 +512,35 @@ function sceneTexts(scene: ConversationScene): string[] {
   ];
 }
 
-/** Lower a scene to the game's nodes: the owner's lines are entries, Shepard's replies. */
+/**
+ * Whether the scene needs a paraphrase id with no string: for each link that isn't a wheel
+ * choice, which is every Shepard line and every pass-through between two spoken lines.
+ */
+function needsSilent(scene: ConversationScene): boolean {
+  return scene.lines.some(
+    (l, i) => l.speaker === 'shepard' || (i > 0 && scene.lines[i - 1]!.speaker !== 'shepard'),
+  );
+}
+
+/** A speaker's tag, as the game looks it up. */
+function speakerOf(content: Content, sp: ConversationSpeaker): GraphSpeaker {
+  if (sp.binding === 'party') {
+    const m = IN_PARTY_PATH.exec(content.vars.get(sp.target!)?.path ?? '');
+    if (m === null) {
+      throw new CompileError(`speaker ${sp.name}: ${sp.target} isn't an in-party bool`);
+    }
+    return { tag: `hench_${m[1]!.toLowerCase()}`, binding: 'party' };
+  }
+  return { tag: sp.target!, binding: sp.binding };
+}
+
+/**
+ * Lower a scene to the game's nodes. A spoken line is an entry. Shepard's is a reply, its
+ * entry's only one, with the paraphrase that has no string, so no wheel shows. Where Shepard
+ * speaks first or twice in a row, a silent entry carries the reply; between two spoken
+ * lines, an auto-continue reply passes through. The last entry carries the wheel, and each
+ * wheel reply leads to an answer entry, which ends the conversation.
+ */
 function lowerScene(
   scene: ConversationScene,
   strings: readonly { id: number; text: string }[],
@@ -499,6 +550,7 @@ function lowerScene(
   o: {
     host: ConversationHost;
     pkg: string;
+    speakers: readonly GraphSpeaker[];
     resRefId: number;
     conditional: number;
     played: number;
@@ -507,81 +559,105 @@ function lowerScene(
   },
 ): ConversationGraph {
   const str = (i: number): { id: number; text: string } => strings[i]!;
-  // Owner lines are entries 0..k-1, Shepard's between them replies 0..k-2; then one answer
-  // entry and one wheel reply per choice.
-  const opening = scene.lines.map((l, i) => ({ ...l, s: str(i) }));
-  const owner = opening.filter((l) => l.speaker === 'owner');
-  const shepard = opening.filter((l) => l.speaker === 'shepard');
-  const k = owner.length;
-  const n = scene.lines.length;
-  // Placeholders: `numberNodes` gives the real ids.
-  const entryId = (i: number): number => i;
-  const replyId = (i: number): number => i;
+  const index = (name: string): number =>
+    name === 'owner' ? OWNER : scene.speakers.findIndex((sp) => sp.name === name);
 
-  const entries: GraphEntry[] = owner.map((l, i) => ({
-    id        : entryId(i),
-    speaker   : OWNER,
-    listener  : PLAYER,
-    text      : l.s.id,
-    seconds   : lineSeconds(l.s.text),
-    skippable : false,
-    check     : null,
-    sets      : null,
-    transition: null,
-    replies:
-      i < k - 1
-        ? // A paraphrase with no text: no wheel, and the line plays, as in vanilla.
-          [{ reply: i, paraphrase: silent!, category: CATEGORY.neutral }]
-        : scene.replies.map((r, j) => ({
-            reply     : k - 1 + j,
-            paraphrase: str(n + 3 * j).id,
-            category  : CATEGORY[r.wheel],
-          })),
-  }));
-  const replies: GraphReply[] = shepard.map((l, i) => ({
-    id        : replyId(i),
-    type      : 'REPLY_STANDARD',
-    text      : l.s.id,
-    seconds   : lineSeconds(l.s.text),
-    check     : null,
-    sets      : null,
-    transition: null,
-    entries   : [i + 1],
-  }));
-  scene.replies.forEach((r, j) => {
-    const line = str(n + 3 * j + 1);
-    const answer = str(n + 3 * j + 2);
-    const transition = transitions.get(r.choice);
-    replies.push({
-      id        : replyId(k - 1 + j),
-      type      : 'REPLY_STANDARD',
-      text      : line.id,
-      seconds   : lineSeconds(line.text),
-      check     : null,
-      sets      : sets.get(r.choice) ?? null,
-      transition: transition ?? null,
-      entries   : [k + j],
-    });
+  // Ids are placeholders (each node's index); `numberNodes` gives the real ones.
+  const entries: (Omit<GraphEntry, 'replies'> & { replies: GraphLink[] })[] = [];
+  const replies: (Omit<GraphReply, 'entries'> & { entries: number[] })[] = [];
+  const entry = (
+    speaker: number,
+    listener: number,
+    text: { id: number; text: string } | null,
+  ): number => {
     entries.push({
-      id        : entryId(k + j),
-      speaker   : OWNER,
-      listener  : PLAYER,
-      text      : answer.id,
-      seconds   : lineSeconds(answer.text),
+      id: entries.length,
+      speaker,
+      listener,
+      text      : text?.id ?? null,
+      seconds   : text === null ? 0 : lineSeconds(text.text),
       skippable : false,
       check     : null,
       sets      : null,
       transition: null,
       replies   : [],
     });
+    return entries.length - 1;
+  };
+  const reply = (
+    from: number,
+    type: GraphReply['type'],
+    text: { id: number; text: string } | null,
+    link: { paraphrase: number; category: string },
+  ): number => {
+    replies.push({
+      id: replies.length,
+      type,
+      text      : text?.id ?? null,
+      seconds   : text === null ? 0 : lineSeconds(text.text),
+      check     : null,
+      sets      : null,
+      transition: null,
+      entries   : [],
+    });
+    entries[from]!.replies.push({ reply: replies.length - 1, ...link });
+    return replies.length - 1;
+  };
+  const noWheel = { paraphrase: silent ?? 0, category: CATEGORY.neutral };
+
+  // The opening: `last` is the node the next line follows.
+  let last: { entry: number } | { reply: number } | null = null;
+  const silentEntry = (): number => {
+    const e = entry(OWNER, PLAYER, null);
+    if (last !== null && 'reply' in last) replies[last.reply]!.entries.push(e);
+    return e;
+  };
+  for (const [i, l] of scene.lines.entries()) {
+    if (l.speaker === 'shepard') {
+      const from: number = last !== null && 'entry' in last ? last.entry : silentEntry();
+      last = { reply: reply(from, 'REPLY_STANDARD', str(i), noWheel) };
+      continue;
+    }
+    const e = entry(index(l.speaker), l.to === null ? PLAYER : index(l.to), str(i));
+    if (last !== null && 'entry' in last) {
+      replies[reply(last.entry, 'REPLY_AUTOCONTINUE', null, noWheel)]!.entries.push(e);
+    } else if (last !== null) {
+      replies[last.reply]!.entries.push(e);
+    }
+    last = { entry: e };
+  }
+  const opening = replies.length;
+  const wheel = last !== null && 'entry' in last ? last.entry : silentEntry();
+
+  // The wheel, and each choice's answer.
+  const n = scene.lines.length;
+  scene.replies.forEach((r, j) => {
+    const paraphrase = str(n + 3 * j);
+    const line = str(n + 3 * j + 1);
+    const answer = str(n + 3 * j + 2);
+    const k = reply(wheel, 'REPLY_STANDARD', line, {
+      paraphrase: paraphrase.id,
+      category  : CATEGORY[r.wheel],
+    });
+    replies[k] = {
+      ...replies[k]!,
+      sets      : sets.get(r.choice) ?? null,
+      transition: transitions.get(r.choice) ?? null,
+    };
+    replies[k].entries.push(entry(OWNER, PLAYER, answer));
   });
 
   if (o.nodeSets !== null) {
+    // Only nodes that play: spoken entries, Shepard's opening lines, then each reply that
+    // runs a transition, which sets no bool of its own (so a log tells "played, but the
+    // transition didn't run" from "never played").
     let next = o.nodeSets;
-    entries.forEach((e, i) => (entries[i] = { ...e, sets: next++ }));
-    shepard.forEach((_, i) => (replies[i] = { ...replies[i]!, sets: next++ }));
-    // A reply that runs a transition sets no bool of its own: a diagnostic one tells
-    // "played, but the transition didn't run" from "never played".
+    entries.forEach((e, i) => {
+      if (e.text !== null) entries[i] = { ...e, sets: next++ };
+    });
+    replies.forEach((r, i) => {
+      if (i < opening && r.type === 'REPLY_STANDARD') replies[i] = { ...r, sets: next++ };
+    });
     replies.forEach((r, i) => {
       if (r.transition !== null) replies[i] = { ...r, sets: next++ };
     });
@@ -606,7 +682,7 @@ function lowerScene(
     conditional: o.conditional,
     played     : o.played,
     diagnostics: o.diagnostics,
-    speakers   : [],
+    speakers   : o.speakers,
     entries,
     replies,
   };

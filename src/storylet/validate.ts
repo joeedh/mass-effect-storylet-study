@@ -5,8 +5,8 @@ import { checkMarked } from './compile/marks.ts';
 import { Engine, coverage } from './engine.ts';
 import { ExprError, FUNCTIONS, calls, idArg, names, parse, show } from './expr.ts';
 import type { Effect, Node } from './expr.ts';
-import { ownEffects } from './model.ts';
-import type { Content } from './model.ts';
+import { IN_PARTY_PATH, ownEffects } from './model.ts';
+import type { Content, Storylet } from './model.ts';
 import * as py from './pycompat.ts';
 import { modRangeErrors, registerModIds } from './modids.ts';
 
@@ -259,7 +259,12 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     if (st.repeatable) {
       r.errors.push(`${at}: a conversation plays once, so its storylet can't repeat`);
     }
-    if (st.game !== 'me3') r.errors.push(`${at}: conversations compile to LE3 only`);
+    if (st.game !== 'me2' && st.game !== 'me3') {
+      r.errors.push(`${at}: conversation scenes are for ME2 and ME3`);
+    }
+    for (const sp of st.scene.conversation.speakers) {
+      if (sp.binding === 'party') r.errors.push(...partyErrors(content, st, sp.target!, at));
+    }
     if (st.trigger !== 'player') {
       r.errors.push(`${at}: a conversation's storylet needs trigger: player`);
     }
@@ -443,4 +448,41 @@ export function validate(content: Content, opts: ValidateOptions = {}): Report {
     );
   }
   return r;
+}
+
+/** The conjuncts of an expression, through the named conditions it requires. */
+function conjunctsOf(n: Node, content: Content, seen = new Set<string>()): Node[] {
+  if (n.op === '&&') {
+    return [...conjunctsOf(n.left, content, seen), ...conjunctsOf(n.right, content, seen)];
+  }
+  if (n.op === 'name' && !seen.has(n.name)) {
+    const c = content.conditions.get(n.name);
+    if (c !== undefined) return conjunctsOf(c.code, content, new Set([...seen, n.name]));
+  }
+  return [n];
+}
+
+/**
+ * A `party:` speaker: its variable is the storylet's game's in-party bool, and the storylet
+ * requires it, since a speaker who isn't there may end the conversation.
+ */
+function partyErrors(content: Content, st: Storylet, target: string, at: string): string[] {
+  const v = content.vars.get(target);
+  const path = v?.path ?? '';
+  if (
+    v === undefined ||
+    v.type !== 'bool' ||
+    !IN_PARTY_PATH.test(path) ||
+    !path.startsWith(`${st.game}:`)
+  ) {
+    return [
+      `${at}: party: ${target} must be a ${st.game} bool bound to Utility.Henchmen.In_Party.<name>`,
+    ];
+  }
+  const required = conjunctsOf(st.requires, content).some(
+    (c) => c.op === 'name' && c.name === target,
+  );
+  return required
+    ? []
+    : [`${at}: party: ${target} must be one of the storylet's requires, joined with &&`];
 }

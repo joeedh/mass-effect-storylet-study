@@ -207,11 +207,12 @@ describe('conversation scenes', () => {
     assert.deepEqual(content.errors, []);
     assert.deepEqual(content.storylets.get('me3.x.talk')!.scene, {
       conversation: {
-        with   : 'tali',
+        with    : 'tali',
+        speakers: [],
         lines: [
-          { speaker: 'owner', text: 'Hello, Shepard.' },
-          { speaker: 'shepard', text: 'Hi.' },
-          { speaker: 'owner', text: 'How are you?' },
+          { speaker: 'owner', text: 'Hello, Shepard.', to: null },
+          { speaker: 'shepard', text: 'Hi.', to: null },
+          { speaker: 'owner', text: 'How are you?', to: null },
         ],
         replies: [
           { choice: 'a', wheel: 'agree', paraphrase: 'Yes.', line: 'Yes, Tali.', answer: 'Good.' },
@@ -221,7 +222,7 @@ describe('conversation scenes', () => {
     assert.deepEqual(validate(content, { runs: 0 }).errors, []);
   });
 
-  it('rejects lines that do not alternate, bad wheels and shared slots', () => {
+  it('rejects unknown speakers, bad wheels and shared slots', () => {
     const content = contentFrom(`
       game: me3
       storylets:
@@ -245,13 +246,142 @@ describe('conversation scenes', () => {
     const msgs = content.errors.join('\n');
     assert.match(
       msgs,
-      /me3\.x\.order: scene conversation: line 3 must be \{tali: \.\.\.\} or \{shepard: \.\.\.\}/,
+      /me3\.x\.order: scene conversation: line 3 must be \{<speaker>: \.\.\.\} with an optional to:, the speakers being tali, shepard/,
     );
     assert.match(msgs, /me3\.x\.order: scene conversation: reply a: wheel must be/);
-    assert.match(msgs, /me3\.x\.even: scene conversation: lines must alternate/);
+    assert.doesNotMatch(msgs, /me3\.x\.order: scene conversation: line [12]/);
     assert.match(msgs, /me3\.x\.even: scene conversation: two replies share a wheel slot/);
     assert.match(msgs, /me3\.x\.even: scene conversation: reply b: answer must be non-empty text/);
     assert.match(msgs, /me3\.x\.both: a scene is an email or a conversation, not both/);
+  });
+
+  it('loads speakers, and lines in any order with to:', () => {
+    const content = contentFrom(`
+      game: me3
+      vars:
+        me3.squad.garrus.in_party: {ref: me3.bool.17681, path: 'me3:Utility.Henchmen.In_Party.Garrus'}
+      storylets:
+        - id: me3.x.three
+          requires: 'me3.squad.garrus.in_party'
+          choices: [{id: a}]
+          scene:
+            conversation:
+              with: tali
+              speakers:
+                garrus: {party: me3.squad.garrus.in_party}
+                guard: {existing: cit_guard_01}
+                voice: voice
+              lines:
+                - shepard: First.
+                - shepard: Second.
+                - {garrus: To Tali., to: tali}
+                - tali: To Shepard.
+                - {voice: To Garrus., to: garrus}
+              replies: {a: {wheel: agree, paraphrase: P, line: L, answer: A}}
+    `);
+    assert.deepEqual(content.errors, []);
+    const scene = content.storylets.get('me3.x.three')!.scene!;
+    assert.ok('conversation' in scene);
+    assert.deepEqual(scene.conversation.speakers, [
+      { name: 'garrus', binding: 'party', target: 'me3.squad.garrus.in_party' },
+      { name: 'guard', binding: 'existing', target: 'cit_guard_01' },
+      { name: 'voice', binding: 'voice', target: null },
+    ]);
+    assert.deepEqual(
+      scene.conversation.lines.map((l) => [l.speaker, l.to]),
+      [
+        ['shepard', null],
+        ['shepard', null],
+        ['garrus', 'owner'],
+        ['owner', null],
+        ['voice', 'garrus'],
+      ],
+    );
+    assert.deepEqual(validate(content, { runs: 0 }).errors, []);
+  });
+
+  it('rejects bad speakers and bad to:', () => {
+    const content = contentFrom(`
+      game: me3
+      storylets:
+        - id: me3.x.bad
+          choices: [{id: a}]
+          scene:
+            conversation:
+              with: tali
+              speakers:
+                then: voice
+                tali: voice
+                guard: {existing: 'not a tag'}
+                ghost: {pawn: x}
+                kal: voice
+              lines:
+                - {shepard: Hi., to: tali}
+                - {kal: Me., to: kal}
+                - {tali: You., to: nobody}
+              replies: {a: {wheel: agree, paraphrase: P, line: L, answer: A}}
+    `);
+    const msgs = content.errors.join('\n');
+    assert.match(msgs, /speakers: then: a speaker's name is in lower case, and isn't the owner's/);
+    assert.match(msgs, /speakers: tali: a speaker's name/);
+    assert.match(msgs, /speakers: guard: existing: not a tag isn't an actor tag/);
+    assert.match(
+      msgs,
+      /speakers: ghost must be voice, \{party: <in-party variable>\} or \{existing: <actor tag>\}/,
+    );
+    assert.match(msgs, /line 1: Shepard's lines are spoken to the owner, so they take no to:/);
+    assert.match(msgs, /line 2: a line can't be spoken to its own speaker/);
+    assert.match(msgs, /line 3: to: must be one of tali, shepard, kal/);
+  });
+
+  it('needs a party speaker in the party, and in the requires', () => {
+    const party = (requires: string, target = 'me3.squad.garrus.in_party'): string =>
+      validate(
+        contentFrom(`
+          game: me3
+          vars:
+            me3.squad.garrus.in_party: {ref: me3.bool.17681, path: 'me3:Utility.Henchmen.In_Party.Garrus'}
+            me3.x.met: {ref: me3.bool.1}
+          conditions:
+            me3.x.ready: {code: 'me3.x.met && me3.squad.garrus.in_party'}
+          storylets:
+            - id: me3.x.party
+              requires: '${requires}'
+              choices: [{id: a}]
+              scene:
+                conversation:
+                  with: tali
+                  speakers: {garrus: {party: ${target}}}
+                  lines: [{garrus: Hi.}]
+                  replies: {a: {wheel: agree, paraphrase: P, line: L, answer: A}}
+        `),
+        { runs: 0 },
+      ).errors.join('\n');
+    assert.doesNotMatch(party('me3.x.ready'), /party:/);
+    assert.match(
+      party('me3.x.met'),
+      /party: me3.squad.garrus.in_party must be one of the storylet's requires/,
+    );
+    assert.match(
+      party('me3.x.met || me3.squad.garrus.in_party'),
+      /must be one of the storylet's requires, joined with &&/,
+    );
+    assert.match(
+      party('me3.x.met', 'me3.x.met'),
+      /party: me3.x.met must be a me3 bool bound to Utility.Henchmen.In_Party/,
+    );
+  });
+
+  it('may be in ME2, but not ME1', () => {
+    const errs = (game: string): string =>
+      validate(
+        contentFrom(
+          talk().replace('game: me3', `game: ${game}`).replace('me3.x.talk', `${game}.x.talk`),
+        ),
+        { runs: 0 },
+      ).errors.join('\n');
+    assert.doesNotMatch(errs('me2'), /conversation scenes are for/);
+    assert.match(errs('me1'), /conversation scenes are for ME2 and ME3/);
   });
 
   it('plays once, from the player, with a reply for each choice', () => {

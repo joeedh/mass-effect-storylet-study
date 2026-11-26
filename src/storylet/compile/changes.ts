@@ -44,6 +44,7 @@ import { expand } from '../loader.ts';
 import { hasContentBlock, overlayDocs, overlayMainFile, overlayName } from '../overlay.ts';
 import { loadConversations } from './conversations.ts';
 import type { ConversationChange } from './conversations.ts';
+import { specMisfit } from './convgraph.ts';
 import type { GraphCheck } from './convgraph.ts';
 import { compare } from './equiv.ts';
 import * as le3 from './le3.ts';
@@ -342,10 +343,10 @@ export function allocationErrors(changes: ChangeSet, content: Content): string[]
     }
   }
   for (const c of changes.conversations) {
-    const owner = content.packages.get(c.spec.package);
+    const owner = content.packages.get(c.graph.package);
     if (owner !== name) {
       out.push(
-        `${name}: package ${c.spec.package} ${owner === undefined ? "isn't reserved in the ledger" : `is ${owner}'s`}`,
+        `${name}: package ${c.graph.package} ${owner === undefined ? "isn't reserved in the ledger" : `is ${owner}'s`}`,
       );
     }
   }
@@ -797,8 +798,13 @@ export function writeModSources(
       );
     }
     for (const c of changes.conversations) {
-      write('conversation-spec.json', JSON.stringify(c.spec, null, 2) + '\n');
       const sp = c.spec;
+      if (sp === null) {
+        throw new CompileError(
+          `${c.storylet}: the conversation needs the editor's writer, which conversation-graph.json will feed: ${specMisfit(c.graph)}`,
+        );
+      }
+      write('conversation-spec.json', JSON.stringify(sp, null, 2) + '\n');
       const sets = sp.replies.flatMap((r) => (r.sets === null ? [] : [r.sets]));
       const from =
         sp.beforeStart === true

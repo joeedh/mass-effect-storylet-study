@@ -47,6 +47,7 @@ import {
   Content,
   isVarType,
   makeCondition,
+  RESERVED_SPEAKER_NAMES,
   WHEEL_CATEGORIES,
 } from './model.ts';
 import { allocationLayoutErrors } from './modids.ts';
@@ -56,6 +57,7 @@ import type {
   ConversationLine,
   ConversationReply,
   ConversationScene,
+  ConversationSpeaker,
   IdRange,
   Outcome,
   Scene,
@@ -783,8 +785,10 @@ function lineText(v: unknown, what: string, errors: string[]): string {
 }
 
 /**
- * `conversation: {with, lines, replies}`. `lines` is a list of one-key mappings, `{<with>:
- * text}` or `{shepard: text}`, alternating and starting and ending with `with`. `replies`
+ * `conversation: {with, speakers, lines, replies}`. `speakers` (optional) maps each other
+ * speaker's name to `voice`, `{party: <in-party variable>}` or `{existing: <actor tag>}`.
+ * `lines` is a list of mappings with one speaker key (`<with>`, `shepard` or a speaker) and
+ * optionally `to:` (whom the line is spoken to; Shepard by default), in any order. `replies`
  * maps each choice id to `{wheel, paraphrase, line, answer}`.
  */
 function conversationOf(raw: unknown, where: string, errors: string[]): ConversationScene | null {
@@ -792,32 +796,59 @@ function conversationOf(raw: unknown, where: string, errors: string[]): Conversa
     errors.push(`${where} must be a mapping {with, lines, replies}`);
     return null;
   }
-  const extra = Object.keys(raw).filter((k) => !['with', 'lines', 'replies'].includes(k));
+  const extra = Object.keys(raw).filter(
+    (k) => !['with', 'speakers', 'lines', 'replies'].includes(k),
+  );
   if (extra.length) errors.push(`${where}: unknown keys ${sortedKeys(extra)}`);
   const owner = get(raw, 'with');
-  if (typeof owner !== 'string' || !/^[a-z][a-z0-9_]*$/.test(owner) || owner === 'shepard') {
-    errors.push(`${where} needs with: the NPC's name, in lower case (not shepard)`);
+  if (
+    typeof owner !== 'string' ||
+    !SPEAKER_NAME.test(owner) ||
+    RESERVED_SPEAKER_NAMES.includes(owner)
+  ) {
+    errors.push(
+      `${where} needs with: the NPC's name, in lower case (not ${RESERVED_SPEAKER_NAMES.join(', ')})`,
+    );
     return null;
   }
+  const speakers = speakersOf(get(raw, 'speakers'), owner, `${where}: speakers`, errors);
+  const names = new Map<string, string>([
+    [owner, 'owner'],
+    ['shepard', 'shepard'],
+    ...speakers.map((sp) => [sp.name, sp.name] as const),
+  ]);
 
   const lines: ConversationLine[] = [];
   const rawLines = get(raw, 'lines');
+  const known = [...names.keys()].join(', ');
   if (!Array.isArray(rawLines) || rawLines.length === 0) {
-    errors.push(`${where} needs lines: a list of {${owner}: ...} and {shepard: ...}`);
+    errors.push(`${where} needs lines: a list of {<speaker>: ...}, the speakers being ${known}`);
   } else {
     rawLines.forEach((l: unknown, i) => {
-      const keys = isMap(l) ? Object.keys(l) : [];
-      if (!isMap(l) || keys.length !== 1 || (keys[0] !== owner && keys[0] !== 'shepard')) {
-        errors.push(`${where}: line ${i + 1} must be {${owner}: ...} or {shepard: ...}`);
+      const at = `${where}: line ${i + 1}`;
+      const keys = isMap(l) ? Object.keys(l).filter((k) => k !== 'to') : [];
+      if (!isMap(l) || keys.length !== 1 || !names.has(keys[0]!)) {
+        errors.push(
+          `${at} must be {<speaker>: ...} with an optional to:, the speakers being ${known}`,
+        );
         return;
       }
-      const speaker = keys[0] === owner ? 'owner' : 'shepard';
-      lines.push({ speaker, text: lineText(l[keys[0]], `${where}: line ${i + 1}`, errors) });
+      const speaker = names.get(keys[0]!)!;
+      let to: string | null = null;
+      if (Object.hasOwn(l, 'to')) {
+        const t = l['to'];
+        if (speaker === 'shepard') {
+          errors.push(`${at}: Shepard's lines are spoken to the owner, so they take no to:`);
+        } else if (typeof t !== 'string' || !names.has(t)) {
+          errors.push(`${at}: to: must be one of ${known}`);
+        } else if (names.get(t) === speaker) {
+          errors.push(`${at}: a line can't be spoken to its own speaker`);
+        } else if (t !== 'shepard') {
+          to = names.get(t)!;
+        }
+      }
+      lines.push({ speaker, text: lineText(l[keys[0]!], at, errors), to });
     });
-    const alternates = lines.every((l, i) => l.speaker === (i % 2 === 0 ? 'owner' : 'shepard'));
-    if (lines.length === rawLines.length && (!alternates || lines.length % 2 === 0)) {
-      errors.push(`${where}: lines must alternate, starting and ending with ${owner}`);
-    }
   }
 
   const replies: ConversationReply[] = [];
@@ -852,7 +883,49 @@ function conversationOf(raw: unknown, where: string, errors: string[]): Conversa
       errors.push(`${where}: two replies share a wheel slot`);
     }
   }
-  return { with: owner, lines, replies };
+  return { with: owner, speakers, lines, replies };
+}
+
+const SPEAKER_NAME = /^[a-z][a-z0-9_]*$/;
+
+/** `speakers:`: each other speaker's name and binding, in order (the speaker list's). */
+function speakersOf(
+  raw: unknown,
+  owner: string,
+  where: string,
+  errors: string[],
+): ConversationSpeaker[] {
+  if (raw === undefined) return [];
+  if (!isMap(raw)) {
+    errors.push(`${where} must map speaker names to voice, {party: ...} or {existing: ...}`);
+    return [];
+  }
+  const out: ConversationSpeaker[] = [];
+  for (const [name, b] of Object.entries(raw)) {
+    const at = `${where}: ${name}`;
+    if (!SPEAKER_NAME.test(name) || RESERVED_SPEAKER_NAMES.includes(name) || name === owner) {
+      errors.push(
+        `${at}: a speaker's name is in lower case, and isn't the owner's or one of ${RESERVED_SPEAKER_NAMES.join(', ')}`,
+      );
+      continue;
+    }
+    if (b === 'voice') {
+      out.push({ name, binding: 'voice', target: null });
+      continue;
+    }
+    const key = isMap(b) && Object.keys(b).length === 1 ? Object.keys(b)[0]! : '';
+    const target = isMap(b) ? b[key] : undefined;
+    if ((key !== 'party' && key !== 'existing') || typeof target !== 'string' || target === '') {
+      errors.push(`${at} must be voice, {party: <in-party variable>} or {existing: <actor tag>}`);
+      continue;
+    }
+    if (key === 'existing' && !/^[A-Za-z][A-Za-z0-9_]*$/.test(target)) {
+      errors.push(`${at}: existing: ${target} isn't an actor tag`);
+      continue;
+    }
+    out.push({ name, binding: key, target });
+  }
+  return out;
 }
 
 /**

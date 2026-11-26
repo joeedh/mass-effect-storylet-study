@@ -257,6 +257,14 @@ place of an `email:`.
   have choices but no outcomes. Its replies must be exactly its choices.
 - **Text:** lines are single paragraphs. The loader collapses YAML's wrapping, as it does
   an email's body.
+- **Changed since** by the scene format (`docs/plans/2026-11-25-scene-format.md`, whose
+  last step writes the format up in full):
+    - `speakers:` adds speakers beside the owner and Shepard:
+      `{party: <in-party variable>}`, `{existing: <actor tag>}` or `voice`. Lines come in
+      any order, and a spoken line may say `to:` whom. Two spoken lines in a row are
+      joined by an auto-continue reply, as vanilla joins them; Shepard first, or twice in
+      a row, goes through a silent entry.
+    - Scenes may be ME2 or ME3. Only LE3 compiles until the ME2 route.
 
 Modelling the conversation's condition (9001) needed two variables the content didn't
 have, both now bound and their writers modelled:

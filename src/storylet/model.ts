@@ -118,11 +118,42 @@ export const WHEEL_CATEGORIES: readonly WheelCategory[] = [
   'hostile',
 ];
 
-/** One line before the wheel: the conversation's owner's, or Shepard's (no wheel). */
+/** One line before the wheel (Shepard's show no wheel). */
 export interface ConversationLine {
-  readonly speaker: 'owner' | 'shepard';
+  /** `owner`, `shepard`, or a name from the scene's `speakers`. */
+  readonly speaker: string;
   readonly text: string;
+  /** Whom it is spoken to: `owner` or a speaker's name; null for Shepard. */
+  readonly to: string | null;
 }
+
+/**
+ * How the game finds a speaker other than the owner and Shepard, by actor tag:
+ * - `party`: a squad member, spawned at run time. `target` is their in-party variable, whose
+ *   plot path names them (`Utility.Henchmen.In_Party.Tali` is `hench_tali`).
+ * - `existing`: an actor already in the host's levels; `target` is its tag.
+ * - `voice`: an invisible actor the editor's writer adds; `target` is null.
+ */
+export interface ConversationSpeaker {
+  readonly name: string;
+  readonly binding: 'party' | 'existing' | 'voice';
+  readonly target: string | null;
+}
+
+/** An in-party variable's plot path: the squad member's name is the tag's (`hench_tali`). */
+export const IN_PARTY_PATH = /^(?:me2|me3):Utility\.Henchmen\.In_Party\.([A-Za-z]+)$/;
+
+/** Names no speaker may take: line keys, and the owner's and Shepard's own. */
+export const RESERVED_SPEAKER_NAMES: readonly string[] = [
+  'owner',
+  'shepard',
+  'if',
+  'to',
+  'one_of',
+  'then',
+  'back',
+  'investigate',
+];
 
 /** One wheel choice: the storylet's choice `choice`, its line and the owner's answer. */
 export interface ConversationReply {
@@ -134,11 +165,12 @@ export interface ConversationReply {
 }
 
 /**
- * An unvoiced conversation with one NPC (`with`, as written in the YAML). Lines alternate,
- * the owner's first and last, as BioWare's do; then the wheel.
+ * An unvoiced conversation owned by one NPC (`with`, as written in the YAML), with any other
+ * `speakers`: lines in any order, then the wheel.
  */
 export interface ConversationScene {
   readonly with: string;
+  readonly speakers: readonly ConversationSpeaker[];
   readonly lines: readonly ConversationLine[];
   readonly replies: readonly ConversationReply[];
 }
