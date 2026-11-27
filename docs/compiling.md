@@ -655,8 +655,10 @@ To build the mod:
       The game plays one conversation per interaction; the other plays on a later visit if
       its conditional still holds. Nothing checks that two such conditionals exclude each
       other, so `compile` warns, and the README says, which conversations start at the
-      same place and which of them plays. The same place is the same level and sequence,
-      and either the same conditional and output or the same host start.
+      same place and which of them plays. The same place is the same level, sequence and
+      mode: two `after` starts on the same conditional and output, or two `before_start`
+      starts in front of the same host start. An `after` start never shares a place with a
+      `before_start` one, whatever their `start_like`.
     - It refuses, for now: LE2, `speakers:`, and gendered strings (as `compile` does).
     - It built the two shipped conversations into the same levels as `add-conversation`,
       byte for byte. Checks, several starts and silent entries haven't been played in game
