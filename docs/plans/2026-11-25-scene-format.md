@@ -610,3 +610,9 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
     - Left to the editor: `melevel build-conversations` (reading the graph file) and the
       TLK writer's female section. Until they exist, a scene that doesn't fit version 1, a
       change set with several conversations, and gendered text can't be built.
+- 2026-11-26: the level editor's play test of the graph features passed on Tali's save:
+  checked and silent starts, silent entries carrying the wheel, bool and conditional
+  checks, and Shepard's line with `if:` all played as the graph says. The one surprise is
+  a game rule: a wheel with one passing reply isn't shown, and that reply is taken. No
+  lowering change; recorded for authors in `schema-evolution.md`. Two conversations on one
+  level are not yet tested in game.

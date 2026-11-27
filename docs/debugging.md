@@ -524,6 +524,33 @@ means file order is deciding.
   written 8.51 s after Tali's first line, her second followed 2.5 s later, and no wheel
   showed for it.
 
+### A wheel with one passing reply never showed
+
+- **Symptom:** in the level editor's play test of the graph features (run A, on Tali's
+  save), a silent entry carried a wheel with two replies, one hidden by an unset bool. No
+  wheel appeared: the visible reply's line played straight after Shepard's line.
+- **How it was found:** the two candidate causes were that a wheel on a silent entry
+  doesn't show, or that the game skips a wheel with one passing reply.
+    - Vanilla LE3 puts wheels on silent entries routinely: over 20 LOC packages, 129
+      silent entries carry two or more standard replies with a paraphrase, 72 of them with
+      a checked reply. That made the first cause unlikely.
+    - Run A2, the same entry with both replies passing, showed the wheel with both.
+    - Run C, a spoken entry with one passing reply, also played the reply with no wheel;
+      the reply's bool was written exactly the line's 9.1 s after it started.
+- **Cause:** the game's rule: when one reply passes, it is taken without a wheel.
+- **Fix:** none needed in the lowering. Authors should know that a choice whose `requires`
+  hides every other one is taken without the player choosing; recorded in
+  `schema-evolution.md`'s scene format section.
+
+### PlotHarness couldn't set a mod bool in a fresh save
+
+- **Symptom:** in the same play test, `plot set` had no effect on a mod-owned bool (in the
+  30,000s) in a save where no mod bool had been set yet.
+- **Cause:** the save's bool table ends at 25,120. The game grows it, in 32-bit words,
+  when Kismet sets a higher bool; PlotHarness doesn't.
+- **Fix:** play once so the mod sets one of its bools, save there, and use that save for
+  later runs.
+
 ### `--allow-modded` doesn't see a mod DLC's `.cnd`
 
 - **Symptom:** with the email mod installed,

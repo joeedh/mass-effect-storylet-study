@@ -366,6 +366,11 @@ game.
 - The engine ignores line checks: they choose text, not what the storylet does.
 - A conversation's storylet needs a choice with no `requires`. The game plays the
   conversation whenever its conditional holds, so some choice must always be offered.
+- When only one reply on a wheel passes its check, the game plays it without showing the
+  wheel, on a spoken or a silent entry alike. So a choice whose `requires` hides every
+  other one is taken without the player choosing it, and the engine's offering it as a
+  choice is the one place the model and the game differ. Confirmed in game
+  (`docs/debugging.md`).
 
 ### Follow-ons
 
