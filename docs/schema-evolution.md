@@ -401,7 +401,8 @@ game.
   list, the strings and the silent id. Every id the level editor's writer needs is in it,
   allocated from the overlay's ledger entry; the writer allocates nothing.
 - `compile` writes it as `conversation-graph.json` (version 2), grouped by host level, so
-  a change set may hold several conversations (`docs/compiling.md`). The version 1 spec is
-  still written while a single conversation fits it.
+  a change set may hold several conversations (`docs/compiling.md`). Its spoken entries
+  are skippable non-text lines, which the version 1 spec can't say, so compiled scenes
+  build only from the graph.
 - The graph is the starting point for the format in the graph compile plan's step 3
   (`docs/plans/2026-11-24-graph-compile.md`), which models existing conversations.

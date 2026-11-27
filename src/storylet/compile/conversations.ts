@@ -45,7 +45,9 @@
  *   replies, and choices that run a transition), from that id, so the log times every line.
  *   They must be mod-owned and bound to no variable.
  * - The structure is BioWare's, as the 7b probes found it: the owner's lines are entries,
- *   unskippable because they have no VO (an unvoiced skippable line waits to be skipped). A
+ *   skippable. An unvoiced skippable line waits to be skipped unless it is also a
+ *   non-text line, so the level editor's graph writer sets bNonTextLine on every skippable
+ *   spoken entry; the line then ends after its InterpData and can be skipped. A
  *   Shepard line between two of them is the entry's only reply, a standard one whose
  *   paraphrase no TLK holds, so no wheel shows and the line plays. (An auto-continue reply
  *   is a silent pass-through: the game never plays its line.) The last opening entry
@@ -587,10 +589,10 @@ function takeRun(run: IdRun, count: number, what: string, at: string): number[] 
 }
 
 /**
- * Give a lowered graph its node ids from `run`. A graph that fits the version 1 spec keeps
- * that spec's layout (entries from the first id +1, replies from +101), so today's scenes
- * keep their ids, as long as the layout's ids are all in the run. Any other graph numbers
- * its entries, then its replies, straight through the run.
+ * Give a lowered graph its node ids from `run`, in the version 1 spec's layout (entries from
+ * the first id +1, replies from +101) when it has at most 100 entries and the layout's ids
+ * are all in the run, so the shipped scenes keep their ids. Otherwise its entries, then its
+ * replies, are numbered straight through the run.
  */
 export function numberNodes(g: ConversationGraph, run: IdRun, at: string): ConversationGraph {
   const layout = [
@@ -600,7 +602,7 @@ export function numberNodes(g: ConversationGraph, run: IdRun, at: string): Conve
   const inRun = (id: number): boolean =>
     id >= run.from && run.ranges.some(([a, b]) => id >= a && id <= b);
   const ids =
-    specMisfit(g) === null && g.entries.length <= 100 && layout.every(inRun)
+    g.entries.length <= 100 && layout.every(inRun)
       ? layout
       : takeRun(run, g.entries.length + g.replies.length, 'node ids', at);
   const n = g.entries.length;
@@ -779,8 +781,9 @@ function lowerScene(
       listener,
       text     : text?.id ?? null,
       seconds  : text === null ? 0 : secondsOf(text),
-      // A silent entry is skippable, as vanilla's are, and is written with the silent id.
-      skippable: text === null,
+      // Every entry is skippable. A silent one is written with the silent id, as vanilla's
+      // are; the editor's writer gives a spoken one bNonTextLine, so it still ends by itself.
+      skippable: true,
       check,
       sets      : null,
       transition: null,

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { loadChangeSet } from '../src/storylet/compile/changes.ts';
 import { graphProblems, OWNER, PLAYER, specMisfit } from '../src/storylet/compile/convgraph.ts';
-import { contentFrom, dedent } from './helpers.ts';
+import { contentFrom, dedent, unskippable } from './helpers.ts';
 
 /** Content with one ME3 conversation storylet whose scene is `scene` (YAML, indented). */
 const contentWith = (scene: string, game = 'me3'): ReturnType<typeof contentFrom> =>
@@ -105,12 +105,12 @@ void describe('lowering a scene in any order', () => {
         ['REPLY_STANDARD', 515, [4], 30001],
       ],
     );
-    // Not the version 1 spec: numbered straight through, entries then replies.
+    // Not the version 1 spec, but numbered in its layout: entries from +1, replies from +101.
     assert.match(specMisfit(g)!, /speakers other than/);
     assert.equal(c.spec, null);
     assert.deepEqual(
       [...g.entries, ...g.replies].map((n) => n.id),
-      Array.from({ length: 9 }, (_, i) => 9001100 + i),
+      [...g.entries.map((_, i) => 9001101 + i), ...g.replies.map((_, i) => 9001201 + i)],
     );
   });
 
@@ -130,7 +130,7 @@ void describe('lowering a scene in any order', () => {
       ],
     );
     assert.deepEqual(g.replies[0]!.entries, [1]);
-    assert.match(specMisfit(g)!, /is silent/);
+    assert.match(specMisfit(unskippable(g))!, /is silent/);
   });
 
   void it('puts diagnostics only on nodes that play', () => {

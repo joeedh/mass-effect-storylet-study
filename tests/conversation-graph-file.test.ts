@@ -237,7 +237,7 @@ void describe('a silent entry', () => {
     assert.deepEqual(
       c.graph.entries.map((e) => [e.text, e.skippable]),
       [
-        [510, false],
+        [510, true],
         [null, true],
       ],
     );

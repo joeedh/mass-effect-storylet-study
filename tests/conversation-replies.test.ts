@@ -6,10 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { loadChangeSet } from '../src/storylet/compile/changes.ts';
-import { graphProblems, OWNER } from '../src/storylet/compile/convgraph.ts';
+import { graphProblems, OWNER, specMisfit } from '../src/storylet/compile/convgraph.ts';
 import type { ConversationGraph } from '../src/storylet/compile/convgraph.ts';
 import { validate } from '../src/storylet/validate.ts';
-import { contentFrom, dedent } from './helpers.ts';
+import { contentFrom, dedent, unskippable } from './helpers.ts';
 
 /** Content with one ME3 conversation storylet, choices `home` and `away`, and `scene`. */
 const contentWith = (scene: string): ReturnType<typeof contentFrom> =>
@@ -182,8 +182,9 @@ void describe('investigate replies', () => {
       ],
     );
     assert.deepEqual(choicesPerPath(g), [1, 1, 1, 1]);
-    // Owner and Shepard only, every node with text: the version 1 spec, in its layout.
-    assert.notEqual(c.spec, null);
+    // Owner and Shepard only, every node with text: the version 1 spec's shape, but for
+    // its skippable entries, in its layout.
+    assert.equal(specMisfit(unskippable(g)), null);
     assert.equal(c.silent, null);
     assert.deepEqual(
       g.entries.map((e) => e.id),

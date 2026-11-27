@@ -17,7 +17,7 @@ import {
 } from '../src/storylet/compile/changes.ts';
 import type { PlotIds } from '../src/storylet/compile/changes.ts';
 import { lineSeconds } from '../src/storylet/compile/conversations.ts';
-import { graphFile, readGraphFile } from '../src/storylet/compile/convgraph.ts';
+import { graphFile, readGraphFile, specMisfit } from '../src/storylet/compile/convgraph.ts';
 import { CompileError } from '../src/storylet/compile/tree.ts';
 import { loadContent } from '../src/storylet/loader.ts';
 import { ROOT, contentFrom, dedent } from './helpers.ts';
@@ -438,12 +438,16 @@ describe('conversations', () => {
         '518 Pity.',
       ],
     );
-    const sp = conv!.spec!;
+    const sp = conv!.graph;
     assert.equal(sp.name, 'tt_dlg');
     assert.equal(sp.conditional, 7001);
     assert.equal(sp.played, 30003);
     assert.equal(sp.diagnostics, null);
-    assert.equal(sp.stage, 'copy');
+    assert.equal(sp.host.stage, 'copy');
+    // Spoken entries are skippable: the level editor's writer makes them non-text lines,
+    // so they end by themselves. That is outside the version 1 spec.
+    assert.equal(conv!.spec, null);
+    assert.equal(specMisfit(sp), 'entry 9001101 is skippable');
     // Tali's lines are entries; Shepard's between them a standard reply whose paraphrase,
     // 519, has no string; the wheel is on the last opening entry, and each reply leads to
     // its answer.
@@ -455,18 +459,18 @@ describe('conversations', () => {
         e.replies.map((r) => [r.reply, r.paraphrase, r.category]),
       ]),
       [
-        [9001101, 510, false, [[0, 519, 'REPLY_CATEGORY_DEFAULT']]],
+        [9001101, 510, true, [[0, 519, 'REPLY_CATEGORY_DEFAULT']]],
         [
           9001102,
           512,
-          false,
+          true,
           [
             [1, 513, 'REPLY_CATEGORY_AGREE'],
             [2, 516, 'REPLY_CATEGORY_DISAGREE'],
           ],
         ],
-        [9001103, 515, false, []],
-        [9001104, 518, false, []],
+        [9001103, 515, true, []],
+        [9001104, 518, true, []],
       ],
     );
     assert.deepEqual(
@@ -487,7 +491,6 @@ describe('conversations', () => {
       'compile-input.json',
       'tlk-strings.xml',
       'conversation-graph.json',
-      'conversation-spec.json',
       'README.txt',
     ]);
     assert.match(
@@ -498,10 +501,6 @@ describe('conversations', () => {
     assert.deepEqual(
       readGraphFile(JSON.parse(fs.readFileSync(path.join(dir, 'conversation-graph.json'), 'utf8'))),
       graphFile([conv!.graph]),
-    );
-    assert.deepEqual(
-      JSON.parse(fs.readFileSync(path.join(dir, 'conversation-spec.json'), 'utf8')),
-      sp,
     );
     assert.match(
       fs.readFileSync(path.join(dir, 'README.txt'), 'utf8'),
@@ -514,7 +513,7 @@ describe('conversations', () => {
       talk('me3.t.talk', '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006}\n'),
       TALK,
     );
-    assert.deepEqual(ok.conversations[0]!.spec!.diagnostics, {
+    assert.deepEqual(ok.conversations[0]!.graph.diagnostics, {
       out        : 30004,
       failed     : 30005,
       preloadDone: 30006,
@@ -531,7 +530,7 @@ describe('conversations', () => {
 
   test('gives every line without a bool its own, with nodes', () => {
     const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
-    const sp = loadChangeSet(talk('me3.t.talk', d), TALK).conversations[0]!.spec!;
+    const sp = loadChangeSet(talk('me3.t.talk', d), TALK).conversations[0]!.graph;
     // The four entries, then Shepard's opening line; the wheel replies keep theirs.
     assert.deepEqual(
       sp.entries.map((e) => e.sets),
@@ -562,17 +561,17 @@ describe('conversations', () => {
     ]);
     // The reply that runs the transition sets no bool through Kismet.
     assert.deepEqual(
-      conv!.spec!.replies.map((r) => [r.sets, r.transition]),
+      conv!.graph.replies.map((r) => [r.sets, r.transition]),
       [
         [null, 7000],
-        [30002, undefined],
+        [30002, null],
       ],
     );
     // With nodes: the three entries, then the reply that runs the transition.
     const d = '    diagnostics: {out: 30004, failed: 30005, preload_done: 30006, nodes: 30020}\n';
     const diag = loadChangeSet(talk('me3.t.urge', '    transitions: {urge: 7000}\n' + d), TALK);
     assert.deepEqual(
-      diag.conversations[0]!.spec!.replies.map((r) => r.sets),
+      diag.conversations[0]!.graph.replies.map((r) => r.sets),
       [30023, 30002],
     );
 
@@ -625,11 +624,11 @@ describe('conversations', () => {
   test('splices the start in before the host start with before_start', () => {
     const before = (y: string): string =>
       y.replace("after: {conditional: 847, output: 'False'}", 'before_start: true');
-    const sp = loadChangeSet(talk('me3.t.talk', '', before), TALK).conversations[0]!.spec!;
+    const sp = loadChangeSet(talk('me3.t.talk', '', before), TALK).conversations[0]!.graph.host;
     assert.equal(sp.beforeStart, true);
     assert.equal(sp.after, null);
     assert.equal(sp.afterOutput, null);
-    assert.equal(loadChangeSet(talk(), TALK).conversations[0]!.spec!.beforeStart, undefined);
+    assert.equal(loadChangeSet(talk(), TALK).conversations[0]!.graph.host.beforeStart, false);
     assert.throws(
       () =>
         loadChangeSet(

@@ -494,10 +494,18 @@ means file order is deciding.
 - **Cause:** a skippable line with no VO never ends by itself, and the wheel is timed
   against the line's VO. Skipping a line with one reply takes that reply, so no wheel was
   needed.
-- **Fix:** `add-conversation` writes unvoiced entries with `bSkippable = False` (the
-  spec's `skippable`), so they end with their `InterpData` as replies do. Confirmed by
-  probe 3: the unskippable line ended by itself after its 3 s, and the wheel showed both
-  replies.
+- **Fix:** at first, `add-conversation` wrote unvoiced entries with `bSkippable = False`
+  (the spec's `skippable`), so they ended with their `InterpData` as replies do. Confirmed
+  by probe 3: the unskippable line ended by itself after its 3 s, and the wheel showed
+  both replies. But the player couldn't skip them.
+- **Later fix (2026-11-26):** the level editor's skippable-lines probe found that an
+  unvoiced entry with both `bSkippable` and `bNonTextLine` shows its text (from the VO
+  elements track), ends by itself after its `InterpLength`, shows a following wheel while
+  it is still up, and can be skipped. Without `bNonTextLine` it still waits, though its
+  Interp's Completed fires on time. So `compile` now marks every entry skippable, and
+  `build-conversations` sets `bNonTextLine` on the spoken ones. Silent entries stay
+  skippable with `bNonTextLine` false, as vanilla's are. Not yet played: skipping a line
+  that leads to a wheel, and skipping Shepard's replies.
 
 ### Shepard's line between two NPC lines never played
 

@@ -11,7 +11,7 @@ import type { ConversationGraph } from '../src/storylet/compile/convgraph.ts';
 import { parse } from '../src/storylet/expr.ts';
 import { sceneCheck } from '../src/storylet/scenecheck.ts';
 import { validate } from '../src/storylet/validate.ts';
-import { contentFrom, dedent } from './helpers.ts';
+import { contentFrom, dedent, unskippable } from './helpers.ts';
 
 const DECLS = `
     mod_ids:
@@ -149,7 +149,7 @@ void describe('conditional lines', () => {
       ],
     );
     assert.deepEqual(g.starts, [0]);
-    assert.match(specMisfit(g)!, /has a check|is REPLY_AUTOCONTINUE/);
+    assert.match(specMisfit(unskippable(g))!, /has a check|is REPLY_AUTOCONTINUE/);
   });
 
   void it('skip a first line through the starting list', () => {

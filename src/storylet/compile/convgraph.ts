@@ -20,7 +20,10 @@
  * - `strings` holds the text of every string id a node uses, male and female (null when
  *   the text isn't gendered). `silent` is the id no TLK holds: the text a silent entry is
  *   written with, and every no-wheel paraphrase. It is null when no node is silent.
- * - A silent entry is skippable, as vanilla's are, and the writer gives it no ConvNode.
+ * - A silent entry is skippable, as vanilla's are, and the writer gives it no ConvNode. A
+ *   skippable spoken entry gets bNonTextLine from the level editor's writer, so it ends
+ *   after its InterpData instead of waiting to be skipped. The version 1 builders don't set
+ *   it, so version 1 takes only unskippable entries.
  */
 import { CompileError } from './tree.ts';
 

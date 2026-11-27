@@ -1,5 +1,6 @@
 // The conversation graph (docs/plans/2026-11-25-scene-format.md): the shipped conversations
-// lower to it, round-trip through its JSON form, and give today's spec back.
+// lower to it and round-trip through its JSON form. Their entries are skippable, which the
+// version 1 spec can't say; made unskippable, they give a version 1 spec again.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { describe, it } from 'node:test';
@@ -16,7 +17,7 @@ import {
 import type { ConversationGraph } from '../src/storylet/compile/convgraph.ts';
 import { CompileError } from '../src/storylet/compile/tree.ts';
 import { loadContentWithOverlay } from '../src/storylet/overlay.ts';
-import { ROOT } from './helpers.ts';
+import { ROOT, unskippable } from './helpers.ts';
 
 function shipped(name: string): { graph: ConversationGraph; spec: unknown } {
   const file = path.join(ROOT, 'changes', `${name}.yaml`);
@@ -30,13 +31,15 @@ const roundTrip = (g: ConversationGraph): unknown =>
 
 void describe('the conversation graph', () => {
   for (const name of ['talitalks', 'legion-ceasefire']) {
-    void it(`${name}: round-trips, and gives today's spec`, () => {
+    void it(`${name}: round-trips, with skippable entries outside version 1`, () => {
       const { graph, spec } = shipped(name);
       assert.deepEqual(graphProblems(graph), []);
-      assert.equal(specMisfit(graph), null);
+      assert.equal(spec, null);
+      assert.match(specMisfit(graph)!, /^entry \d+ is skippable$/);
+      assert.ok(graph.entries.every((e) => e.skippable));
       assert.deepEqual(roundTrip(graph), graphFile([graph]));
-      // Same keys in the same order: the spec file stays byte-identical.
-      assert.equal(JSON.stringify(specOf(graph)), JSON.stringify(spec));
+      assert.equal(specMisfit(unskippable(graph)), null);
+      assert.ok(specOf(unskippable(graph)).entries.every((e) => !e.skippable));
       assert.ok(graph.entries.every((e) => e.speaker === OWNER && e.listener === PLAYER));
     });
   }
@@ -55,7 +58,7 @@ void describe('the conversation graph', () => {
   });
 
   void it("says why a graph doesn't fit the version 1 spec", () => {
-    const g = shipped('talitalks').graph;
+    const g = unskippable(shipped('talitalks').graph);
     const voiced: ConversationGraph = {
       ...g,
       speakers: [{ tag: 'mod_x_voice', binding: 'voice' }],

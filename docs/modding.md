@@ -274,10 +274,11 @@ and the fix is to restore the game files and reinstall in order.
       strings go in the mod's TLKs.
     - The start is spliced onto an existing check in the level's Kismet, behind the mod's
       own conditional, and sets a played bool first, so the conversation plays once.
-    - Unvoiced lines: entries must be unskippable, or they wait to be skipped. A line
-      lasts its `InterpData`. Shepard's lines without a wheel are standard replies with no
-      paraphrase text; auto-continue replies are silent pass-throughs
-      (`docs/debugging.md`).
+    - Unvoiced lines: a skippable entry waits to be skipped unless it is also a non-text
+      line (`bNonTextLine`), which the level editor's `build-conversations` sets on every
+      skippable spoken entry. A line lasts its `InterpData`. Shepard's lines without a
+      wheel are standard replies with no paraphrase text; auto-continue replies are silent
+      pass-throughs (`docs/debugging.md`).
     - Each node's Kismet can set bools, which is how the choices and the diagnostics reach
       the plot table. Bools past the save's table are grown by the game's setter.
     - A save made inside the overridden level loaded without the mod and with no warning.

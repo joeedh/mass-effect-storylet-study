@@ -558,8 +558,10 @@ conversations:
   lasted. PreLoad Done never fired in game, so it only shows a start that preloads.
 - **The conversation** goes in the level file, next to its start, so nothing is looked up
   by name. The structure is the game's:
-    - the NPC's lines are entries, unskippable because they are unvoiced (an unvoiced
-      skippable line waits to be skipped);
+    - the NPC's lines are entries, skippable. An unvoiced skippable line waits to be
+      skipped unless it is also a non-text line, so the level editor's graph writer sets
+      `bNonTextLine` on each; the line then ends after its `InterpData`, shows the wheel
+      while it is still up, and can be skipped (`debugging.md`);
     - Shepard's line between two of them is the entry's only reply, a standard one whose
       paraphrase id has no string, so no wheel shows (`debugging.md`);
     - the last opening entry carries the wheel. Each choice's reply leads on to its lines,
@@ -594,9 +596,9 @@ conversations:
       before it (after its silent id, and after its highest node id), unless it gives its
       own `strings:` and `node_ids:`. No two may share a package, a res ref, a node id, a
       bool they set or a transition.
-    - A graph that fits `conversation-spec.json` keeps that spec's layout: entries from
-      the first node id +1, replies from +101. Any other graph numbers its entries, then
-      its replies, straight through.
+    - Node ids keep the version 1 layout, entries from the first node id +1 and replies
+      from +101, when the graph has at most 100 entries and the layout's ids are all in
+      the run. Otherwise its entries, then its replies, are numbered straight through.
     - `strings:` and `node_ids:` (optional) start the run at a given id instead of the
       first. A change set the ledger doesn't know yet needs both.
     - `compile` prints each scene's needs (strings, nodes, conditionals) beside what the
@@ -604,15 +606,16 @@ conversations:
     - No id may be used twice in the change set.
 
 `compile` writes `tlk-strings.xml`, `conversation-graph.json`, and, with transitions,
-`new-transitions-input.json`. When the change set has one conversation and its graph fits
-the version 1 spec, it also writes `conversation-spec.json`.
+`new-transitions-input.json`. It writes `conversation-spec.json` only for a single
+conversation that fits the version 1 spec, which no compiled scene now does: version 1 has
+no skippable spoken entries.
 
 - `conversation-graph.json` (version 2) holds every conversation, grouped by host level.
   Each carries its `strings` (`{id, text, female}`, female null unless gendered) and its
   `silent` id (null when no node is silent). `convgraph.ts` defines it, and
   `readGraphFile` reads it back and checks it.
-- The README names `add-conversation` when there is a version 1 spec, and
-  `build-conversations` otherwise (both below).
+- The README names `build-conversations`, or `add-conversation` if there is a version 1
+  spec (both below).
 
 To build the mod:
 
@@ -637,7 +640,9 @@ To build the mod:
       fails on any difference outside the splice. It prints one JSON document: a failed
       check gives `"ok": false` and exit 1, and leaves the level in the folder to look at;
       an error gives `{"error": {"message"}}` and exit 1.
-    - It reads version 1 specs only.
+    - It reads version 1 specs only, whose entries are unskippable. The exporter's own
+      `add-conversation` doesn't set `bNonTextLine` either, so skippable spoken lines are
+      built only by `build-conversations`.
     - The binary is `build\native-clang\source\cli\RelWithDebInfo\melevel.exe` in that
       repo, built with `cmake --preset native-clang` and
       `cmake --build --preset native-clang-release` from
