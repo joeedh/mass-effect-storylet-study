@@ -662,8 +662,12 @@ To build the mod:
     - It refuses, for now: LE2, `speakers:`, and gendered strings (as `compile` does).
     - It built the two shipped conversations into the same levels as `add-conversation`,
       byte for byte. A test graph with checks, two starts and silent entries played in
-      game as built (`debugging.md`, "A wheel with one passing reply never showed"). Two
-      conversations on one level haven't been played yet.
+      game as built (`debugging.md`, "A wheel with one passing reply never showed").
+    - Two conversations at one splice played as the warning says: `changes/tali-two.yaml`,
+      on Tali's level. The first played when both conditionals held, the second on the
+      next interaction, and then neither.
+    - The exporter's `compile` needs `--allow-modded` while the project's mods are
+      installed. It reads only the official DLC either way.
 - The level file replaces the host's, so only one installed mod may override it.
 
 ### Experiments: a change set against the content

@@ -616,3 +616,6 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
   a game rule: a wheel with one passing reply isn't shown, and that reply is taken. No
   lowering change; recorded for authors in `schema-evolution.md`. Two conversations on one
   level are not yet tested in game.
+- 2026-11-26: two conversations at one splice played in game (`changes/tali-two.yaml`, on
+  Save_0038): the first when both conditionals held, the second on the next interaction,
+  then neither. Every feature of the graph has now played in game.
