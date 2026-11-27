@@ -654,7 +654,9 @@ To build the mod:
       both conditionals pass, whether the start goes `after` a check or `before_start`.
       The game plays one conversation per interaction; the other plays on a later visit if
       its conditional still holds. Nothing checks that two such conditionals exclude each
-      other.
+      other, so `compile` warns, and the README says, which conversations start at the
+      same place and which of them plays. The same place is the same level and sequence,
+      and either the same conditional and output or the same host start.
     - It refuses, for now: LE2, `speakers:`, and gendered strings (as `compile` does).
     - It built the two shipped conversations into the same levels as `add-conversation`,
       byte for byte. Checks, several starts and silent entries haven't been played in game
