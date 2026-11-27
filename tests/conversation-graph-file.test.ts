@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { loadChangeSet, writeModSources } from '../src/storylet/compile/changes.ts';
+import { loadChangeSet, sharedStarts, writeModSources } from '../src/storylet/compile/changes.ts';
 import { graphProblems, readGraphFile } from '../src/storylet/compile/convgraph.ts';
 import type { ConversationGraph } from '../src/storylet/compile/convgraph.ts';
 import { contentFrom, dedent } from './helpers.ts';
@@ -107,8 +107,26 @@ void describe('several conversations in a change set', () => {
     );
     assert.deepEqual(file.levels[0]!.conversations[1], cs.conversations[1]!.graph);
     const readme = fs.readFileSync(path.join(dir, 'README.txt'), 'utf8');
-    assert.match(readme, /melevel build-conversations conversation-graph\.json/);
-    assert.match(readme, /several conversations has no version 1 spec/);
+    assert.match(
+      readme,
+      /melevel build-conversations conversation-graph\.json .+ --game <ME3 game dir>\n\(from the graph file: a change set with several conversations has no version 1 spec\)/,
+    );
+    assert.match(readme, /Warning: me3\.t\.one and me3\.t\.two start at the same place/);
+  });
+
+  void it('warn when two start at the same place, naming the one that plays', () => {
+    const cs = loadChangeSet(change(TWO), CONTENT);
+    assert.deepEqual(sharedStarts(cs.conversations), [
+      "me3.t.one and me3.t.two start at the same place (DLC/X/CookedPCConsole/BioD_X.pcc, sequence Tali, after conditional 847's False output). If more than one conditional holds, me3.t.one plays, as the earliest in conversations:; me3.t.two plays on a later visit if its conditional still holds.",
+    ]);
+    // A different output, or a start in front of the host's, is another place.
+    const apart = TWO.replace(/(me3\.t\.two:[^]*)output: 'False'/, "$1output: 'True'");
+    assert.deepEqual(sharedStarts(loadChangeSet(change(apart), CONTENT).conversations), []);
+    const before = TWO.replace(
+      /(me3\.t\.two:[^]*)after: \{conditional: 847, output: 'False'\}/,
+      '$1before_start: true',
+    );
+    assert.deepEqual(sharedStarts(loadChangeSet(change(before), CONTENT).conversations), []);
   });
 
   void it('share no package, res ref or bool', () => {

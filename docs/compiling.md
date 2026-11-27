@@ -611,11 +611,8 @@ the version 1 spec, it also writes `conversation-spec.json`.
   Each carries its `strings` (`{id, text, female}`, female null unless gendered) and its
   `silent` id (null when no node is silent). `convgraph.ts` defines it, and
   `readGraphFile` reads it back and checks it.
-- The level editor's
-  `melevel build-conversations conversation-graph.json <CookedPCConsole>` will build each
-  level once, with all of its conversations. It is being written; until then a graph that
-  doesn't fit the version 1 spec, or a change set with several conversations, has no
-  command to build it, and the README says so.
+- The README names `add-conversation` when there is a version 1 spec, and
+  `build-conversations` otherwise (both below).
 
 To build the mod:
 
@@ -645,6 +642,23 @@ To build the mod:
       repo, built with `cmake --preset native-clang` and
       `cmake --build --preset native-clang-release` from
       `extern\coredcc\tools\devshell.cmd`.
+- `melevel build-conversations conversation-graph.json <CookedPCConsole> --game <ME3 game dir>`
+  builds from the graph file instead, for a graph that doesn't fit the version 1 spec or a
+  change set with several conversations. It is the same binary, and takes the game folder,
+  writes its levels and reports failures in the same way.
+    - It builds each level once, with its conversations in file order, and checks each
+      conversation on the level as it stood after it was added.
+    - It then checks the whole level: it reads back equal to the one in memory, every
+      change to the host is one some conversation makes, and undo and redo are exact.
+    - Where two conversations start at the same place, the earlier in the file wins when
+      both conditionals pass, whether the start goes `after` a check or `before_start`.
+      The game plays one conversation per interaction; the other plays on a later visit if
+      its conditional still holds. Nothing checks that two such conditionals exclude each
+      other.
+    - It refuses, for now: LE2, `speakers:`, and gendered strings (as `compile` does).
+    - It built the two shipped conversations into the same levels as `add-conversation`,
+      byte for byte. Checks, several starts and silent entries haven't been played in game
+      yet.
 - The level file replaces the host's, so only one installed mod may override it.
 
 ### Experiments: a change set against the content

@@ -858,6 +858,7 @@ export function writeModSources(
         write('new-transitions-input.json', JSON.stringify(input, null, 2) + '\n');
       }
       for (const c of convs) lines.push('', ...conversationLines(c));
+      for (const w of sharedStarts(convs)) lines.push('', `Warning: ${w}`);
       const levels = [...new Set(convs.map((c) => c.graph.host.level))];
       lines.push(
         '',
@@ -875,11 +876,10 @@ export function writeModSources(
               `  melevel add-conversation conversation-spec.json <mod folder>\\${folder}\\CookedPCConsole --game <ME3 game dir>`,
             ]
           : [
-              `  melevel build-conversations conversation-graph.json <mod folder>\\${folder}\\CookedPCConsole`,
-              "(the level editor's reader for conversation-graph.json, which it is writing now;",
+              `  melevel build-conversations conversation-graph.json <mod folder>\\${folder}\\CookedPCConsole --game <ME3 game dir>`,
               convs.length === 1
-                ? `the conversation doesn't fit the version 1 spec: ${specMisfit(convs[0]!.graph)})`
-                : 'a change set with several conversations has no version 1 spec)',
+                ? `(from the graph file: the conversation doesn't fit the version 1 spec, since ${specMisfit(convs[0]!.graph)})`
+                : '(from the graph file: a change set with several conversations has no version 1 spec)',
             ]),
         ...(newTransitions.length === 0
           ? []
@@ -905,6 +905,28 @@ export function writeModSources(
   }
   write('README.txt', lines.join('\n') + '\n');
   return written;
+}
+
+/**
+ * A warning for each place two or more of the change set's conversations start. The game
+ * plays one per interaction, and when several conditionals hold, the earliest in
+ * `conversations:` wins (the level editor builds the splices so in both modes).
+ */
+export function sharedStarts(conversations: readonly ConversationChange[]): string[] {
+  const at = new Map<string, ConversationChange[]>();
+  for (const c of conversations) {
+    const h = c.graph.host;
+    const where = h.beforeStart
+      ? `${h.level}, sequence ${h.sequence}, in front of the start of ${h.startLike}`
+      : `${h.level}, sequence ${h.sequence}, after conditional ${h.after}'s ${h.afterOutput} output`;
+    at.set(where, [...(at.get(where) ?? []), c]);
+  }
+  return [...at]
+    .filter(([, cs]) => cs.length > 1)
+    .map(([where, cs]) => {
+      const [first, ...rest] = cs.map((c) => c.storylet);
+      return `${cs.map((c) => c.storylet).join(' and ')} start at the same place (${where}). If more than one conditional holds, ${first} plays, as the earliest in conversations:; ${rest.join(' and ')} play${rest.length === 1 ? 's' : ''} on a later visit if ${rest.length === 1 ? 'its conditional still holds' : 'their conditionals still hold'}.`;
+    });
 }
 
 /** A conversation's lines in the README: what it is, where it starts, what it sets. */

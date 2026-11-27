@@ -50,6 +50,7 @@ import {
   contentOperations,
   loadChangeSetParts,
   overlayChecks,
+  sharedStarts,
   writeModSources,
 } from './compile/changes.ts';
 import type { ChangeSet, Compiled } from './compile/changes.ts';
@@ -609,6 +610,7 @@ function build(): Command {
           );
           printReaches(content, catalog, changes, compiled, data);
           printIdNeeds(content, changes);
+          for (const w of sharedStarts(changes.conversations)) console.log(`warning   ${w}`);
           for (const t of transitions) {
             const kinds = [...new Set(t.callers.map((c) => c.context))].join(', ');
             const n = t.callers.length;
