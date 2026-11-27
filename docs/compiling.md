@@ -661,8 +661,9 @@ To build the mod:
       `before_start` one, whatever their `start_like`.
     - It refuses, for now: LE2, `speakers:`, and gendered strings (as `compile` does).
     - It built the two shipped conversations into the same levels as `add-conversation`,
-      byte for byte. Checks, several starts and silent entries haven't been played in game
-      yet.
+      byte for byte. A test graph with checks, two starts and silent entries played in
+      game as built (`debugging.md`, "A wheel with one passing reply never showed"). Two
+      conversations on one level haven't been played yet.
 - The level file replaces the host's, so only one installed mod may override it.
 
 ### Experiments: a change set against the content
