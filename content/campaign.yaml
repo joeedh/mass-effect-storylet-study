@@ -41,6 +41,16 @@ allocations:
       res_ref: [[90012, 90012]]
       node_ids: [[9001300, 9001499]]
     packages: [legionceasefire_D]
+  # A test of two conversations at one splice. 30024-30045 are left out: the level editor's
+  # play tests use 30030-30045.
+  tali-two:
+    me3:
+      state: [[30046, 30069]]
+      cond: [[9003, 9004]]
+      tlk: [[61250030, 61250049]]
+      res_ref: [[90013, 90014]]
+      node_ids: [[9001500, 9001899]]
+    packages: [talitwo_first_D, talitwo_second_D]
 
 vars:
   story.game:

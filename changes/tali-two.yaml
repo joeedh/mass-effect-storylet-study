@@ -1,0 +1,133 @@
+# A test of two conversations at one splice: both start on conditional 847's false output in
+# Tali's engineering Kismet, as talitalks does. When both conditionals hold, the first plays
+# (the earlier in `conversations:` wins); its played bool then fails its conditional, so the
+# next interaction plays the second; after that, neither. The first is talitalks' scene with
+# its own ids, so it plays on a save where talitalks already has. Install it instead of
+# talitalks: both replace the same level file.
+conversations:
+  me3.scenes.tali_two_first:
+    package: talitwo_first_D
+    res_ref: 90013
+    diagnostics: { out: 30049, failed: 30050, preload_done: 30051, nodes: 30052 }
+    host: &host
+      level: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering.pcc
+      template: DLC/DLC_EXP_Pack001/CookedPCConsole/BioD_Nor_405Engineering_LOC_INT.pcc
+      conversation: norhen_tali_relationship2_d_D.norhen_tali_relationship2_d_dlg
+      sequence: Tali
+      after: { conditional: 847, output: 'False' }
+      start_like: norhen_tali_relationship2_d_dlg
+      stage: owner
+  me3.scenes.tali_two_second:
+    package: talitwo_second_D
+    res_ref: 90014
+    diagnostics: { out: 30059, failed: 30060, preload_done: 30061, nodes: 30062 }
+    host: *host
+
+content:
+  game: me3
+  area: me3.scenes
+
+  vars:
+    me3.mod.tali_two_first_played:
+      ref: me3.bool.30046
+      doc: The first of tali-two's test conversations has started. Set before it starts.
+    me3.mod.tali_two_first_home:
+      ref: me3.bool.30047
+      doc: In tali-two's first conversation, Shepard told her to build a house on Rannoch.
+    me3.mod.tali_two_first_war:
+      ref: me3.bool.30048
+      doc: In tali-two's first conversation, Shepard reminded her the war isn't over.
+    me3.mod.tali_two_second_played:
+      ref: me3.bool.30057
+      doc: The second of tali-two's test conversations has started. Set before it starts.
+    me3.mod.tali_two_second_heard:
+      ref: me3.bool.30058
+      doc: In tali-two's second conversation, Shepard answered her.
+
+  conditions:
+    me3.mod.tali_two_first_time:
+      ref: me3.cond.9003
+      code: >-
+        me2.bool.40 == true && (me2.bool.2933 == true || me2.bool.2935 == true || me2.bool.2936 == true)
+        && me3.bool.17789 == true && me3.bool.19696 == true && me3.bool.17838 == true &&
+        me3.bool.30046 == false
+      doc: talitalks' time_for_tali_talk, with the first conversation's own played bool.
+    me3.mod.tali_two_second_time:
+      ref: me3.cond.9004
+      code: >-
+        me2.bool.40 == true && (me2.bool.2933 == true || me2.bool.2935 == true || me2.bool.2936 == true)
+        && me3.bool.17789 == true && me3.bool.19696 == true && me3.bool.17838 == true &&
+        me3.bool.30057 == false
+      doc: talitalks' time_for_tali_talk, with the second conversation's own played bool.
+
+  storylets:
+    - id: me3.scenes.tali_two_first
+      title: Tali after peace (two-conversation test, first)
+      trigger: player
+      requires: 'me3.mod.tali_two_first_time'
+      effects: ['me3.mod.tali_two_first_played = true']
+      summary: talitalks' conversation, as the first of two at one splice.
+      choices:
+        - {
+            id: home,
+            label: Tell her to build a house on Rannoch,
+            effects: ['me3.mod.tali_two_first_home = true'],
+          }
+        - {
+            id: war,
+            label: Remind her the war isn't over,
+            effects: ['me3.mod.tali_two_first_war = true'],
+          }
+      scene:
+        conversation:
+          with: tali
+          lines:
+            - tali: >-
+                Shepard. I came down to check the drive core, and I've been standing here for
+                ten minutes thinking about Rannoch.
+            - shepard: Good thoughts, I hope.
+            - tali: >-
+                The landing teams found a valley near the old capital. Grass, Shepard. And one
+                day nobody will need a suit to stand in it.
+          replies:
+            home:
+              wheel: agree
+              paraphrase: Build a house there.
+              line: Save yourself a spot in that valley, Tali. Build a house there.
+              answer: >-
+                With a window. I'd like that. And once this war is over, I'm holding you to a
+                visit.
+            war:
+              wheel: disagree
+              paraphrase: The war isn't over.
+              line: Hold on to that. But don't get comfortable. The Reapers are still out there.
+              answer: >-
+                I know. But for the first time, we have something to go back to. That makes me
+                fight harder, not softer.
+      notes: >-
+        Test material: talitalks' scene with tali-two's ids, so the test doesn't depend on
+        whether talitalks has played on the save.
+
+    - id: me3.scenes.tali_two_second
+      title: Tali after peace (two-conversation test, second)
+      trigger: player
+      requires: 'me3.mod.tali_two_second_time'
+      effects: ['me3.mod.tali_two_second_played = true']
+      summary: A short second conversation at the same splice, played on the next visit.
+      choices:
+        - { id: heard, label: Answer her, effects: ['me3.mod.tali_two_second_heard = true'] }
+      scene:
+        conversation:
+          with: tali
+          lines:
+            - tali: Back again, Shepard? This is the second conversation of the test.
+            - tali: If you see this one after the first, the order held.
+          replies:
+            heard:
+              wheel: agree
+              paraphrase: It held.
+              line: It held. Good work, Tali.
+      notes: >-
+        Test material. Its one reply has no other reply beside it, so the game takes it
+        without showing a wheel (docs/debugging.md, "A wheel with one passing reply never
+        showed").
