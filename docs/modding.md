@@ -301,8 +301,12 @@ This project's LE3 mods own these ids (declared in `content/campaign.yaml`, `mod
 | bools, ints, floats | 30000-30099       | bool 25139, int 11228, float 10076                              |
 | conditionals        | 9000-9099         | 4232                                                            |
 | transitions         | 9000-9099         | 7416                                                            |
-| TLK strings         | 61250000-61250099 | in the mod's own TLK: below 2^27 and below its internal-name id |
+| TLK strings         | 61250000-61250199 | in the mod's own TLK: below 2^27 and below its internal-name id |
 
+- The TLK range was 61250000-61250099 until 2026-11-26, when it grew to take the level
+  editor's probe strings (61250100-61250199, reserved in the ledger). A mod's strings must
+  stay below its own internal-name id: the early kits used 61250100, the later
+  ones 61250200.
 - Checked 2026-11-21: nothing in the plot database or the game export uses an id in them
   (`storylet validate` checks the database on every run), and no published LE3 mod range
   found overlaps them. Published ranges are scattered: an LE2 mod uses bools 8400-8412 and

@@ -11,7 +11,7 @@ mod_ids:
     state: [30000, 30099]
     cond: [9000, 9099]
     trans: [9000, 9099]
-    tlk: [61250000, 61250099] # TLK string ids: below 2^27, and below the mod's internal-name id
+    tlk: [61250000, 61250199] # TLK string ids: below 2^27, and below the mods' internal-name id (61250200)
 
 # The id ledger (docs/plans/2026-11-25-overlays.md): every range ever given to an overlay
 # (a change set in changes/), by game and kind, and the packages each builds. Never delete
@@ -41,8 +41,16 @@ allocations:
       res_ref: [[90012, 90012]]
       node_ids: [[9001300, 9001499]]
     packages: [legionceasefire_D]
-  # A test of two conversations at one splice. 30024-30045 are left out: the level editor's
-  # play tests use 30030-30045.
+  # Not a change set: ids the level editor's in-game probes use (its tests/graphs, built with
+  # `melevel build-conversations --probe`), reserved so no change set is given them. Its
+  # skippable-lines probe also reuses tali-two's res ref 90014, conditional 9004 and played
+  # bool 30057; the two mods are never installed together.
+  level-editor-tests:
+    me3:
+      state: [[30024, 30045]]
+      tlk: [[61250100, 61250199]]
+      node_ids: [[9002000, 9002199]]
+  # A test of two conversations at one splice.
   tali-two:
     me3:
       state: [[30046, 30069]]
