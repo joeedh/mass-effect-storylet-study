@@ -619,3 +619,8 @@ editor's speaker research (2026-11-25). Its findings, and how each was resolved:
 - 2026-11-26: two conversations at one splice played in game (`changes/tali-two.yaml`, on
   Save_0038): the first when both conditionals held, the second on the next interaction,
   then neither. Every feature of the graph has now played in game.
+- 2026-11-29: the level editor builds `existing` and `party` speakers, played in game on
+  Tali's level (its plan `2026-11-26-speakers.md`). `compile` now runs `graphProblems` on
+  every graph it lowers. That adds two refusals the writer has, since vanilla never does
+  either: a speaker on no entry, and two speakers whose tags differ only in case. `voice`
+  speakers wait on the editor.

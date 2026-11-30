@@ -333,6 +333,12 @@ game.
 - `speakers:` adds speakers beside the owner and Shepard: `{party: <in-party variable>}`
   for a squadmate, `{existing: <actor tag>}` for an actor in the host level, or `voice`
   for a speaker with no actor (a voice in Shepard's head).
+    - A speaker the game can't find when their line comes up ends the conversation, so a
+      `party` speaker's in-party variable must be in the storylet's `requires`.
+    - Every speaker must speak or be spoken to, and no two may share an actor tag; vanilla
+      has neither. `compile` refuses both.
+    - `existing` and `party` speakers build and play in LE3; `voice` waits on the level
+      editor (`docs/compiling.md`).
 - Lines come in any order, and a spoken line may say `to:` whom. Vanilla joins two spoken
   lines with an auto-continue reply, and so does the lowering. Shepard speaking first, or
   twice in a row, goes through a silent entry: an entry with no text, which the game

@@ -69,7 +69,7 @@ import type {
 } from '../model.ts';
 import { allocatedRanges, isModRef, takeIds } from '../modids.ts';
 import { sceneCheck } from '../scenecheck.ts';
-import { OWNER, PLAYER, specMisfit, specOf } from './convgraph.ts';
+import { graphProblems, OWNER, PLAYER, specMisfit, specOf } from './convgraph.ts';
 import type {
   ConversationGraph,
   ConversationSpec,
@@ -494,6 +494,8 @@ export function loadConversations(
       }
     }
     const graph = numberNodes(timed?.graph ?? lowered, nodeRun, at);
+    const problems = graphProblems(graph);
+    if (problems.length) throw new CompileError(`${at}: ${problems.join('; ')}`);
     const nodeIds = [...graph.entries, ...graph.replies].map((n) => n.id);
     after = {
       strings: { last: silent.id ?? strings.at(-1)!.id, ranges: stringRun.ranges },

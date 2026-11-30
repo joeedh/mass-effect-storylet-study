@@ -562,6 +562,17 @@ export function graphProblems(g: ConversationGraph): string[] {
   const hasText = (id: number | null, what: string): void => {
     if (id !== null && !strings.has(id)) out.push(`${what}: string ${id} isn't in strings`);
   };
+  // Vanilla never lists a speaker who isn't on an entry, or one tag twice (tags are found
+  // ignoring case), and the level editor's writer refuses both.
+  const tags = new Map<string, number>();
+  g.speakers.forEach((sp, i) => {
+    const seen = tags.get(sp.tag.toLowerCase());
+    if (seen !== undefined) out.push(`speakers ${seen} and ${i} have the same tag, ${sp.tag}`);
+    else tags.set(sp.tag.toLowerCase(), i);
+    if (!g.entries.some((e) => e.speaker === i || e.listener === i)) {
+      out.push(`speaker ${i} (${sp.tag}) neither speaks nor is spoken to on any entry`);
+    }
+  });
   if (g.starts.length === 0) out.push('no starting entry');
   for (const i of g.starts) {
     if (i < 0 || i >= g.entries.length) out.push(`starts: no entry ${i}`);

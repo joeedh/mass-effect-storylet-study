@@ -664,7 +664,22 @@ To build the mod:
       mode: two `after` starts on the same conditional and output, or two `before_start`
       starts in front of the same host start. An `after` start never shares a place with a
       `before_start` one, whatever their `start_like`.
-    - It refuses, for now: LE2, `speakers:`, and gendered strings (as `compile` does).
+    - It refuses, for now: LE2, `voice` speakers, and gendered strings (as `compile`
+      does).
+    - Speakers bound `existing` or `party` build and play (melevel 2b9a6ba): subtitles
+      name each speaker, and the camera frames the speaker on their line.
+        - A speaker must be in the level when their line comes up; a line whose speaker no
+          actor has is dropped, and the conversation ends there. So a `party` speaker's
+          in-party variable must be in the storylet's `requires` (the validator checks).
+        - Each speaker needs a FaceFX set pair, `FXA_<conversation>_<tag>_M` and `_F`, in
+          the host's LOC package (`template`). The build is refused without one, naming
+          the tag. Tali's engineering has sets only for `hench_tali`, `nor_adams`,
+          `nor_gabby`, `nor_ken` and the `radio_` tags of EDI, Ashley, Garrus, Kaidan, Ken
+          and Liara, so other party members can't speak there yet.
+        - As vanilla never does, `compile` refuses a speaker who neither speaks nor is
+          spoken to on any entry, and two speakers whose tags differ only in case.
+        - A `radio_` speaker's lines show the camera aimed at that tag's point of
+          interest: on the Normandy, a starfield.
     - It built the two shipped conversations into the same levels as `add-conversation`,
       byte for byte. A test graph with checks, two starts and silent entries played in
       game as built (`debugging.md`, "A wheel with one passing reply never showed").

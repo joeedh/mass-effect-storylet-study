@@ -65,7 +65,7 @@ const THREE = `
               - shepard: First.
               - shepard: Second.
               - {garrus: To Tali., to: tali}
-              - tali: To Shepard.
+              - {tali: To the guard., to: guard}
             replies: {home: {wheel: agree, paraphrase: P, line: L, answer: A}}`;
 
 void describe('lowering a scene in any order', () => {
@@ -92,7 +92,7 @@ void describe('lowering a scene in any order', () => {
         [OWNER, PLAYER, null, [[0, 517]]],
         [OWNER, PLAYER, null, [[1, 517]]],
         [0, OWNER, 512, [[2, 517]]],
-        [OWNER, PLAYER, 513, [[3, 514]]],
+        [OWNER, 1, 513, [[3, 514]]],
         [OWNER, PLAYER, 516, []],
       ],
     );
@@ -131,6 +131,21 @@ void describe('lowering a scene in any order', () => {
     );
     assert.deepEqual(g.replies[0]!.entries, [1]);
     assert.match(specMisfit(unskippable(g))!, /is silent/);
+  });
+
+  void it('refuses a speaker no line uses, and a tag given twice', () => {
+    const unused = contentWith(THREE.replace('{tali: To the guard., to: guard}', 'tali: Hm.'));
+    assert.throws(
+      () => loadChangeSet(change(), unused),
+      /speaker 1 \(cit_guard_01\) neither speaks nor is spoken to on any entry/,
+    );
+    const twice = contentWith(
+      THREE.replace('{existing: cit_guard_01}', '{existing: Hench_Garrus}'),
+    );
+    assert.throws(
+      () => loadChangeSet(change(), twice),
+      /speakers 0 and 1 have the same tag, Hench_Garrus/,
+    );
   });
 
   void it('puts diagnostics only on nodes that play', () => {
